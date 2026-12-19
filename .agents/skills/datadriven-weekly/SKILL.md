@@ -57,24 +57,31 @@ Read `challenge.md` and `challenge.json` completely, then document findings in `
   - Build a local DuckDB harness in `weeks/week-XX/test_solution.py` to execute the multi-day/incremental batch schedule locally on the sample and adversarial synthetic days.
   - Verify idempotency, incremental state retention (especially when raw landing tables drop old nights!), and query complexity.
 
-## Phase 4: MCP Sandbox Validation
+## Phase 4: 5-Stage Solution Verification Gate
 
-Always read the exact text of `solution.py` or `solution.sql` from disk (never edit inline in a tool call without saving first):
+Always read and test the exact text of `solution.py` or `solution.sql` from disk (never edit inline in a tool call without saving first). Every stage MUST pass before calling `weekly_submit`:
 
-1. Run `weekly_check(week_id=..., code=...)` and save output to `weeks/week-XX/artifacts/check.json`.
-2. Run `weekly_run_sample(week_id=..., code=...)` and save output to `weeks/week-XX/artifacts/run_sample.json`.
-3. Verify:
-   - Static checks pass with zero errors.
-   - Sample run achieves 100% exact match (0 spurious, 0 duplicate, 0 missing/wrong cells).
-   - **Read `resilience` warnings carefully** and fix any scale/memory/crash patterns flagged.
+1. **Stage 1 — Contract & Static Gate (MCP):**
+   - Run `weekly_check(week_id=..., code=...)` -> save to `weeks/week-XX/artifacts/check.json`. Must pass with `0` problems and `0` unaddressed `resilience` findings.
+   - Run `weekly_run_sample(week_id=..., code=...)` -> save to `weeks/week-XX/artifacts/run_sample.json`. Must achieve `100%` exact match (`0` wrong, `0` silent, `0` spurious, `0` duplicate).
+2. **Stage 2 — Adversarial Hazard Suite (`test_solution.py`):**
+   - Verify exact sample rows from `challenge.json` plus unit tests for every clue in `challenge.md` and standard blind-scoring traps (null spellings, non-ASCII/Turkish locale, non-Gregorian calendars/TZ/DST, retries/duplicates, non-unique sentinel IDs, malformed/truncated/junk records, `-2` spurious-row rejection).
+3. **Stage 3 — Scale, Pace & Memory Gate:**
+   - Run a local stress benchmark (`100k+` realistic dirty records for `stream`; full multi-day schedule in DuckDB for `batch`).
+   - Measure wall-clock pace **without** `tracemalloc` overhead (target projected full-scale runtime `< 25%` of cap) and peak memory separately (`< 50%` of RAM cap), verifying no $O(N^2)$ loops or unbounded state.
+4. **Stage 4 — Independent Blind Audit:**
+   - Run a fresh-eyes read-only review (e.g., `research` subagent) comparing `challenge.md` line-by-line against `solution.py` / `solution.sql` specifically hunting uncaught crash paths, falsy/type traps (`0`, `False`, `NaN`, `Inf`), spurious emission paths, watermark/state bugs, and missed domain clues.
+   - Add regression tests to `test_solution.py` for every finding fixed.
+5. **Stage 5 — Regression Lock:**
+   - After *every* optimization, refactor, or audit fix, re-run the entire `uv run python -m pytest weeks/week-XX` suite and re-run `weekly_check` + `weekly_run_sample` before submitting.
 
-## Phase 5: Submit & Archive
+## Phase 5: Submit & Verify Parity
 
-Only after Phase 4 is clean and the user approves submission:
+Only after all 5 Verification Gate stages pass and the user approves submission:
 
 1. Call `weekly_submit(week_id=..., code=...)` with the exact saved `solution.py` / `solution.sql`.
 2. Save the response to `weeks/week-XX/artifacts/submit.json`.
-3. Confirm sanity run status (`ok`), pace, memory projection, and freeze deadline to the user.
+3. Call `weekly_my_status(week_id=...)`, save to `weeks/week-XX/artifacts/my_status.json`, verify `latest_code` matches `solution.py` / `solution.sql` **byte-for-byte**, and confirm `sanity_status == "ok"`, projected pace, projected memory, and freeze deadline to the user.
 
 ## Phase 6: Post-Reveal Retrospective
 

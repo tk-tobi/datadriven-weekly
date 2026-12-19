@@ -23,16 +23,16 @@ This directory (`datadriven-weekly.nosync/`) is the dedicated workspace for solv
   - `notes.md` — hazard hypotheses, design decisions, and post-reveal retrospective
   - `artifacts/` — saved JSON responses (`check.json`, `run_sample.json`, `submit.json`, `my_status.json`)
 
-## 2. Challenge Workflow & MCP Usage
+## 2. Challenge Workflow & 5-Stage Verification Gate
 
 - Load and follow the workspace skill at `.agents/skills/datadriven-weekly/SKILL.md` whenever starting, solving, submitting, or reviewing a challenge.
 - Always fetch both `weekly_challenge_text` and `weekly_challenge` and save them to disk before designing a solution.
-- Always run `weekly_check` and `weekly_run_sample` on the exact contents of `solution.py` / `solution.sql` and inspect the `resilience` lint feedback before submitting.
-- **Submission gate:** Do NOT call `weekly_submit` unless:
-  1. The exact submission file is saved on disk inside `weeks/week-XX/`,
-  2. `weekly_check` passes,
-  3. `weekly_run_sample` passes with 100% accuracy and all `resilience` warnings have been reviewed/addressed, and
-  4. The user has asked to submit (or approved submitting).
+- **Mandatory 5-Stage Solution Verification Gate:** Do NOT call `weekly_submit` unless the user has approved submitting AND all 5 stages pass on the exact file saved inside `weeks/week-XX/`:
+  1. **Contract & Static Gate:** `weekly_check` passes with zero problems and zero unaddressed `resilience` warnings; `weekly_run_sample` achieves 100% exact cell accuracy (`0` wrong, `0` silent, `0` spurious, `0` duplicate).
+  2. **Adversarial Hazard Suite (`test_solution.py`):** Local `pytest` suite covers every story clue plus blind-scoring hazards (null spellings, non-ASCII/Turkish locale, calendars/timezones/DST, retries/duplicates, non-unique sentinel IDs, malformed/truncated/junk records, and `-2` spurious-row rejection).
+  3. **Scale, Pace & Memory Gate:** Local synthetic benchmark (100k+ dirty records for `stream`; full multi-day DuckDB schedule for `batch`) confirms projected full-scale runtime is well below cap (target `< 25%`), memory stays bounded (`< 50%` of RAM cap), and no $O(N^2)$ hot paths exist.
+  4. **Independent Blind Audit:** A fresh read-only review pass (or subagent) reads `challenge.md` line-by-line against `solution.py` / `solution.sql` hunting uncaught crash paths, falsy/type traps (`0`, `False`, `NaN`, `Inf`), spurious emission paths, and missed clues.
+  5. **Regression Lock & Post-Submit Parity:** Re-run the full local suite after *every* refactor or optimization before touching MCP; after `weekly_submit`, verify via `weekly_my_status` that the submitted code matches `solution.py` / `solution.sql` byte-for-byte and `sanity_status == "ok"`.
 
 ## 3. Blind-Scoring Engineering Standards
 
