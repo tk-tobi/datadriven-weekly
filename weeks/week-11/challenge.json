@@ -1,0 +1,695 @@
+{
+  "week_id": "week-11",
+  "status": "revealed",
+  "brief": {
+    "notes": [
+      "1 row per call a customer placed, whichever switch carried it.",
+      "A time with an offset is local time; the table is in UTC.",
+      "collected_at, file and other collection extras are bookkeeping.",
+      "The older switches close a long call's record every 15 minutes."
+    ],
+    "shape": "stream",
+    "story": "You're a data engineer at a phone company. Every call a customer places leaves a record on the switch that carried it: who called whom, when, and how the call ended. A collection job logs each record as 1 JSON line, and billing needs 1 clean row per call from that log. Write the code that turns the log into that table.",
+    "title": "The Switchboard",
+    "sample": [
+      "{\"record_type\": \"MOC\", \"call_id\": \"STL0000231257\", \"switch\": \"msc-stl-1\", \"caller\": \"18329300003\", \"callee\": \"61488420069\", \"setup_time\": \"261101180028-0600\", \"connect_time\": null, \"release_time\": \"261101180036-0600\", \"cause\": 17}",
+      "{\"release_time\": \"2026-11-02T00:00:50Z\", \"connect_time\": null, \"cause\": 18, \"caller\": \"+16365486587\", \"setup_time\": \"2026-11-02T00:00:22Z\", \"callee\": \"+33 1165 902 96\", \"record_type\": \"MOC\", \"call_id\": \"00ec011e-3719-69fe\", \"switch\": \"sbc-bos-2\"}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"0f303352-3cc5-8956\", \"switch\": \"sbc-chi-2\", \"caller\": \"+14805384911\", \"callee\": \"+16296405352\", \"setup_time\": \"2026-11-02T00:00:08Z\", \"connect_time\": \"2026-11-02T00:00:33Z\", \"release_time\": \"2026-11-02T00:00:57Z\", \"cause\": 16}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"b638db77-32d8-527c\", \"switch\": \"sbc-atl-3\", \"caller\": \"+1 727 894 8591\", \"callee\": \" +17206574602\", \"setup_time\": \"2026-11-02T00:00:32Z\", \"connect_time\": \"2026-11-02T00:00:43Z\", \"release_time\": \"2026-11-02T00:00:59Z\", \"cause\": 16}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"fb78fd55-a835-97b7\", \"switch\": \"sbc-chi-2\", \"caller\": \"+19718145162\", \"callee\": \"+12122386358\", \"setup_time\": \"2026-11-02T00:01:00Z\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:01:13Z\", \"cause\": 28}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"DEN0000302528\", \"switch\": \"msc-den-1\", \"caller\": \"14695761002\", \"callee\": \"34674576221\", \"setup_time\": \"261101170046-0700\", \"connect_time\": \"261101170105-0700\", \"release_time\": \"261101170129-0700\", \"cause\": 16}",
+      "{\"release_time\": \"261101170135-0700\", \"callee\": \"17734414685\", \"cause\": 16, \"caller\": \"14256310851\", \"switch\": \"msc-phx-1\", \"connect_time\": \"261101170107-0700\", \"record_type\": \"MOC\", \"call_id\": \"PHX0000326285\", \"setup_time\": \"261101170050-0700\"}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"9f237ad7-b663-e613\", \"switch\": \"sbc-nyc-1\", \"caller\": \"+16462804805\", \"callee\": \"+523328987974\", \"setup_time\": \"2026-11-02T00:00:22Z\", \"connect_time\": \"2026-11-02T00:00:24Z\", \"release_time\": \"2026-11-02T00:01:43Z\", \"cause\": 16}",
+      "{\"cause\": 16, \"call_id\": \"a281a57a-9e48-60dd\", \"switch\": \"sbc-chi-2\", \"caller\": \"+1 314 510 1031\", \"callee\": \"+18785586244\", \"record_type\": \"MOC\", \"connect_time\": \"2026-11-02T00:01:36Z\", \"release_time\": \"2026-11-02T00:01:57Z\", \"setup_time\": \"2026-11-02T00:01:30Z\", \"collected_at\": \"2026-11-02T00:12:57Z\"}",
+      "{\"record_type\": \"MOC\", \"call_id\": \"STL0000500503\", \"switch\": \"msc-stl-1\", \"caller\": \"16299138475\", \"callee\": \"16024587840\", \"setup_time\": \"261101180137-0600\", \"connect_time\": null, \"release_time\": \"261101180203-0600\", \"cause\": 16}"
+    ],
+    "tagline": "A phone company bills from the records its switches write. 2 generations of switch write them, and billing needs 1 row per call.",
+    "warning": "The network grew by buying smaller carriers, and each one kept its switches. 2 software releases are live on the newer switches. Phones and office phone systems fill in the number fields themselves. A switch writes a record for everything it handles, into the same feed. A switch that restarts sends its last files again.",
+    "sample_note": "",
+    "input_schema": [
+      {
+        "name": "record_type",
+        "type": "string",
+        "notes": [
+          "MOC: a call a customer placed"
+        ]
+      },
+      {
+        "name": "call_id",
+        "type": "string",
+        "notes": [
+          "the switch's id for the call"
+        ]
+      },
+      {
+        "name": "switch",
+        "type": "string",
+        "notes": [
+          "the switch that wrote the record"
+        ]
+      },
+      {
+        "name": "caller",
+        "type": "string",
+        "notes": [
+          "E.164, like +14155550132"
+        ]
+      },
+      {
+        "name": "callee",
+        "type": "string",
+        "notes": [
+          "E.164"
+        ]
+      },
+      {
+        "name": "setup_time",
+        "type": "string",
+        "notes": [
+          "ISO 8601, UTC: the call was placed"
+        ]
+      },
+      {
+        "name": "connect_time",
+        "type": "string",
+        "notes": [
+          "ISO 8601, UTC: the callee picked up; null if nobody did"
+        ]
+      },
+      {
+        "name": "release_time",
+        "type": "string",
+        "notes": [
+          "ISO 8601, UTC: the call ended"
+        ]
+      },
+      {
+        "name": "cause",
+        "type": "integer",
+        "notes": [
+          "the Q.850 cause the call was released with"
+        ]
+      }
+    ],
+    "starter_code": "import json\n\n\nclass Handler:\n    def process(self, raw):\n        # ties on score: less work per line wins; no work figure ranks last\n        record = json.loads(raw)\n        return [{\n            \"call_id\": record[\"call_id\"],\n            \"caller\": record[\"caller\"],\n            \"callee\": record[\"callee\"],\n            \"connected_at\": record[\"connect_time\"],\n            \"talk_s\": record[\"release_time\"],\n            \"outcome\": record[\"cause\"],\n        }]\n\n    def finalize(self):\n        return []  # held back: each key here or in process(), never both\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "call_id",
+        "type": "text",
+        "notes": [
+          "The switch's id for the call, as logged."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The switch's id for the call, as logged.",
+          "A string. A number or an object in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "caller",
+        "type": "text",
+        "notes": [
+          "E.164: a + and digits, nothing else.",
+          "A number with no country code is a US number.",
+          "No number for the caller in the record: null."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "E.164: a + and digits, nothing else.",
+          "A number with no country code is a US number.",
+          "No number for the caller in the record: null.",
+          "A string. A number or an object in this column is wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "callee",
+        "type": "text",
+        "notes": [
+          "E.164, by the same rules as caller.",
+          "A service code such as 911 is not a phone number: null.",
+          "The older switches log a number the way it was dialed."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "E.164, by the same rules as caller.",
+          "A service code such as 911 is not a phone number: null.",
+          "The older switches log a number the way it was dialed.",
+          "A string. A number or an object in this column is wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "connected_at",
+        "type": "timestamp",
+        "notes": [
+          "When the callee picked up, in UTC.",
+          "Never picked up: null."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TIMESTAMP",
+        "requirements": [
+          "When the callee picked up, in UTC.",
+          "Never picked up: null.",
+          "ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "talk_s",
+        "type": "int",
+        "notes": [
+          "Whole seconds from pickup to release, across the whole call.",
+          "Never picked up: 0."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "Whole seconds from pickup to release, across the whole call.",
+          "Never picked up: 0.",
+          "A whole number, not a string. \"4\" is wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": [
+          "completed",
+          "busy",
+          "missed",
+          "failed"
+        ],
+        "name": "outcome",
+        "type": "enum",
+        "notes": [
+          "A call that connected is completed, whatever its cause.",
+          "Never connected: Q.850 cause 17 is busy; 16, 18 and 19 are missed.",
+          "Any other call that never connected is failed."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "A call that connected is completed, whatever its cause.",
+          "Never connected: Q.850 cause 17 is busy; 16, 18 and 19 are missed.",
+          "Any other call that never connected is failed.",
+          "One of: completed, busy, missed, failed. Anything else is null."
+        ]
+      }
+    ],
+    "starter_notes": [],
+    "upstream_name": "the network team",
+    "hazard_classes": 26,
+    "downstream_name": "billing",
+    "sample_expected": [
+      {
+        "callee": "+61488420069",
+        "caller": "+18329300003",
+        "talk_s": 0,
+        "call_id": "STL0000231257",
+        "outcome": "busy",
+        "connected_at": null
+      },
+      {
+        "callee": "+33116590296",
+        "caller": "+16365486587",
+        "talk_s": 0,
+        "call_id": "00ec011e-3719-69fe",
+        "outcome": "missed",
+        "connected_at": null
+      },
+      {
+        "callee": "+16296405352",
+        "caller": "+14805384911",
+        "talk_s": 24,
+        "call_id": "0f303352-3cc5-8956",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:00:33Z"
+      },
+      {
+        "callee": "+17206574602",
+        "caller": "+17278948591",
+        "talk_s": 16,
+        "call_id": "b638db77-32d8-527c",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:00:43Z"
+      },
+      {
+        "callee": "+12122386358",
+        "caller": "+19718145162",
+        "talk_s": 0,
+        "call_id": "fb78fd55-a835-97b7",
+        "outcome": "failed",
+        "connected_at": null
+      },
+      {
+        "callee": "+34674576221",
+        "caller": "+14695761002",
+        "talk_s": 24,
+        "call_id": "DEN0000302528",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:01:05Z"
+      },
+      {
+        "callee": "+17734414685",
+        "caller": "+14256310851",
+        "talk_s": 28,
+        "call_id": "PHX0000326285",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:01:07Z"
+      },
+      {
+        "callee": "+523328987974",
+        "caller": "+16462804805",
+        "talk_s": 79,
+        "call_id": "9f237ad7-b663-e613",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:00:24Z"
+      },
+      {
+        "callee": "+18785586244",
+        "caller": "+13145101031",
+        "talk_s": 21,
+        "call_id": "a281a57a-9e48-60dd",
+        "outcome": "completed",
+        "connected_at": "2026-11-02T00:01:36Z"
+      },
+      {
+        "callee": "+16024587840",
+        "caller": "+16299138475",
+        "talk_s": 0,
+        "call_id": "STL0000500503",
+        "outcome": "missed",
+        "connected_at": null
+      }
+    ],
+    "translator_digest": "205bfe3a897916b0"
+  },
+  "contract": {
+    "shape": "stream",
+    "engine": null,
+    "labels": {
+      "how": "How it works",
+      "run": "How your code is invoked to process the stream",
+      "mess": "The mess",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Streamed record examples",
+      "notes": "Notes from billing",
+      "story": "The challenge",
+      "weeks": "The weeks",
+      "output": "Output schema",
+      "podium": "Winners",
+      "sample": "Sample lines from the stream",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows those sample lines should produce, in order",
+      "function": "Your function",
+      "previous": "Last week",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "resilience": "Code structure advisory",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "sketch": "class Handler:\n    def process(self, raw: str) -> list[dict]:\n        # parse, normalize\n        return [row]\n    def finalize(self) -> list[dict]:\n        return []",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "The network grew by buying smaller carriers, and each one kept its switches. 2 software releases are live on the newer switches. Phones and office phone systems fill in the number fields themselves. A switch writes a record for everything it handles, into the same feed. A switch that restarts sends its last files again.",
+    "calendar": "Drops Mon 23 Nov 16:00 UTC · freezes Sun 29 Nov 16:00 UTC · results post at the freeze · next drop Mon 30 Nov 16:00 UTC. Submit as often as you like; the last one counts.",
+    "run_rules": [
+      "1,000,000 lines, 1 process call each, in order",
+      "Python 3.12, standard library only, no network and no files",
+      "An exception ends the run, though rows already emitted still count",
+      "512 MB of memory; a run that needs more is stopped and scored like a crash",
+      "10-minute cap for the full stream, a gate rather than a score"
+    ],
+    "signature": "class Handler:\n    def process(self, raw: str) -> list[dict]: ...\n    def finalize(self) -> list[dict]: ...",
+    "work_rule": {
+      "body": "When 2 runs have the same score, the one that does less work per record ranks higher. Being fast never beats being right. No line or size limit.",
+      "headline": "Your score is accuracy on the stream."
+    },
+    "input_rule": "1 JSON object per line. Each key carries the type the network team documented for it.",
+    "invocation": "handler = Handler()\n\nfor raw in stream:                 # 1,000,000 lines, in order\n    rows.extend(handler.process(raw))\n\nrows.extend(handler.finalize())    # after the last line",
+    "output_rule": "Every row is a dict with exactly these keys.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The stream holds whatever years of production put there.",
+    "sanity_note": "",
+    "dag_settings": [],
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. You write code against the sample; your last submission before the freeze runs once against a full hidden dataset you never see, and is scored. The shape of the problem changes from season to season. Each week's brief says what goes in, what must come out, and how every cell is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: what the source team says a record looks like, the exact output schema downstream will load, a handful of real records from the dataset with the rows they should produce, the notes downstream needs stated, and a starter. The sample is honest and small. The dataset holds whatever years of production put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A Python class Handler with 2 methods. process(raw) receives 1 record and returns the rows it yields, usually 1, sometimes none. finalize() runs after the last record and returns anything you held back. Python 3.12, standard library only, and only the modules listed here: no pandas, no numpy, no dateutil, no network, no files. An import outside the list is rejected at check time.",
+        "title": "What you write"
+      },
+      {
+        "key": "starter",
+        "body": "The starter parses a record and copies the fields. It runs on the sample and nothing more: 1 record the source produced differently ends it. Grow it from there: guard the parse, normalize every field to the contract, return a null where there is no usable value, and keep only what a later record can change.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Run on the sample feeds your handler the sample records and checks every cell. The code structure advisory reads your code for the patterns that end a run at scale, since the sample cannot show those. Submit as often as you like; the last accepted submission before the freeze is the one that counts.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close and each member's last one runs once, in order, over the full dataset in a sandbox with a runtime cap. Every field of every row scores: a right value, a null where the source held a value, a wrong value, a row that should not exist. Your score is accuracy. When 2 runs have the same score, the one that does less work per record ranks higher.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the dataset held, and which ones beat you. The podium takes gold, silver and bronze; every scored finish earns points by percentile band. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check and the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "This is the table billing gets: exactly these columns, 1 row per record.",
+      "Every cell is compared with the correct value.",
+      "Open the sample rows under the table to see what the sample messages should become."
+    ],
+    "sanity_cap_s": 60,
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: a string where an int belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample runs your code against the exposed sample records only, and checks every cell against the rows they should produce. The sample does not show every way the full dataset is messy. As often as you like.",
+      "Submit stores your code for the freeze and runs a short sanity check. Your last submission before the code freeze is run on the full dataset."
+    ],
+    "dag_reference": [],
+    "example_input": {
+      "line": "{\"OrderId\": \" ord-00812 \", \"Customer\": {\"email\": \"  JANE.DOE@Example.COM \"}, \"total\": \"$1,299.00\", \"placed\": \"07/03/2024 9:15pm\", \"status\": \"Shipped \", \"items\": \"3\", \"currency\": null}",
+      "schema": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "notes": [
+            "ORD-#####"
+          ]
+        },
+        {
+          "name": "customer_email",
+          "type": "string",
+          "notes": [
+            "may be null"
+          ]
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "notes": [
+            "USD"
+          ]
+        },
+        {
+          "name": "placed",
+          "type": "string",
+          "notes": [
+            "ISO 8601, UTC"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "notes": [
+            "placed | shipped | returned"
+          ]
+        },
+        {
+          "name": "items",
+          "type": "integer",
+          "notes": []
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full stream at this pace",
+      "rows": "Records produced 1 row",
+      "memory": "Full stream memory at this rate",
+      "schema": "Rows matching schema"
+    },
+    "starter_moves": [],
+    "example_output": {
+      "row": {
+        "items": 3,
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "placed_at": "2024-07-03T21:15:00Z",
+        "total_usd": "1299.00",
+        "customer_email": "jane.doe@example.com"
+      },
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "customer_email",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "placed_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TIMESTAMP"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "items",
+          "type": "int",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "INTEGER"
+        }
+      ]
+    },
+    "allowed_modules": [
+      "collections",
+      "csv",
+      "dataclasses",
+      "datetime",
+      "decimal",
+      "enum",
+      "functools",
+      "hashlib",
+      "html",
+      "itertools",
+      "json",
+      "math",
+      "re",
+      "string",
+      "time",
+      "typing",
+      "unicodedata",
+      "zoneinfo"
+    ],
+    "calendar_events": [
+      {
+        "at": "2026-11-23T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-11-29T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full stream.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-11-29T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-11-30T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "import json\n\ndef clean(rec):\n    ...\n\ndef settled(row):\n    ...   # nothing later in the stream can change it\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def process(self, raw):\n        try:\n            rec = json.loads(raw)\n        except ValueError:\n            return []\n        row = clean(rec)\n        if not row:\n            return []\n        if settled(row):\n            return [row]                 # emitted now...\n        self.held[row[\"id\"]] = row       # ...or held: one row per key, the last one\n        return []                        # never both: a key twice is a second row\n\n    def finalize(self):\n        return list(self.held.values())  # held back: each key here or in process(), never both\n"
+  },
+  "rules": {
+    "stream_rows": 1000000,
+    "runtime_cap_s": 600
+  }
+}

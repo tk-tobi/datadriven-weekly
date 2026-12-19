@@ -1,0 +1,623 @@
+{
+  "week_id": "week-3",
+  "submitted": true,
+  "submissions": [
+    {
+      "submission_id": 98,
+      "submitted_at": "2026-10-04T11:26:03.917181Z",
+      "statements": 563,
+      "sanity_status": "ok",
+      "sanity": {
+        "status": "ok",
+        "records_in": 300,
+        "rows_out": 300,
+        "crashed_at_record": null,
+        "error": null,
+        "runtime_s": 0.276,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full stream at this pace",
+            "value": 290.8,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          },
+          {
+            "key": "rows",
+            "label": "Records produced 1 row",
+            "value": 0.0,
+            "limit": 300.0,
+            "unit": "records"
+          },
+          {
+            "key": "keys",
+            "label": "Rows with an unrepeated key",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [],
+        "runs_total": null
+      },
+      "counts_for_run": true,
+      "code": "import html\nimport json\nimport math\nimport re\nfrom collections import defaultdict\nfrom datetime import datetime, timedelta, timezone\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN\n\nNULL_SPELLINGS = {\n    \"\", \"null\", \"none\", \"n/a\", \"na\", \"nil\", \"undefined\", \"missing\", \"-\", \"--\",\n    \"nan\", \"nat\", \"unknown\", \"n.a.\", \"n.a\", \"void\", \"empty\", \"nulo\", \"nichts\",\n    \"nothing\", \"<na>\", \"<null>\", \"#n/a\", \"na\", \"none.\", \"null.\", \"unbekannt\",\n}\n\nACTUAL = {\n    \"a\", \"actual\", \"act\", \"measured\", \"raw\", \"real\",\n    \"actualread\", \"actual_read\", \"verified\",\n}\nESTIMATED = {\n    \"e\", \"estimated\", \"est\", \"estimate\", \"sub\", \"substituted\", \"substitute\",\n    \"subst\", \"interpolated\", \"filled\", \"imputed\", \"reconstructed\", \"synth\",\n    \"synthetic\", \"modeled\", \"modelled\", \"replacement\", \"replaced\",\n}\n\nBOOKKEEPING = {\n    \"collector\", \"receivedat\", \"received_at\", \"ingestedat\", \"ingested_at\",\n    \"queuedat\", \"queued_at\", \"processedat\", \"processed_at\", \"seq\", \"_seq\",\n    \"batch\", \"_batch\", \"exportbatch\", \"_export_batch\", \"source\", \"topic\",\n    \"partition\", \"offset\", \"messageid\", \"message_id\", \"packager\",\n    \"collectedat\", \"collected_at\", \"createdat\", \"created_at\",\n}\n\nMETER_KEYS = [\n    \"meter_id\", \"meterid\", \"meter\", \"mtr_id\", \"mtrid\", \"mtr\", \"serial\",\n    \"serialnumber\", \"serialno\", \"serial_number\", \"endpointid\", \"endpoint_id\",\n    \"endpoint\", \"deviceid\", \"device_id\", \"device\", \"meterno\", \"meter_no\",\n    \"meternumber\", \"meter_number\", \"esiid\", \"esi_id\", \"esi\", \"nmi\",\n    \"id_medidor\", \"idmedidor\", \"medidor\", \"id_compteur\", \"idcompteur\",\n    \"compteur\", \"zaehler_id\", \"zaehlerid\", \"zaehler\", \"zahler_id\",\n    \"contatore\", \"metername\", \"meter_name\", \"assetid\", \"asset_id\",\n    \"meter_serial\", \"meterserial\", \"msn\", \"mpan\", \"mprn\", \"id_meter\",\n    \"idmeter\", \"meter_code\", \"metercode\",\n]\n\nEND_KEYS = [\n    \"interval_end\", \"intervalend\", \"interval_end_utc\", \"intervalendutc\",\n    \"end_time\", \"endtime\", \"end_ts\", \"endts\", \"period_end\", \"periodend\",\n    \"interval_time\", \"intervaltime\", \"interval_ts\", \"intervalts\",\n    \"reading_time\", \"readingtime\", \"read_time\", \"readtime\", \"read_ts\",\n    \"readts\", \"end_interval\", \"endinterval\", \"interval_finish\",\n    \"intervalfinish\", \"fin_intervalo\", \"finintervalo\", \"fin_intervalle\",\n    \"finintervalle\", \"intervallende\", \"fine_intervallo\", \"fineintervallo\",\n    \"interval_end_time\", \"intervalendtime\", \"enddt\", \"end_dt\",\n    \"datetime_end\", \"datetimeend\",\n]\n\nSTART_KEYS = [\n    \"interval_start\", \"intervalstart\", \"start_time\", \"starttime\",\n    \"start_ts\", \"startts\", \"period_start\", \"periodstart\", \"start_interval\",\n    \"startinterval\", \"interval_begin\", \"intervalbegin\", \"begin_time\",\n    \"begintime\", \"debut_intervalle\", \"debutintervalle\", \"inicio_intervalo\",\n    \"iniciointervalo\", \"datetime_start\", \"datetimestart\",\n]\n\nTIME_FALLBACK = [\n    \"datetime\", \"timestamp\", \"time_stamp\", \"time\", \"ts\", \"dt\",\n    \"readingdt\", \"reading_dt\", \"local_time\", \"localtime\", \"utc\",\n    \"utctime\", \"utc_time\", \"read_datetime\", \"readdatetime\",\n]\n\nKWH_KEYS = [\n    \"kwh\", \"usage\", \"usage_kwh\", \"usagekwh\", \"energy\", \"energy_kwh\",\n    \"energykwh\", \"consumption\", \"consumption_kwh\", \"consumptionkwh\",\n    \"interval_kwh\", \"intervalkwh\", \"delta_kwh\", \"deltakwh\", \"delta\",\n    \"kwh_usage\", \"kwhusage\", \"active_energy\", \"activeenergy\", \"delivered\",\n    \"kwh_in\", \"kwhin\", \"kwhd\", \"kwh_d\", \"qty\", \"quantity\", \"interval_value\",\n    \"intervalvalue\", \"channel1\", \"ch1\", \"wh_interval\", \"interval_wh\",\n    \"consumo\", \"consommation\", \"energie\", \"verbrauch\", \"energia\",\n    \"value_kwh\", \"valuekwh\", \"usagewh\", \"usage_wh\", \"intervalenergy\",\n    \"interval_energy\", \"interval_usage\", \"intervalusage\",\n]\n\nWH_USAGE_KEYS = {\n    \"wh\", \"watt_hours\", \"watthours\", \"usage_wh\", \"usagewh\", \"interval_wh\",\n    \"intervalwh\", \"wh_interval\", \"whinterval\",\n}\n\nREGISTER_KEYS = [\n    \"register\", \"register_kwh\", \"registerkwh\", \"cumulative\", \"cumulative_kwh\",\n    \"cumulativekwh\", \"total\", \"total_kwh\", \"totalkwh\", \"index\", \"index_kwh\",\n    \"indexkwh\", \"reading\", \"dial\", \"encoder\", \"register_value\",\n    \"registervalue\", \"running_total\", \"runningtotal\", \"counter\",\n    \"zaehlerstand\", \"stand\", \"leitura\", \"lectura\", \"billing_index\",\n    \"billingindex\", \"encoder_value\", \"encodervalue\", \"register_wh\",\n    \"registerwh\", \"totalizer\", \"totaliser\", \"accum\", \"accumulated\",\n    \"accumulated_kwh\", \"cum_kwh\", \"cumkwh\",\n    \"registro\", \"registrador\", \"indice\",\n]\n\nWH_REGISTER_KEYS = {\n    \"register_wh\", \"registerwh\", \"total_wh\", \"totalwh\", \"index_wh\", \"indexwh\",\n}\n\nQUALITY_KEYS = [\n    \"quality\", \"q\", \"qflag\", \"q_flag\", \"quality_flag\", \"qualityflag\",\n    \"data_quality\", \"dataquality\", \"read_quality\", \"readquality\",\n    \"qualite\", \"calidad\", \"qualitaet\", \"qualita\",\n    \"uom_quality\", \"uomquality\", \"source_quality\", \"sourcequality\",\n    \"estimation_flag\", \"estimationflag\", \"quality_code\", \"qualitycode\",\n    \"readstatus\", \"read_status\", \"is_estimated\", \"isestimated\",\n    \"qstatus\", \"qualitystatus\", \"quality_status\",\n]\n\nKEY_NORM_RE = re.compile(r\"[^a-z0-9]+\")\nMETER_RE = re.compile(r\"(?<![A-Z0-9])M-?(\\d{5,7})(?!\\d)\", re.I)\nMETER_DIGITS_RE = re.compile(r\"^\\d{5,7}$\")\nTRAIL_COMMA_RE = re.compile(r\",\\s*([}\\]])\")\nUNQUOTED_KEY_RE = re.compile(r\"([{,]\\s*)([A-Za-z_][A-Za-z0-9_]*)\\s*:\")\nKV_RE = re.compile(\n    r'[\"\\']?([A-Za-z_][A-Za-z0-9_]*)[\"\\']?\\s*:\\s*'\n    r'(?:[\"\\']([^\"\\']*)[\"\\']|(-?\\d+(?:\\.\\d+)?)|(true|false|null))',\n    re.I,\n)\nJSONISH_RE = re.compile(r\"[{\\[]\")\nUNIT_RE = re.compile(\n    r\"(?i)\\s*(?:kwh|kw\\.h|kwhr|kilowatthours?|mwh|wh|watthours?|kw|kwhs)\\s*$\"\n)\nNON_NUMERIC_RE = re.compile(r\"[^0-9,.\\-eE+]\")\nWRAP_KEYS = {\n    \"message\", \"payload\", \"body\", \"data\", \"record\", \"after\", \"new\",\n    \"newvalues\", \"newrecord\", \"reading\", \"content\", \"item\",\n}\n\nQUANT = Decimal(\"0.001\")\nTHIRTY = timedelta(minutes=30)\nEPOCH_MIN = 946684800\nEPOCH_MAX = 2051222400\n\n\ndef norm_key(k):\n    if not isinstance(k, str):\n        k = str(k)\n    return KEY_NORM_RE.sub(\"\", k.strip().lower())\n\n\ndef is_null(v):\n    if v is None:\n        return True\n    if isinstance(v, bool):\n        return False\n    if isinstance(v, str):\n        return v.strip().lower() in NULL_SPELLINGS\n    return False\n\n\ndef fmt3(d):\n    try:\n        q = d.quantize(QUANT, rounding=ROUND_HALF_EVEN)\n    except InvalidOperation:\n        return None\n    s = format(q, \"f\")\n    if \".\" not in s:\n        s += \".000\"\n    else:\n        whole, frac = s.split(\".\", 1)\n        frac = (frac + \"000\")[:3]\n        s = whole + \".\" + frac\n    return s\n\n\ndef parse_number(v, as_wh=False):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    unit = \"wh\" if as_wh else None\n    if isinstance(v, int):\n        d = Decimal(v)\n    elif isinstance(v, float):\n        if math.isnan(v) or math.isinf(v):\n            return None\n        d = Decimal(str(v))\n    else:\n        s = html.unescape(str(v)).strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        sl = s.lower().replace(\" \", \"\")\n        if sl.endswith(\"mwh\"):\n            unit = \"mwh\"\n        elif sl.endswith(\"kwh\") or sl.endswith(\"kw.h\") or sl.endswith(\"kwhr\"):\n            unit = \"kwh\"\n        elif sl.endswith(\"wh\") or sl.endswith(\"watthour\") or sl.endswith(\"watthours\"):\n            unit = \"wh\"\n        s = UNIT_RE.sub(\"\", s).strip()\n        s = s.replace(\"$\", \"\").replace(\"€\", \"\").replace(\"£\", \"\").strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        if \",\" in s and \".\" in s:\n            if s.rfind(\".\") > s.rfind(\",\"):\n                s = s.replace(\",\", \"\")\n            else:\n                s = s.replace(\".\", \"\").replace(\",\", \".\")\n        elif \",\" in s:\n            left, right = s.rsplit(\",\", 1)\n            if right.isdigit() and 1 <= len(right) <= 3 and \".\" not in left:\n                s = left.replace(\".\", \"\") + \".\" + right\n            else:\n                s = s.replace(\",\", \"\")\n        s = s.replace(\" \", \"\")\n        try:\n            d = Decimal(s)\n        except InvalidOperation:\n            s2 = NON_NUMERIC_RE.sub(\"\", str(v))\n            if not s2 or s2 in {\".\", \"-\", \"+\", \"\"}:\n                return None\n            try:\n                d = Decimal(s2)\n            except InvalidOperation:\n                return None\n    if unit == \"wh\":\n        d = d / Decimal(1000)\n    elif unit == \"mwh\":\n        d = d * Decimal(1000)\n    return d\n\n\ndef parse_quality(v):\n    if v is None or isinstance(v, (dict, list)):\n        return None\n    if isinstance(v, bool):\n        return \"actual\" if v else None\n    if isinstance(v, (int, float)) and not isinstance(v, bool):\n        if v == 1:\n            return \"actual\"\n        if v == 2:\n            return \"estimated\"\n        return None\n    s = html.unescape(str(v)).strip().lower()\n    if not s or s in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"-\", \"\").replace(\"_\", \"\").replace(\"/\", \"\")\n    if s in ACTUAL or \"actual\" in s or s.startswith(\"act\"):\n        return \"actual\"\n    if s in ESTIMATED or \"estimat\" in s or \"subst\" in s:\n        return \"estimated\"\n    if s in {\"s\"}:\n        return \"estimated\"\n    return None\n\n\ndef parse_meter_id(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, float):\n        if not v.is_integer():\n            return None\n        v = int(v)\n    s = html.unescape(str(v)).strip().upper()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"_\", \"\")\n    m = METER_RE.search(s)\n    if m:\n        return \"M-\" + m.group(1).zfill(7)\n    if METER_DIGITS_RE.match(s):\n        return \"M-\" + s.zfill(7)\n    return None\n\n\ndef _from_epoch(n):\n    try:\n        n = float(n)\n    except (TypeError, ValueError):\n        return None\n    if n > 1e14:\n        n /= 1e6\n    elif n > 1e11:\n        n /= 1e3\n    if n < EPOCH_MIN or n > EPOCH_MAX:\n        return None\n    try:\n        return datetime.fromtimestamp(n, tz=timezone.utc)\n    except (ValueError, OSError, OverflowError):\n        return None\n\n\ndef parse_datetime(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, datetime):\n        dt = v\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    if isinstance(v, (int, float)):\n        return _from_epoch(v)\n    s = html.unescape(str(v)).strip()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    if s.isdigit() or (s[0] in \"+-\" and s[1:].isdigit()):\n        return _from_epoch(s)\n    try:\n        n = float(s)\n    except ValueError:\n        n = None\n    if n is not None and 1e9 <= abs(n) <= 1e14:\n        dt = _from_epoch(n)\n        if dt is not None:\n            return dt\n    s2 = s.replace(\"Z\", \"+00:00\") if s.endswith(\"Z\") else s\n    try:\n        dt = datetime.fromisoformat(s2)\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    except ValueError:\n        pass\n    s3 = s.replace(\"T\", \" \").replace(\"Z\", \"\").strip()\n    for fmt in (\n        \"%Y-%m-%d %H:%M:%S\",\n        \"%Y-%m-%d %H:%M\",\n        \"%Y/%m/%d %H:%M:%S\",\n        \"%Y/%m/%d %H:%M\",\n        \"%m/%d/%Y %H:%M:%S\",\n        \"%m/%d/%Y %H:%M\",\n        \"%m/%d/%Y %I:%M:%S %p\",\n        \"%m/%d/%Y %I:%M %p\",\n        \"%d/%m/%Y %H:%M:%S\",\n        \"%Y-%m-%d\",\n        \"%Y/%m/%d\",\n        \"%m/%d/%Y\",\n    ):\n        try:\n            dt = datetime.strptime(s3, fmt).replace(tzinfo=timezone.utc)\n            return dt\n        except ValueError:\n            continue\n    return None\n\n\ndef align_end(dt, is_start=False):\n    if dt is None:\n        return None\n    dt = dt.astimezone(timezone.utc).replace(microsecond=0)\n    if is_start:\n        dt = dt + THIRTY\n    dt = dt.replace(second=0)\n    m = dt.minute\n    if m == 0 or m == 30:\n        pass\n    elif m < 30:\n        dt = dt.replace(minute=30)\n    else:\n        dt = (dt.replace(minute=0) + timedelta(hours=1))\n    return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n\n\ndef repair_json_text(s):\n    s = html.unescape(s)\n    if s and s[0] == \"\\ufeff\":\n        s = s.lstrip(\"\\ufeff\")\n    s = s.strip()\n    if not s:\n        return s\n    m = JSONISH_RE.search(s)\n    if m and m.start() > 0:\n        s = s[m.start():]\n    s = TRAIL_COMMA_RE.sub(r\"\\1\", s)\n    s = UNQUOTED_KEY_RE.sub(r'\\1\"\\2\":', s)\n    s = s.replace(\"None\", \"null\").replace(\"True\", \"true\").replace(\"False\", \"false\")\n    if \"'\" in s and '\"' not in s:\n        s = s.replace(\"'\", '\"')\n    return s\n\n\ndef try_json(s):\n    try:\n        return json.loads(s)\n    except (ValueError, TypeError):\n        return None\n\n\ndef close_truncated(s):\n    t = s.rstrip()\n    if t.endswith(\",\"):\n        t = t[:-1]\n    in_str = False\n    esc = False\n    quote = None\n    braces = 0\n    brackets = 0\n    for ch in t:\n        if in_str:\n            if esc:\n                esc = False\n            elif ch == \"\\\\\":\n                esc = True\n            elif ch == quote:\n                in_str = False\n            continue\n        if ch in \"\\\"'\":\n            in_str = True\n            quote = ch\n        elif ch == \"{\":\n            braces += 1\n        elif ch == \"}\":\n            braces -= 1\n        elif ch == \"[\":\n            brackets += 1\n        elif ch == \"]\":\n            brackets -= 1\n    if in_str:\n        t += quote if quote else '\"'\n    t += \"]\" * max(0, brackets)\n    t += \"}\" * max(0, braces)\n    return t\n\n\ndef kv_fallback(s):\n    out = {}\n    for m in KV_RE.finditer(s):\n        k, sval, nval, bval = m.group(1), m.group(2), m.group(3), m.group(4)\n        if sval is not None:\n            out[k] = sval\n        elif nval is not None:\n            if \".\" in nval:\n                try:\n                    out[k] = float(nval)\n                except ValueError:\n                    out[k] = nval\n            else:\n                try:\n                    out[k] = int(nval)\n                except ValueError:\n                    out[k] = nval\n        elif bval is not None:\n            bl = bval.lower()\n            out[k] = True if bl == \"true\" else False if bl == \"false\" else None\n    return out or None\n\n\ndef parse_raw(raw):\n    if raw is None:\n        return None\n    if isinstance(raw, bytes):\n        try:\n            raw = raw.decode(\"utf-8\", \"replace\")\n        except Exception:\n            return None\n    if not isinstance(raw, str):\n        raw = str(raw)\n    s = raw.strip()\n    if not s:\n        return None\n    obj = try_json(s)\n    if obj is None:\n        repaired = repair_json_text(s)\n        obj = try_json(repaired)\n        if obj is None:\n            obj = try_json(close_truncated(repaired))\n        if obj is None:\n            obj = kv_fallback(repaired)\n    if obj is None:\n        return None\n    if isinstance(obj, str):\n        inner = try_json(obj.strip())\n        if inner is not None:\n            obj = inner\n        else:\n            return None\n    return obj\n\n\ndef expand_strings(obj, depth=0):\n    if depth > 4:\n        return obj\n    if isinstance(obj, dict):\n        for k, v in list(obj.items()):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if parsed is None:\n                        parsed = try_json(repair_json_text(t))\n                    if isinstance(parsed, (dict, list)):\n                        obj[k] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    elif isinstance(obj, list):\n        for i, v in enumerate(obj):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if isinstance(parsed, (dict, list)):\n                        obj[i] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    return obj\n\n\ndef collect_dicts(obj, out, depth=0):\n    if depth > 6:\n        return\n    if isinstance(obj, dict):\n        out.append(obj)\n        for v in obj.values():\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n    elif isinstance(obj, list):\n        for v in obj:\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n\n\ndef lookup(dicts, names):\n    name_set = names if isinstance(names, set) else set(names)\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in name_set:\n                return v\n            nk = norm_key(k)\n            if nk in name_set:\n                return v\n    return None\n\n\ndef lookup_norm(dicts, names):\n    want = {norm_key(n) for n in names}\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in want:\n                return v, norm_key(k)\n    return None, None\n\n\ndef is_correction(dicts):\n    for d in dicts:\n        for k, v in d.items():\n            nk = norm_key(k)\n            if nk in {\"event\", \"eventtype\", \"type\", \"op\", \"kind\", \"action\", \"changetype\"}:\n                s = str(v).strip().lower()\n                if s in {\n                    \"change\", \"correction\", \"update\", \"u\", \"cdc\", \"revise\",\n                    \"revised\", \"amend\", \"amended\", \"fix\", \"edited\", \"edit\",\n                }:\n                    return True\n            if nk in {\"correction\", \"iscorrection\", \"corrected\", \"ischange\"}:\n                if v is True or str(v).strip().lower() in {\"true\", \"1\", \"yes\"}:\n                    return True\n    return False\n\n\ndef unwrap_record(obj, depth=0):\n    if depth > 5 or not isinstance(obj, dict):\n        return obj\n    expand_strings(obj)\n    for k, v in list(obj.items()):\n        if norm_key(k) not in WRAP_KEYS:\n            continue\n        inner = v\n        if isinstance(inner, str):\n            parsed = parse_raw(inner)\n            if parsed is None:\n                continue\n            inner = parsed\n        if isinstance(inner, dict):\n            merged = dict(obj)\n            merged.pop(k, None)\n            merged.update(inner)\n            return unwrap_record(merged, depth + 1)\n        if isinstance(inner, list):\n            return inner\n    return obj\n\n\ndef iter_records(obj):\n    if obj is None:\n        return\n    if isinstance(obj, list):\n        for item in obj:\n            yield from iter_records(item)\n        return\n    if not isinstance(obj, dict):\n        return\n    obj = unwrap_record(obj)\n    if isinstance(obj, list):\n        yield from iter_records(obj)\n        return\n    for k, v in list(obj.items()):\n        if norm_key(k) in {\"records\", \"readings\", \"items\", \"rows\", \"events\"} and isinstance(v, list):\n            if v and all(isinstance(x, (dict, str)) for x in v):\n                for item in v:\n                    if isinstance(item, str):\n                        parsed = parse_raw(item)\n                        if parsed is not None:\n                            yield from iter_records(parsed)\n                    elif isinstance(item, dict):\n                        merged = dict(obj)\n                        merged.pop(k, None)\n                        merged.update(item)\n                        yield from iter_records(merged)\n                return\n    yield obj\n\n\ndef clean_record(rec):\n    dicts = []\n    collect_dicts(rec, dicts)\n    if not dicts:\n        return None\n\n    meter = parse_meter_id(lookup(dicts, {norm_key(n) for n in METER_KEYS}))\n    if meter is None:\n        for d in dicts:\n            for key, v in d.items():\n                if not isinstance(v, dict):\n                    continue\n                if norm_key(key) not in {\n                    \"meter\", \"device\", \"endpoint\", \"asset\", \"medidor\",\n                    \"compteur\", \"zaehler\", \"contatore\",\n                }:\n                    continue\n                for ik, iv in v.items():\n                    if norm_key(ik) in {\"id\", \"serial\", \"number\", \"no\", \"name\", \"code\"} | {norm_key(n) for n in METER_KEYS}:\n                        meter = parse_meter_id(iv)\n                        if meter:\n                            break\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        for d in dicts:\n            for k, v in d.items():\n                if norm_key(k) in BOOKKEEPING:\n                    continue\n                if isinstance(v, (dict, list, bool)):\n                    continue\n                meter = parse_meter_id(v)\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        return None\n\n    end_v, end_k = lookup_norm(dicts, END_KEYS)\n    is_start = False\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, START_KEYS)\n        is_start = end_v is not None\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, TIME_FALLBACK)\n        is_start = False\n        if end_k in {norm_key(b) for b in BOOKKEEPING}:\n            end_v = None\n    interval_end = align_end(parse_datetime(end_v), is_start=is_start)\n    if interval_end is None:\n        return None\n\n    kwh_v, kwh_k = lookup_norm(dicts, KWH_KEYS + list(WH_USAGE_KEYS))\n    as_wh = bool(kwh_k and kwh_k in WH_USAGE_KEYS)\n    usage = parse_number(kwh_v, as_wh=as_wh)\n    usage_s = fmt3(usage) if usage is not None else None\n\n    reg_v, reg_k = lookup_norm(dicts, REGISTER_KEYS + list(WH_REGISTER_KEYS))\n    as_wh_r = bool(reg_k and reg_k in WH_REGISTER_KEYS)\n    register = parse_number(reg_v, as_wh=as_wh_r)\n    register_s = fmt3(register) if register is not None else None\n\n    quality = parse_quality(lookup(dicts, {norm_key(n) for n in QUALITY_KEYS}))\n\n    rank = 3 if is_correction(dicts) else 2 if quality == \"actual\" else 1 if quality == \"estimated\" else 0\n    return meter, interval_end, usage_s, register_s, quality, rank\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def _merge(self, key, usage, register, quality, rank):\n        old = self.held.get(key)\n        if old is None:\n            self.held[key] = [usage, register, quality, rank]\n            return\n        ou, orr, oq, ora = old\n        if rank < ora:\n            return\n        if rank > ora:\n            old[0] = usage if usage is not None else ou\n            old[1] = register if register is not None else orr\n            old[2] = quality if quality is not None else oq\n            old[3] = rank\n            return\n        if usage is not None:\n            old[0] = usage\n        if register is not None:\n            old[1] = register\n        if quality is not None:\n            old[2] = quality\n\n    def process(self, raw):\n        try:\n            obj = parse_raw(raw)\n            if obj is None:\n                return []\n            for rec in iter_records(obj):\n                try:\n                    row = clean_record(rec)\n                except Exception:\n                    continue\n                if not row:\n                    continue\n                meter, interval_end, usage, register, quality, rank = row\n                self._merge(meter + \"|\" + interval_end, usage, register, quality, rank)\n            return []\n        except Exception:\n            return []\n\n    def finalize(self):\n        by_meter = defaultdict(list)\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            by_meter[meter].append((end, rec))\n        for items in by_meter.values():\n            items.sort(key=lambda x: x[0])\n            prev_ts = None\n            prev_reg = None\n            for end, rec in items:\n                try:\n                    ts = int(datetime.strptime(end, \"%Y-%m-%dT%H:%M:%SZ\").replace(tzinfo=timezone.utc).timestamp())\n                except ValueError:\n                    prev_ts = None\n                    prev_reg = None\n                    continue\n                reg = None\n                if rec[1] is not None:\n                    try:\n                        reg = Decimal(rec[1])\n                    except InvalidOperation:\n                        reg = None\n                if rec[0] is None and reg is not None and prev_reg is not None and prev_ts is not None:\n                    if ts - prev_ts == 1800:\n                        delta = reg - prev_reg\n                        if delta >= 0:\n                            rec[0] = fmt3(delta)\n                if reg is not None:\n                    prev_reg = reg\n                    prev_ts = ts\n                else:\n                    prev_reg = None\n                    prev_ts = None\n        out = []\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            out.append({\n                \"meter_id\": meter,\n                \"interval_end\": end,\n                \"usage_kwh\": rec[0],\n                \"register_kwh\": rec[1],\n                \"quality\": rec[2],\n            })\n        return out\n"
+    }
+  ],
+  "latest_code": "import html\nimport json\nimport math\nimport re\nfrom collections import defaultdict\nfrom datetime import datetime, timedelta, timezone\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN\n\nNULL_SPELLINGS = {\n    \"\", \"null\", \"none\", \"n/a\", \"na\", \"nil\", \"undefined\", \"missing\", \"-\", \"--\",\n    \"nan\", \"nat\", \"unknown\", \"n.a.\", \"n.a\", \"void\", \"empty\", \"nulo\", \"nichts\",\n    \"nothing\", \"<na>\", \"<null>\", \"#n/a\", \"na\", \"none.\", \"null.\", \"unbekannt\",\n}\n\nACTUAL = {\n    \"a\", \"actual\", \"act\", \"measured\", \"raw\", \"real\",\n    \"actualread\", \"actual_read\", \"verified\",\n}\nESTIMATED = {\n    \"e\", \"estimated\", \"est\", \"estimate\", \"sub\", \"substituted\", \"substitute\",\n    \"subst\", \"interpolated\", \"filled\", \"imputed\", \"reconstructed\", \"synth\",\n    \"synthetic\", \"modeled\", \"modelled\", \"replacement\", \"replaced\",\n}\n\nBOOKKEEPING = {\n    \"collector\", \"receivedat\", \"received_at\", \"ingestedat\", \"ingested_at\",\n    \"queuedat\", \"queued_at\", \"processedat\", \"processed_at\", \"seq\", \"_seq\",\n    \"batch\", \"_batch\", \"exportbatch\", \"_export_batch\", \"source\", \"topic\",\n    \"partition\", \"offset\", \"messageid\", \"message_id\", \"packager\",\n    \"collectedat\", \"collected_at\", \"createdat\", \"created_at\",\n}\n\nMETER_KEYS = [\n    \"meter_id\", \"meterid\", \"meter\", \"mtr_id\", \"mtrid\", \"mtr\", \"serial\",\n    \"serialnumber\", \"serialno\", \"serial_number\", \"endpointid\", \"endpoint_id\",\n    \"endpoint\", \"deviceid\", \"device_id\", \"device\", \"meterno\", \"meter_no\",\n    \"meternumber\", \"meter_number\", \"esiid\", \"esi_id\", \"esi\", \"nmi\",\n    \"id_medidor\", \"idmedidor\", \"medidor\", \"id_compteur\", \"idcompteur\",\n    \"compteur\", \"zaehler_id\", \"zaehlerid\", \"zaehler\", \"zahler_id\",\n    \"contatore\", \"metername\", \"meter_name\", \"assetid\", \"asset_id\",\n    \"meter_serial\", \"meterserial\", \"msn\", \"mpan\", \"mprn\", \"id_meter\",\n    \"idmeter\", \"meter_code\", \"metercode\",\n]\n\nEND_KEYS = [\n    \"interval_end\", \"intervalend\", \"interval_end_utc\", \"intervalendutc\",\n    \"end_time\", \"endtime\", \"end_ts\", \"endts\", \"period_end\", \"periodend\",\n    \"interval_time\", \"intervaltime\", \"interval_ts\", \"intervalts\",\n    \"reading_time\", \"readingtime\", \"read_time\", \"readtime\", \"read_ts\",\n    \"readts\", \"end_interval\", \"endinterval\", \"interval_finish\",\n    \"intervalfinish\", \"fin_intervalo\", \"finintervalo\", \"fin_intervalle\",\n    \"finintervalle\", \"intervallende\", \"fine_intervallo\", \"fineintervallo\",\n    \"interval_end_time\", \"intervalendtime\", \"enddt\", \"end_dt\",\n    \"datetime_end\", \"datetimeend\",\n]\n\nSTART_KEYS = [\n    \"interval_start\", \"intervalstart\", \"start_time\", \"starttime\",\n    \"start_ts\", \"startts\", \"period_start\", \"periodstart\", \"start_interval\",\n    \"startinterval\", \"interval_begin\", \"intervalbegin\", \"begin_time\",\n    \"begintime\", \"debut_intervalle\", \"debutintervalle\", \"inicio_intervalo\",\n    \"iniciointervalo\", \"datetime_start\", \"datetimestart\",\n]\n\nTIME_FALLBACK = [\n    \"datetime\", \"timestamp\", \"time_stamp\", \"time\", \"ts\", \"dt\",\n    \"readingdt\", \"reading_dt\", \"local_time\", \"localtime\", \"utc\",\n    \"utctime\", \"utc_time\", \"read_datetime\", \"readdatetime\",\n]\n\nKWH_KEYS = [\n    \"kwh\", \"usage\", \"usage_kwh\", \"usagekwh\", \"energy\", \"energy_kwh\",\n    \"energykwh\", \"consumption\", \"consumption_kwh\", \"consumptionkwh\",\n    \"interval_kwh\", \"intervalkwh\", \"delta_kwh\", \"deltakwh\", \"delta\",\n    \"kwh_usage\", \"kwhusage\", \"active_energy\", \"activeenergy\", \"delivered\",\n    \"kwh_in\", \"kwhin\", \"kwhd\", \"kwh_d\", \"qty\", \"quantity\", \"interval_value\",\n    \"intervalvalue\", \"channel1\", \"ch1\", \"wh_interval\", \"interval_wh\",\n    \"consumo\", \"consommation\", \"energie\", \"verbrauch\", \"energia\",\n    \"value_kwh\", \"valuekwh\", \"usagewh\", \"usage_wh\", \"intervalenergy\",\n    \"interval_energy\", \"interval_usage\", \"intervalusage\",\n]\n\nWH_USAGE_KEYS = {\n    \"wh\", \"watt_hours\", \"watthours\", \"usage_wh\", \"usagewh\", \"interval_wh\",\n    \"intervalwh\", \"wh_interval\", \"whinterval\",\n}\n\nREGISTER_KEYS = [\n    \"register\", \"register_kwh\", \"registerkwh\", \"cumulative\", \"cumulative_kwh\",\n    \"cumulativekwh\", \"total\", \"total_kwh\", \"totalkwh\", \"index\", \"index_kwh\",\n    \"indexkwh\", \"reading\", \"dial\", \"encoder\", \"register_value\",\n    \"registervalue\", \"running_total\", \"runningtotal\", \"counter\",\n    \"zaehlerstand\", \"stand\", \"leitura\", \"lectura\", \"billing_index\",\n    \"billingindex\", \"encoder_value\", \"encodervalue\", \"register_wh\",\n    \"registerwh\", \"totalizer\", \"totaliser\", \"accum\", \"accumulated\",\n    \"accumulated_kwh\", \"cum_kwh\", \"cumkwh\",\n    \"registro\", \"registrador\", \"indice\",\n]\n\nWH_REGISTER_KEYS = {\n    \"register_wh\", \"registerwh\", \"total_wh\", \"totalwh\", \"index_wh\", \"indexwh\",\n}\n\nQUALITY_KEYS = [\n    \"quality\", \"q\", \"qflag\", \"q_flag\", \"quality_flag\", \"qualityflag\",\n    \"data_quality\", \"dataquality\", \"read_quality\", \"readquality\",\n    \"qualite\", \"calidad\", \"qualitaet\", \"qualita\",\n    \"uom_quality\", \"uomquality\", \"source_quality\", \"sourcequality\",\n    \"estimation_flag\", \"estimationflag\", \"quality_code\", \"qualitycode\",\n    \"readstatus\", \"read_status\", \"is_estimated\", \"isestimated\",\n    \"qstatus\", \"qualitystatus\", \"quality_status\",\n]\n\nKEY_NORM_RE = re.compile(r\"[^a-z0-9]+\")\nMETER_RE = re.compile(r\"(?<![A-Z0-9])M-?(\\d{5,7})(?!\\d)\", re.I)\nMETER_DIGITS_RE = re.compile(r\"^\\d{5,7}$\")\nTRAIL_COMMA_RE = re.compile(r\",\\s*([}\\]])\")\nUNQUOTED_KEY_RE = re.compile(r\"([{,]\\s*)([A-Za-z_][A-Za-z0-9_]*)\\s*:\")\nKV_RE = re.compile(\n    r'[\"\\']?([A-Za-z_][A-Za-z0-9_]*)[\"\\']?\\s*:\\s*'\n    r'(?:[\"\\']([^\"\\']*)[\"\\']|(-?\\d+(?:\\.\\d+)?)|(true|false|null))',\n    re.I,\n)\nJSONISH_RE = re.compile(r\"[{\\[]\")\nUNIT_RE = re.compile(\n    r\"(?i)\\s*(?:kwh|kw\\.h|kwhr|kilowatthours?|mwh|wh|watthours?|kw|kwhs)\\s*$\"\n)\nNON_NUMERIC_RE = re.compile(r\"[^0-9,.\\-eE+]\")\nWRAP_KEYS = {\n    \"message\", \"payload\", \"body\", \"data\", \"record\", \"after\", \"new\",\n    \"newvalues\", \"newrecord\", \"reading\", \"content\", \"item\",\n}\n\nQUANT = Decimal(\"0.001\")\nTHIRTY = timedelta(minutes=30)\nEPOCH_MIN = 946684800\nEPOCH_MAX = 2051222400\n\n\ndef norm_key(k):\n    if not isinstance(k, str):\n        k = str(k)\n    return KEY_NORM_RE.sub(\"\", k.strip().lower())\n\n\ndef is_null(v):\n    if v is None:\n        return True\n    if isinstance(v, bool):\n        return False\n    if isinstance(v, str):\n        return v.strip().lower() in NULL_SPELLINGS\n    return False\n\n\ndef fmt3(d):\n    try:\n        q = d.quantize(QUANT, rounding=ROUND_HALF_EVEN)\n    except InvalidOperation:\n        return None\n    s = format(q, \"f\")\n    if \".\" not in s:\n        s += \".000\"\n    else:\n        whole, frac = s.split(\".\", 1)\n        frac = (frac + \"000\")[:3]\n        s = whole + \".\" + frac\n    return s\n\n\ndef parse_number(v, as_wh=False):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    unit = \"wh\" if as_wh else None\n    if isinstance(v, int):\n        d = Decimal(v)\n    elif isinstance(v, float):\n        if math.isnan(v) or math.isinf(v):\n            return None\n        d = Decimal(str(v))\n    else:\n        s = html.unescape(str(v)).strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        sl = s.lower().replace(\" \", \"\")\n        if sl.endswith(\"mwh\"):\n            unit = \"mwh\"\n        elif sl.endswith(\"kwh\") or sl.endswith(\"kw.h\") or sl.endswith(\"kwhr\"):\n            unit = \"kwh\"\n        elif sl.endswith(\"wh\") or sl.endswith(\"watthour\") or sl.endswith(\"watthours\"):\n            unit = \"wh\"\n        s = UNIT_RE.sub(\"\", s).strip()\n        s = s.replace(\"$\", \"\").replace(\"€\", \"\").replace(\"£\", \"\").strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        if \",\" in s and \".\" in s:\n            if s.rfind(\".\") > s.rfind(\",\"):\n                s = s.replace(\",\", \"\")\n            else:\n                s = s.replace(\".\", \"\").replace(\",\", \".\")\n        elif \",\" in s:\n            left, right = s.rsplit(\",\", 1)\n            if right.isdigit() and 1 <= len(right) <= 3 and \".\" not in left:\n                s = left.replace(\".\", \"\") + \".\" + right\n            else:\n                s = s.replace(\",\", \"\")\n        s = s.replace(\" \", \"\")\n        try:\n            d = Decimal(s)\n        except InvalidOperation:\n            s2 = NON_NUMERIC_RE.sub(\"\", str(v))\n            if not s2 or s2 in {\".\", \"-\", \"+\", \"\"}:\n                return None\n            try:\n                d = Decimal(s2)\n            except InvalidOperation:\n                return None\n    if unit == \"wh\":\n        d = d / Decimal(1000)\n    elif unit == \"mwh\":\n        d = d * Decimal(1000)\n    return d\n\n\ndef parse_quality(v):\n    if v is None or isinstance(v, (dict, list)):\n        return None\n    if isinstance(v, bool):\n        return \"actual\" if v else None\n    if isinstance(v, (int, float)) and not isinstance(v, bool):\n        if v == 1:\n            return \"actual\"\n        if v == 2:\n            return \"estimated\"\n        return None\n    s = html.unescape(str(v)).strip().lower()\n    if not s or s in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"-\", \"\").replace(\"_\", \"\").replace(\"/\", \"\")\n    if s in ACTUAL or \"actual\" in s or s.startswith(\"act\"):\n        return \"actual\"\n    if s in ESTIMATED or \"estimat\" in s or \"subst\" in s:\n        return \"estimated\"\n    if s in {\"s\"}:\n        return \"estimated\"\n    return None\n\n\ndef parse_meter_id(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, float):\n        if not v.is_integer():\n            return None\n        v = int(v)\n    s = html.unescape(str(v)).strip().upper()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"_\", \"\")\n    m = METER_RE.search(s)\n    if m:\n        return \"M-\" + m.group(1).zfill(7)\n    if METER_DIGITS_RE.match(s):\n        return \"M-\" + s.zfill(7)\n    return None\n\n\ndef _from_epoch(n):\n    try:\n        n = float(n)\n    except (TypeError, ValueError):\n        return None\n    if n > 1e14:\n        n /= 1e6\n    elif n > 1e11:\n        n /= 1e3\n    if n < EPOCH_MIN or n > EPOCH_MAX:\n        return None\n    try:\n        return datetime.fromtimestamp(n, tz=timezone.utc)\n    except (ValueError, OSError, OverflowError):\n        return None\n\n\ndef parse_datetime(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, datetime):\n        dt = v\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    if isinstance(v, (int, float)):\n        return _from_epoch(v)\n    s = html.unescape(str(v)).strip()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    if s.isdigit() or (s[0] in \"+-\" and s[1:].isdigit()):\n        return _from_epoch(s)\n    try:\n        n = float(s)\n    except ValueError:\n        n = None\n    if n is not None and 1e9 <= abs(n) <= 1e14:\n        dt = _from_epoch(n)\n        if dt is not None:\n            return dt\n    s2 = s.replace(\"Z\", \"+00:00\") if s.endswith(\"Z\") else s\n    try:\n        dt = datetime.fromisoformat(s2)\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    except ValueError:\n        pass\n    s3 = s.replace(\"T\", \" \").replace(\"Z\", \"\").strip()\n    for fmt in (\n        \"%Y-%m-%d %H:%M:%S\",\n        \"%Y-%m-%d %H:%M\",\n        \"%Y/%m/%d %H:%M:%S\",\n        \"%Y/%m/%d %H:%M\",\n        \"%m/%d/%Y %H:%M:%S\",\n        \"%m/%d/%Y %H:%M\",\n        \"%m/%d/%Y %I:%M:%S %p\",\n        \"%m/%d/%Y %I:%M %p\",\n        \"%d/%m/%Y %H:%M:%S\",\n        \"%Y-%m-%d\",\n        \"%Y/%m/%d\",\n        \"%m/%d/%Y\",\n    ):\n        try:\n            dt = datetime.strptime(s3, fmt).replace(tzinfo=timezone.utc)\n            return dt\n        except ValueError:\n            continue\n    return None\n\n\ndef align_end(dt, is_start=False):\n    if dt is None:\n        return None\n    dt = dt.astimezone(timezone.utc).replace(microsecond=0)\n    if is_start:\n        dt = dt + THIRTY\n    dt = dt.replace(second=0)\n    m = dt.minute\n    if m == 0 or m == 30:\n        pass\n    elif m < 30:\n        dt = dt.replace(minute=30)\n    else:\n        dt = (dt.replace(minute=0) + timedelta(hours=1))\n    return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n\n\ndef repair_json_text(s):\n    s = html.unescape(s)\n    if s and s[0] == \"\\ufeff\":\n        s = s.lstrip(\"\\ufeff\")\n    s = s.strip()\n    if not s:\n        return s\n    m = JSONISH_RE.search(s)\n    if m and m.start() > 0:\n        s = s[m.start():]\n    s = TRAIL_COMMA_RE.sub(r\"\\1\", s)\n    s = UNQUOTED_KEY_RE.sub(r'\\1\"\\2\":', s)\n    s = s.replace(\"None\", \"null\").replace(\"True\", \"true\").replace(\"False\", \"false\")\n    if \"'\" in s and '\"' not in s:\n        s = s.replace(\"'\", '\"')\n    return s\n\n\ndef try_json(s):\n    try:\n        return json.loads(s)\n    except (ValueError, TypeError):\n        return None\n\n\ndef close_truncated(s):\n    t = s.rstrip()\n    if t.endswith(\",\"):\n        t = t[:-1]\n    in_str = False\n    esc = False\n    quote = None\n    braces = 0\n    brackets = 0\n    for ch in t:\n        if in_str:\n            if esc:\n                esc = False\n            elif ch == \"\\\\\":\n                esc = True\n            elif ch == quote:\n                in_str = False\n            continue\n        if ch in \"\\\"'\":\n            in_str = True\n            quote = ch\n        elif ch == \"{\":\n            braces += 1\n        elif ch == \"}\":\n            braces -= 1\n        elif ch == \"[\":\n            brackets += 1\n        elif ch == \"]\":\n            brackets -= 1\n    if in_str:\n        t += quote if quote else '\"'\n    t += \"]\" * max(0, brackets)\n    t += \"}\" * max(0, braces)\n    return t\n\n\ndef kv_fallback(s):\n    out = {}\n    for m in KV_RE.finditer(s):\n        k, sval, nval, bval = m.group(1), m.group(2), m.group(3), m.group(4)\n        if sval is not None:\n            out[k] = sval\n        elif nval is not None:\n            if \".\" in nval:\n                try:\n                    out[k] = float(nval)\n                except ValueError:\n                    out[k] = nval\n            else:\n                try:\n                    out[k] = int(nval)\n                except ValueError:\n                    out[k] = nval\n        elif bval is not None:\n            bl = bval.lower()\n            out[k] = True if bl == \"true\" else False if bl == \"false\" else None\n    return out or None\n\n\ndef parse_raw(raw):\n    if raw is None:\n        return None\n    if isinstance(raw, bytes):\n        try:\n            raw = raw.decode(\"utf-8\", \"replace\")\n        except Exception:\n            return None\n    if not isinstance(raw, str):\n        raw = str(raw)\n    s = raw.strip()\n    if not s:\n        return None\n    obj = try_json(s)\n    if obj is None:\n        repaired = repair_json_text(s)\n        obj = try_json(repaired)\n        if obj is None:\n            obj = try_json(close_truncated(repaired))\n        if obj is None:\n            obj = kv_fallback(repaired)\n    if obj is None:\n        return None\n    if isinstance(obj, str):\n        inner = try_json(obj.strip())\n        if inner is not None:\n            obj = inner\n        else:\n            return None\n    return obj\n\n\ndef expand_strings(obj, depth=0):\n    if depth > 4:\n        return obj\n    if isinstance(obj, dict):\n        for k, v in list(obj.items()):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if parsed is None:\n                        parsed = try_json(repair_json_text(t))\n                    if isinstance(parsed, (dict, list)):\n                        obj[k] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    elif isinstance(obj, list):\n        for i, v in enumerate(obj):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if isinstance(parsed, (dict, list)):\n                        obj[i] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    return obj\n\n\ndef collect_dicts(obj, out, depth=0):\n    if depth > 6:\n        return\n    if isinstance(obj, dict):\n        out.append(obj)\n        for v in obj.values():\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n    elif isinstance(obj, list):\n        for v in obj:\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n\n\ndef lookup(dicts, names):\n    name_set = names if isinstance(names, set) else set(names)\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in name_set:\n                return v\n            nk = norm_key(k)\n            if nk in name_set:\n                return v\n    return None\n\n\ndef lookup_norm(dicts, names):\n    want = {norm_key(n) for n in names}\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in want:\n                return v, norm_key(k)\n    return None, None\n\n\ndef is_correction(dicts):\n    for d in dicts:\n        for k, v in d.items():\n            nk = norm_key(k)\n            if nk in {\"event\", \"eventtype\", \"type\", \"op\", \"kind\", \"action\", \"changetype\"}:\n                s = str(v).strip().lower()\n                if s in {\n                    \"change\", \"correction\", \"update\", \"u\", \"cdc\", \"revise\",\n                    \"revised\", \"amend\", \"amended\", \"fix\", \"edited\", \"edit\",\n                }:\n                    return True\n            if nk in {\"correction\", \"iscorrection\", \"corrected\", \"ischange\"}:\n                if v is True or str(v).strip().lower() in {\"true\", \"1\", \"yes\"}:\n                    return True\n    return False\n\n\ndef unwrap_record(obj, depth=0):\n    if depth > 5 or not isinstance(obj, dict):\n        return obj\n    expand_strings(obj)\n    for k, v in list(obj.items()):\n        if norm_key(k) not in WRAP_KEYS:\n            continue\n        inner = v\n        if isinstance(inner, str):\n            parsed = parse_raw(inner)\n            if parsed is None:\n                continue\n            inner = parsed\n        if isinstance(inner, dict):\n            merged = dict(obj)\n            merged.pop(k, None)\n            merged.update(inner)\n            return unwrap_record(merged, depth + 1)\n        if isinstance(inner, list):\n            return inner\n    return obj\n\n\ndef iter_records(obj):\n    if obj is None:\n        return\n    if isinstance(obj, list):\n        for item in obj:\n            yield from iter_records(item)\n        return\n    if not isinstance(obj, dict):\n        return\n    obj = unwrap_record(obj)\n    if isinstance(obj, list):\n        yield from iter_records(obj)\n        return\n    for k, v in list(obj.items()):\n        if norm_key(k) in {\"records\", \"readings\", \"items\", \"rows\", \"events\"} and isinstance(v, list):\n            if v and all(isinstance(x, (dict, str)) for x in v):\n                for item in v:\n                    if isinstance(item, str):\n                        parsed = parse_raw(item)\n                        if parsed is not None:\n                            yield from iter_records(parsed)\n                    elif isinstance(item, dict):\n                        merged = dict(obj)\n                        merged.pop(k, None)\n                        merged.update(item)\n                        yield from iter_records(merged)\n                return\n    yield obj\n\n\ndef clean_record(rec):\n    dicts = []\n    collect_dicts(rec, dicts)\n    if not dicts:\n        return None\n\n    meter = parse_meter_id(lookup(dicts, {norm_key(n) for n in METER_KEYS}))\n    if meter is None:\n        for d in dicts:\n            for key, v in d.items():\n                if not isinstance(v, dict):\n                    continue\n                if norm_key(key) not in {\n                    \"meter\", \"device\", \"endpoint\", \"asset\", \"medidor\",\n                    \"compteur\", \"zaehler\", \"contatore\",\n                }:\n                    continue\n                for ik, iv in v.items():\n                    if norm_key(ik) in {\"id\", \"serial\", \"number\", \"no\", \"name\", \"code\"} | {norm_key(n) for n in METER_KEYS}:\n                        meter = parse_meter_id(iv)\n                        if meter:\n                            break\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        for d in dicts:\n            for k, v in d.items():\n                if norm_key(k) in BOOKKEEPING:\n                    continue\n                if isinstance(v, (dict, list, bool)):\n                    continue\n                meter = parse_meter_id(v)\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        return None\n\n    end_v, end_k = lookup_norm(dicts, END_KEYS)\n    is_start = False\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, START_KEYS)\n        is_start = end_v is not None\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, TIME_FALLBACK)\n        is_start = False\n        if end_k in {norm_key(b) for b in BOOKKEEPING}:\n            end_v = None\n    interval_end = align_end(parse_datetime(end_v), is_start=is_start)\n    if interval_end is None:\n        return None\n\n    kwh_v, kwh_k = lookup_norm(dicts, KWH_KEYS + list(WH_USAGE_KEYS))\n    as_wh = bool(kwh_k and kwh_k in WH_USAGE_KEYS)\n    usage = parse_number(kwh_v, as_wh=as_wh)\n    usage_s = fmt3(usage) if usage is not None else None\n\n    reg_v, reg_k = lookup_norm(dicts, REGISTER_KEYS + list(WH_REGISTER_KEYS))\n    as_wh_r = bool(reg_k and reg_k in WH_REGISTER_KEYS)\n    register = parse_number(reg_v, as_wh=as_wh_r)\n    register_s = fmt3(register) if register is not None else None\n\n    quality = parse_quality(lookup(dicts, {norm_key(n) for n in QUALITY_KEYS}))\n\n    rank = 3 if is_correction(dicts) else 2 if quality == \"actual\" else 1 if quality == \"estimated\" else 0\n    return meter, interval_end, usage_s, register_s, quality, rank\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def _merge(self, key, usage, register, quality, rank):\n        old = self.held.get(key)\n        if old is None:\n            self.held[key] = [usage, register, quality, rank]\n            return\n        ou, orr, oq, ora = old\n        if rank < ora:\n            return\n        if rank > ora:\n            old[0] = usage if usage is not None else ou\n            old[1] = register if register is not None else orr\n            old[2] = quality if quality is not None else oq\n            old[3] = rank\n            return\n        if usage is not None:\n            old[0] = usage\n        if register is not None:\n            old[1] = register\n        if quality is not None:\n            old[2] = quality\n\n    def process(self, raw):\n        try:\n            obj = parse_raw(raw)\n            if obj is None:\n                return []\n            for rec in iter_records(obj):\n                try:\n                    row = clean_record(rec)\n                except Exception:\n                    continue\n                if not row:\n                    continue\n                meter, interval_end, usage, register, quality, rank = row\n                self._merge(meter + \"|\" + interval_end, usage, register, quality, rank)\n            return []\n        except Exception:\n            return []\n\n    def finalize(self):\n        by_meter = defaultdict(list)\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            by_meter[meter].append((end, rec))\n        for items in by_meter.values():\n            items.sort(key=lambda x: x[0])\n            prev_ts = None\n            prev_reg = None\n            for end, rec in items:\n                try:\n                    ts = int(datetime.strptime(end, \"%Y-%m-%dT%H:%M:%SZ\").replace(tzinfo=timezone.utc).timestamp())\n                except ValueError:\n                    prev_ts = None\n                    prev_reg = None\n                    continue\n                reg = None\n                if rec[1] is not None:\n                    try:\n                        reg = Decimal(rec[1])\n                    except InvalidOperation:\n                        reg = None\n                if rec[0] is None and reg is not None and prev_reg is not None and prev_ts is not None:\n                    if ts - prev_ts == 1800:\n                        delta = reg - prev_reg\n                        if delta >= 0:\n                            rec[0] = fmt3(delta)\n                if reg is not None:\n                    prev_reg = reg\n                    prev_ts = ts\n                else:\n                    prev_reg = None\n                    prev_ts = None\n        out = []\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            out.append({\n                \"meter_id\": meter,\n                \"interval_end\": end,\n                \"usage_kwh\": rec[0],\n                \"register_kwh\": rec[1],\n                \"quality\": rec[2],\n            })\n        return out\n",
+  "result": {
+    "status": "scored",
+    "run_status": "ok",
+    "score": 0.9262,
+    "accuracy": 0.9262,
+    "work": "37x median",
+    "points": 4168786,
+    "possible": 4500891,
+    "keys_matched": 853305,
+    "keys_total": 900971,
+    "rows_emitted": 853436,
+    "rows_spurious": 131,
+    "rows_duplicate": 0,
+    "penalty_points": 262,
+    "crashed_at_record": null,
+    "failed_task": null,
+    "runtime_s": 560.466,
+    "error": null,
+    "traceback": null,
+    "statements": 563,
+    "rank": 1,
+    "participants": 14,
+    "percentile": 7.1,
+    "finish_points": 200,
+    "is_host": false,
+    "fields": [
+      {
+        "name": "meter_id",
+        "possible": 900971,
+        "correct": 853305,
+        "wrong": 0,
+        "missed": 47666
+      },
+      {
+        "name": "interval_end",
+        "possible": 900971,
+        "correct": 853305,
+        "wrong": 0,
+        "missed": 47666
+      },
+      {
+        "name": "usage_kwh",
+        "possible": 900160,
+        "correct": 819392,
+        "wrong": 21667,
+        "missed": 59101
+      },
+      {
+        "name": "register_kwh",
+        "possible": 899693,
+        "correct": 832921,
+        "wrong": 18897,
+        "missed": 47875
+      },
+      {
+        "name": "quality",
+        "possible": 899096,
+        "correct": 851122,
+        "wrong": 433,
+        "missed": 47541
+      }
+    ],
+    "hazards": [
+      {
+        "key": "estimates",
+        "label": "Fill-in, then the real read",
+        "rate_pct": 10.0,
+        "records": 87821,
+        "survived_pct": 98.5,
+        "possible": 439105,
+        "correct": 432418,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0167905\", \"interval_end\": \"2026-10-28T01:00:00 CDT\", \"kwh\": 0.354, \"register\": \" \", \"quality\": \"E\"}",
+          "field": "meter_id",
+          "expected": "M-0167905"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"register\": null, \"kwh\": 0.145, \"quality\": \"E\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"meter_id\": \"M-0120391\"}"
+        },
+        "why": "The real read replaces the estimate whenever it lands. A replay of the estimation run can also re-send an estimate after its real read went out, and the real read still stands."
+      },
+      {
+        "key": "running_total",
+        "label": "Running totals, no usage",
+        "rate_pct": 20.0,
+        "records": 130448,
+        "survived_pct": 91.3,
+        "possible": 651528,
+        "correct": 594961,
+        "threatens": [
+          "usage_kwh"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0136229\", \"register\": 56293.974, \"interval_end\": \"2026-10-28T06:00:00Z\", \"quality\": \"A\"}",
+          "field": "usage_kwh",
+          "expected": "0.211"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0175824\", \"interval_end\": 1793167200, \"kwh\": \"N/A\", \"register\": 35965.041, \"quality\": \"A\"}"
+        },
+        "why": "Older meters report only their register, the count of energy since installation, so the half hour's usage is the difference from the previous half hour's register. That difference has to be taken in interval order, not in the order lines arrive."
+      },
+      {
+        "key": "interval_start",
+        "label": "Stamped at the start",
+        "rate_pct": 5.0,
+        "records": 43695,
+        "survived_pct": 93.4,
+        "possible": 218281,
+        "correct": 203955,
+        "threatens": [
+          "interval_end",
+          "meter_id",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0128310\", \"interval_begin\": \"Wed Oct 28 01:00:00 CDT 2026\", \"register\": 45269.188, \"quality\": \"A\"}",
+          "field": "meter_id",
+          "expected": "M-0128310"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0278771\", \"interval_start\": \"2026-10-28T05:00:00Z\", \"kwh\": 0.187, \"register\": 31160.135, \"quality\": \"A\"}"
+        },
+        "why": "Interval data has 2 conventions: name the half hour by when it ends, or by when it begins. 1 head-end uses the beginning. Read as an end, every such row lands on the half hour before and overwrites it."
+      },
+      {
+        "key": "energy_units",
+        "label": "Wh in place of kWh",
+        "rate_pct": 8.0,
+        "records": 69932,
+        "survived_pct": 82.8,
+        "possible": 349347,
+        "correct": 289339,
+        "threatens": [
+          "usage_kwh",
+          "register_kwh"
+        ],
+        "example": {
+          "got": "411.000",
+          "raw": "{\"meter_id\": \"M-0136229\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"kwh\": \"411\", \"register\": \"56293763.000\", \"quality\": \"A\", \"unit\": \"Wh\"}",
+          "field": "usage_kwh",
+          "expected": "0.411"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0112472\", \"interval_end\": 1793167200, \"wh\": 489, \"register\": null, \"quality\": \"E\"}"
+        },
+        "why": "A meter counts in watt hours internally and each head-end decides what to send: the raw count with a unit beside it, a unit written into the value, or a field named for the unit. The number means nothing without it."
+      },
+      {
+        "key": "quality_codes",
+        "label": "Read flags per maker",
+        "rate_pct": 6.0,
+        "records": 51858,
+        "survived_pct": 93.4,
+        "possible": 259071,
+        "correct": 241940,
+        "threatens": [
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"topic\": \"ami.interval-reads\", \"partition\": 0, \"offset\": 52347578, \"key\": \"M-0262933\", \"timestamp\": 1793171363000, \"value\": \"{\\\"meter_id\\\": \\\"M-0262933\\\", \\\"interval_end\\\": \\\"Wed Oct 28 02:00:00 CDT 2026\\\", \\\"kwh\\\": 0.378, \\\"register\\\": 51090.552, \\\"quality\\\": \\\"Actual\\\"}\"}",
+          "field": "meter_id",
+          "expected": "M-0262933"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0191662\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"kwh\": 0.155, \"register\": 47197.163, \"quality\": \"ACTUAL\"}"
+        },
+        "why": "Each head-end writes its own code for a read taken from the meter and for one the system filled in. SUB, short for substituted, is the validation step's word for an estimate."
+      },
+      {
+        "key": "quality_unknown",
+        "label": "Flag outside the contract",
+        "rate_pct": 1.0,
+        "records": 7195,
+        "survived_pct": 92.5,
+        "possible": 35935,
+        "correct": 33223,
+        "threatens": [
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0231257\", \"interval_end\": \"2026-10-28 09:00:00 CDT\", \"kwh\": 0.732, \"register\": 41254.325, \"quality\": \"HOLD\"}",
+          "field": "meter_id",
+          "expected": "M-0231257"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0255014\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"kwh\": 0.367, \"register\": 47215.38, \"quality\": \"HOLD\"}"
+        },
+        "why": "Reads waiting in the validation queue carry workflow states like PENDING or HOLD. They say where the read is in a process, not whether it came from the meter, so billing stages them as unknown."
+      },
+      {
+        "key": "local_time",
+        "label": "Local time, CDT or CST",
+        "rate_pct": 8.0,
+        "records": 69871,
+        "survived_pct": 31.3,
+        "possible": 349030,
+        "correct": 109376,
+        "threatens": [
+          "interval_end",
+          "meter_id",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0159986\", \"interval_end\": \"Wed Oct 28 00:30:00 CDT 2026\", \"kwh\": 0.159, \"register\": 32427.271, \"quality\": \"A\"}",
+          "field": "meter_id",
+          "expected": "M-0159986"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0152067\", \"interval_end\": \"2026-10-28T01:30:00-05:00\", \"register\": 58619.473, \"quality\": \"A\"}"
+        },
+        "why": "Meter clocks and some head-ends keep the utility's wall time and label it with the zone in force. On the fall-back night 01:30 happens twice, once as CDT and once as CST, and only the label tells the 2 half hours apart."
+      },
+      {
+        "key": "epoch_ts",
+        "label": "Epoch seconds or millis",
+        "rate_pct": 5.0,
+        "records": 40377,
+        "survived_pct": 98.7,
+        "possible": 201715,
+        "correct": 199081,
+        "threatens": [
+          "interval_end",
+          "meter_id",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0144148\", \"interval_end\": 1793165400000, \"kwh\": 0.19, \"register\": 19563.852, \"quality\": \"A\"}"
+        },
+        "why": "Different services wrote the same field as epoch seconds or milliseconds, sometimes as a string. Both look like plausible integers."
+      },
+      {
+        "key": "numeric_strings",
+        "label": "Numbers as strings",
+        "rate_pct": 5.0,
+        "records": 36013,
+        "survived_pct": 93.3,
+        "possible": 179891,
+        "correct": 167811,
+        "threatens": [
+          "usage_kwh",
+          "register_kwh"
+        ],
+        "example": {
+          "got": "411.000",
+          "raw": "{\"meter_id\": \"M-0136229\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"kwh\": \"411\", \"register\": \"56293763.000\", \"quality\": \"A\", \"unit\": \"Wh\"}",
+          "field": "usage_kwh",
+          "expected": "0.411"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"register\": \"28241.504\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"quality\": \"A\", \"meter_id\": \"M-0270852\", \"kwh\": \"0.215\"}"
+        },
+        "why": "Values that passed through a CSV stage or a shell template arrive quoted. The number is intact; the type is not."
+      },
+      {
+        "key": "whitespace_case",
+        "label": "Padding and casing",
+        "rate_pct": 6.0,
+        "records": 44147,
+        "survived_pct": 93.3,
+        "possible": 220573,
+        "correct": 205806,
+        "threatens": [
+          "meter_id",
+          "quality"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M0167905\", \"interval_end\": \"2026-10-28T07:00:00Z\", \"kwh\": 0.169, \"register\": 42942.565, \"quality\": \"HOLD\"}"
+        },
+        "why": "Meter ids were keyed in at installation and printed on work orders, so they carry the padding, casing and missing dashes of whoever typed them."
+      },
+      {
+        "key": "null_spellings",
+        "label": "Nulls spelled as strings",
+        "rate_pct": 15.0,
+        "records": 23712,
+        "survived_pct": 95.6,
+        "possible": 118526,
+        "correct": 113325,
+        "threatens": [
+          "register_kwh",
+          "quality",
+          "usage_kwh"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"meter_id\": \"M-0167905\", \"interval_end\": \"2026-10-28T01:00:00 CDT\", \"kwh\": 0.354, \"register\": \" \", \"quality\": \"E\"}",
+          "field": "meter_id",
+          "expected": "M-0167905"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0175824\", \"interval_end\": 1793167200, \"kwh\": \"N/A\", \"register\": 35965.041, \"quality\": \"A\"}"
+        },
+        "why": "A head-end that had no value writes whatever its template uses for absence, and 3 templates means several spellings of nothing."
+      },
+      {
+        "key": "key_order",
+        "label": "Key order changes",
+        "rate_pct": 30.0,
+        "records": 262752,
+        "survived_pct": 93.4,
+        "possible": 1313405,
+        "correct": 1226625,
+        "threatens": [],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"interval_end\": \"2026-10-28T05:30:00Z\", \"register\": 47503.321, \"quality\": \"A\", \"kwh\": 0.292, \"meter_id\": \"M-0104553\"}"
+        },
+        "why": "JSON objects are unordered, and every head-end builds them from a map. Key order carries no meaning and should never be relied on."
+      },
+      {
+        "key": "extra_fields",
+        "label": "Head-end bookkeeping fields",
+        "rate_pct": 10.0,
+        "records": 87146,
+        "survived_pct": 93.3,
+        "possible": 435445,
+        "correct": 406282,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "\"{\\\"meter_id\\\": \\\"M-0270852\\\", \\\"interval_end\\\": \\\"Wed Oct 28 01:00:00 CDT 2026\\\", \\\"kwh\\\": 0.359, \\\"register\\\": 28241.863, \\\"quality\\\": \\\"A\\\", \\\"received_at\\\": \\\"2026-10-28T06:10:52Z\\\", \\\"hes\\\": \\\"hes-a/4.2\\\"}\"",
+          "field": "meter_id",
+          "expected": "M-0270852"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0175824\", \"interval_end\": \"2026-10-28T05:30:00Z\", \"kwh\": 0.294, \"register\": 35964.778, \"quality\": \"A\", \"collector\": \"C-0000\"}"
+        },
+        "why": "The feed adds its own collector, sequence and receipt markers. They describe how the read travelled, not the read, and do not belong in the table."
+      },
+      {
+        "key": "cdc_envelope",
+        "label": "CDC envelopes",
+        "rate_pct": 2.5,
+        "records": 50891,
+        "survived_pct": 96.5,
+        "possible": 254455,
+        "correct": 245520,
+        "threatens": [
+          "meter_id",
+          "interval_end",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": {
+          "got": "1.000",
+          "raw": "{\"before\": {\"meter_id\": \"M-0167905\", \"start_time\": \"2026-10-28T14:30:00Z\", \"kwh\": 1.0, \"register\": null, \"quality\": \"E\"}, \"op\": \"u\", \"source\": {\"connector\": \"mdm\", \"table\": \"interval_read\", \"lsn\": 7500760504}, \"after\": {\"quality\": \"A\", \"meter_id\": \"M-0167905\", \"register\": 42949.426, \"start_time\": \"2026-10-28T14:30:00Z\"}, \"ts_ms\": 1793205922000}",
+          "field": "usage_kwh",
+          "expected": "0.732"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"before\": {\"meter_id\": \"M-0247095\", \"interval_end\": \"2026-10-28T06:30:00Z\", \"kwh\": 0.208, \"register\": null, \"quality\": \"E\"}, \"after\": {\"meter_id\": \"M-0247095\", \"interval_end\": \"2026-10-28T06:30:00Z\", \"kwh\": 0.395, \"register\": 48679.974, \"quality\": \"A\"}, \"source\": {\"connector\": \"mdm\", \"table\": \"interval_read\", \"lsn\": 1255845965}, \"op\": \"u\", \"ts_ms\": 1793262600000}"
+        },
+        "why": "Part of the feed is replicated out of the meter database by change data capture: each line is an operation with the row before and after it. The row is the after image; the before image is what it replaced."
+      },
+      {
+        "key": "double_encoded",
+        "label": "JSON as a quoted string",
+        "rate_pct": 2.0,
+        "records": 17509,
+        "survived_pct": 93.0,
+        "possible": 87545,
+        "correct": 81375,
+        "threatens": [
+          "meter_id",
+          "interval_end",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "\"{\\\"meter_id\\\": \\\"M-0270852\\\", \\\"interval_end\\\": \\\"Wed Oct 28 01:00:00 CDT 2026\\\", \\\"kwh\\\": 0.359, \\\"register\\\": 28241.863, \\\"quality\\\": \\\"A\\\", \\\"received_at\\\": \\\"2026-10-28T06:10:52Z\\\", \\\"hes\\\": \\\"hes-a/4.2\\\"}\"",
+          "field": "meter_id",
+          "expected": "M-0270852"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"topic\": \"ami.interval-reads\", \"partition\": 5, \"offset\": 55390001, \"key\": \"M-0286690\", \"timestamp\": 1793171113000, \"value\": \"{\\\"quality\\\": \\\"A\\\", \\\"meter_id\\\": \\\"M-0286690\\\", \\\"interval_end\\\": \\\"2026-10-28T07:00:00Z\\\", \\\"kwh\\\": 0.275, \\\"register\\\": 31695.97}\"}"
+        },
+        "why": "Every line crosses a message queue, and 1 producer serialized the read to text before handing it to a client that serialized it again. The record is intact inside a string, sometimes inside the queue's own envelope."
+      },
+      {
+        "key": "broken_json",
+        "label": "Broken JSON structure",
+        "rate_pct": 2.0,
+        "records": 17465,
+        "survived_pct": 93.2,
+        "possible": 87325,
+        "correct": 81344,
+        "threatens": [
+          "meter_id",
+          "interval_end",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"quality\": \"A\", \"interval_end\": \"2026-10-28 02:30:00 CDT\", \"meter_id\": \"M-0262933\", \"register\": 51090.828, \"kwh\": 0.276",
+          "field": "meter_id",
+          "expected": "M-0262933"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0104553\", \"interval_end\": \"2026-10-28T07:00:00Z\", \"kwh\": 0.198, \"register\": 47504.095, \"quality\": \"A\""
+        },
+        "why": "Some collectors assemble their lines by hand: a log prefix, a byte-order mark, a stray trailing character, quoting that depends on the value, a tab written into a string unescaped. A strict parser rejects the whole line."
+      },
+      {
+        "key": "truncated",
+        "label": "Truncated lines",
+        "rate_pct": 0.5,
+        "records": 2111,
+        "survived_pct": 92.3,
+        "possible": 6591,
+        "correct": 6084,
+        "threatens": [
+          "meter_id",
+          "interval_end",
+          "usage_kwh",
+          "register_kwh",
+          "quality"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0136229\", \"interval_end\": \"2026-10-28T10:30:00Z\", \"kwh\": 0.523, \"register\": 56297.262, \"q"
+        },
+        "why": "A collector whose buffer fills mid-write leaves a partial line. What was written before the cut is still real; the rest is gone."
+      },
+      {
+        "key": "late_reads",
+        "label": "Reads that come in late",
+        "rate_pct": 3.0,
+        "records": 35366,
+        "survived_pct": 98.2,
+        "possible": 176781,
+        "correct": 173586,
+        "threatens": [],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0278771\", \"interval_end\": \"2026-10-28T07:30:00Z\", \"kwh\": 0.167, \"register\": 31160.708, \"quality\": \"A\", \"collector\": \"C-0000\"}"
+        },
+        "why": "A meter that loses its radio link keeps its half hours in memory and uploads them when the link returns, as 1 burst in interval order."
+      },
+      {
+        "key": "duplicates",
+        "label": "Duplicate records",
+        "rate_pct": 2.0,
+        "records": 17265,
+        "survived_pct": 96.4,
+        "possible": 86244,
+        "correct": 83115,
+        "threatens": [],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"meter_id\": \"M-0207500\", \"interval_end\": \"2026-10-28T06:00:00Z\", \"kwh\": 1.616, \"register\": 34445.489, \"quality\": \"A\", \"received_at\": \"2026-10-28T09:32:00Z\"}"
+        },
+        "why": "A collector that times out resends its whole batch. At-least-once delivery is the norm, so the reader has to settle identity."
+      },
+      {
+        "key": "junk_lines",
+        "label": "Lines that are not records",
+        "rate_pct": 1.0,
+        "records": 0,
+        "survived_pct": 100.0,
+        "possible": 0,
+        "correct": 0,
+        "threatens": [],
+        "example": null,
+        "handled": false,
+        "win": null,
+        "why": "The feed shares its topic with the collectors' own traffic: heartbeats and poll summaries that are valid JSON with no meter in them, log lines, and a CSV header left from an export. None of them is a read."
+      }
+    ],
+    "runs": [],
+    "runs_total": null,
+    "tune": null,
+    "scored_at": "2026-10-04T16:48:55.094475Z",
+    "concepts": [
+      "pyArithmetic",
+      "pyBooleanOps",
+      "pyBreakContinue",
+      "pyClassBasic",
+      "pyCollections",
+      "pyCsvJson",
+      "pyDataTypes",
+      "pyDictCreate",
+      "pyDictIterate",
+      "pyDictMerge",
+      "pyDictMethods",
+      "pyDunderMethods",
+      "pyEnumerate",
+      "pyExceptionTypes",
+      "pyForBasic",
+      "pyFuncDef",
+      "pyFuncDefault",
+      "pyGenerators",
+      "pyGuardClauses",
+      "pyIfElse",
+      "pyJsonHandling",
+      "pyLambda",
+      "pyListCopy",
+      "pyListCreate",
+      "pyListModify",
+      "pyListSort",
+      "pyMathOps",
+      "pyModules",
+      "pyNestedLoops",
+      "pyRecursion",
+      "pyRegex",
+      "pySetComprehension",
+      "pySetOperations",
+      "pySets",
+      "pySlicing",
+      "pyStackQueue",
+      "pyStringBasic",
+      "pyStringFormat",
+      "pyStringMethods",
+      "pyStringSplitJoin",
+      "pyTernary",
+      "pyTryExcept",
+      "pyTuples",
+      "pyTypeConversion",
+      "pyUnpacking",
+      "pyVariables"
+    ]
+  },
+  "draft": {
+    "code": "import html\nimport json\nimport math\nimport re\nfrom collections import defaultdict\nfrom datetime import datetime, timedelta, timezone\nfrom decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN\n\nNULL_SPELLINGS = {\n    \"\", \"null\", \"none\", \"n/a\", \"na\", \"nil\", \"undefined\", \"missing\", \"-\", \"--\",\n    \"nan\", \"nat\", \"unknown\", \"n.a.\", \"n.a\", \"void\", \"empty\", \"nulo\", \"nichts\",\n    \"nothing\", \"<na>\", \"<null>\", \"#n/a\", \"na\", \"none.\", \"null.\", \"unbekannt\",\n}\n\nACTUAL = {\n    \"a\", \"actual\", \"act\", \"measured\", \"raw\", \"real\",\n    \"actualread\", \"actual_read\", \"verified\",\n}\nESTIMATED = {\n    \"e\", \"estimated\", \"est\", \"estimate\", \"sub\", \"substituted\", \"substitute\",\n    \"subst\", \"interpolated\", \"filled\", \"imputed\", \"reconstructed\", \"synth\",\n    \"synthetic\", \"modeled\", \"modelled\", \"replacement\", \"replaced\",\n}\n\nBOOKKEEPING = {\n    \"collector\", \"receivedat\", \"received_at\", \"ingestedat\", \"ingested_at\",\n    \"queuedat\", \"queued_at\", \"processedat\", \"processed_at\", \"seq\", \"_seq\",\n    \"batch\", \"_batch\", \"exportbatch\", \"_export_batch\", \"source\", \"topic\",\n    \"partition\", \"offset\", \"messageid\", \"message_id\", \"packager\",\n    \"collectedat\", \"collected_at\", \"createdat\", \"created_at\",\n}\n\nMETER_KEYS = [\n    \"meter_id\", \"meterid\", \"meter\", \"mtr_id\", \"mtrid\", \"mtr\", \"serial\",\n    \"serialnumber\", \"serialno\", \"serial_number\", \"endpointid\", \"endpoint_id\",\n    \"endpoint\", \"deviceid\", \"device_id\", \"device\", \"meterno\", \"meter_no\",\n    \"meternumber\", \"meter_number\", \"esiid\", \"esi_id\", \"esi\", \"nmi\",\n    \"id_medidor\", \"idmedidor\", \"medidor\", \"id_compteur\", \"idcompteur\",\n    \"compteur\", \"zaehler_id\", \"zaehlerid\", \"zaehler\", \"zahler_id\",\n    \"contatore\", \"metername\", \"meter_name\", \"assetid\", \"asset_id\",\n    \"meter_serial\", \"meterserial\", \"msn\", \"mpan\", \"mprn\", \"id_meter\",\n    \"idmeter\", \"meter_code\", \"metercode\",\n]\n\nEND_KEYS = [\n    \"interval_end\", \"intervalend\", \"interval_end_utc\", \"intervalendutc\",\n    \"end_time\", \"endtime\", \"end_ts\", \"endts\", \"period_end\", \"periodend\",\n    \"interval_time\", \"intervaltime\", \"interval_ts\", \"intervalts\",\n    \"reading_time\", \"readingtime\", \"read_time\", \"readtime\", \"read_ts\",\n    \"readts\", \"end_interval\", \"endinterval\", \"interval_finish\",\n    \"intervalfinish\", \"fin_intervalo\", \"finintervalo\", \"fin_intervalle\",\n    \"finintervalle\", \"intervallende\", \"fine_intervallo\", \"fineintervallo\",\n    \"interval_end_time\", \"intervalendtime\", \"enddt\", \"end_dt\",\n    \"datetime_end\", \"datetimeend\",\n]\n\nSTART_KEYS = [\n    \"interval_start\", \"intervalstart\", \"start_time\", \"starttime\",\n    \"start_ts\", \"startts\", \"period_start\", \"periodstart\", \"start_interval\",\n    \"startinterval\", \"interval_begin\", \"intervalbegin\", \"begin_time\",\n    \"begintime\", \"debut_intervalle\", \"debutintervalle\", \"inicio_intervalo\",\n    \"iniciointervalo\", \"datetime_start\", \"datetimestart\",\n]\n\nTIME_FALLBACK = [\n    \"datetime\", \"timestamp\", \"time_stamp\", \"time\", \"ts\", \"dt\",\n    \"readingdt\", \"reading_dt\", \"local_time\", \"localtime\", \"utc\",\n    \"utctime\", \"utc_time\", \"read_datetime\", \"readdatetime\",\n]\n\nKWH_KEYS = [\n    \"kwh\", \"usage\", \"usage_kwh\", \"usagekwh\", \"energy\", \"energy_kwh\",\n    \"energykwh\", \"consumption\", \"consumption_kwh\", \"consumptionkwh\",\n    \"interval_kwh\", \"intervalkwh\", \"delta_kwh\", \"deltakwh\", \"delta\",\n    \"kwh_usage\", \"kwhusage\", \"active_energy\", \"activeenergy\", \"delivered\",\n    \"kwh_in\", \"kwhin\", \"kwhd\", \"kwh_d\", \"qty\", \"quantity\", \"interval_value\",\n    \"intervalvalue\", \"channel1\", \"ch1\", \"wh_interval\", \"interval_wh\",\n    \"consumo\", \"consommation\", \"energie\", \"verbrauch\", \"energia\",\n    \"value_kwh\", \"valuekwh\", \"usagewh\", \"usage_wh\", \"intervalenergy\",\n    \"interval_energy\", \"interval_usage\", \"intervalusage\",\n]\n\nWH_USAGE_KEYS = {\n    \"wh\", \"watt_hours\", \"watthours\", \"usage_wh\", \"usagewh\", \"interval_wh\",\n    \"intervalwh\", \"wh_interval\", \"whinterval\",\n}\n\nREGISTER_KEYS = [\n    \"register\", \"register_kwh\", \"registerkwh\", \"cumulative\", \"cumulative_kwh\",\n    \"cumulativekwh\", \"total\", \"total_kwh\", \"totalkwh\", \"index\", \"index_kwh\",\n    \"indexkwh\", \"reading\", \"dial\", \"encoder\", \"register_value\",\n    \"registervalue\", \"running_total\", \"runningtotal\", \"counter\",\n    \"zaehlerstand\", \"stand\", \"leitura\", \"lectura\", \"billing_index\",\n    \"billingindex\", \"encoder_value\", \"encodervalue\", \"register_wh\",\n    \"registerwh\", \"totalizer\", \"totaliser\", \"accum\", \"accumulated\",\n    \"accumulated_kwh\", \"cum_kwh\", \"cumkwh\",\n    \"registro\", \"registrador\", \"indice\",\n]\n\nWH_REGISTER_KEYS = {\n    \"register_wh\", \"registerwh\", \"total_wh\", \"totalwh\", \"index_wh\", \"indexwh\",\n}\n\nQUALITY_KEYS = [\n    \"quality\", \"q\", \"qflag\", \"q_flag\", \"quality_flag\", \"qualityflag\",\n    \"data_quality\", \"dataquality\", \"read_quality\", \"readquality\",\n    \"qualite\", \"calidad\", \"qualitaet\", \"qualita\",\n    \"uom_quality\", \"uomquality\", \"source_quality\", \"sourcequality\",\n    \"estimation_flag\", \"estimationflag\", \"quality_code\", \"qualitycode\",\n    \"readstatus\", \"read_status\", \"is_estimated\", \"isestimated\",\n    \"qstatus\", \"qualitystatus\", \"quality_status\",\n]\n\nKEY_NORM_RE = re.compile(r\"[^a-z0-9]+\")\nMETER_RE = re.compile(r\"(?<![A-Z0-9])M-?(\\d{5,7})(?!\\d)\", re.I)\nMETER_DIGITS_RE = re.compile(r\"^\\d{5,7}$\")\nTRAIL_COMMA_RE = re.compile(r\",\\s*([}\\]])\")\nUNQUOTED_KEY_RE = re.compile(r\"([{,]\\s*)([A-Za-z_][A-Za-z0-9_]*)\\s*:\")\nKV_RE = re.compile(\n    r'[\"\\']?([A-Za-z_][A-Za-z0-9_]*)[\"\\']?\\s*:\\s*'\n    r'(?:[\"\\']([^\"\\']*)[\"\\']|(-?\\d+(?:\\.\\d+)?)|(true|false|null))',\n    re.I,\n)\nJSONISH_RE = re.compile(r\"[{\\[]\")\nUNIT_RE = re.compile(\n    r\"(?i)\\s*(?:kwh|kw\\.h|kwhr|kilowatthours?|mwh|wh|watthours?|kw|kwhs)\\s*$\"\n)\nNON_NUMERIC_RE = re.compile(r\"[^0-9,.\\-eE+]\")\nWRAP_KEYS = {\n    \"message\", \"payload\", \"body\", \"data\", \"record\", \"after\", \"new\",\n    \"newvalues\", \"newrecord\", \"reading\", \"content\", \"item\",\n}\n\nQUANT = Decimal(\"0.001\")\nTHIRTY = timedelta(minutes=30)\nEPOCH_MIN = 946684800  # 2000-01-01\nEPOCH_MAX = 2051222400  # 2035-01-01\n\n\ndef norm_key(k):\n    if not isinstance(k, str):\n        k = str(k)\n    return KEY_NORM_RE.sub(\"\", k.strip().lower())\n\n\ndef is_null(v):\n    if v is None:\n        return True\n    if isinstance(v, bool):\n        return False\n    if isinstance(v, str):\n        return v.strip().lower() in NULL_SPELLINGS\n    return False\n\n\ndef fmt3(d):\n    try:\n        q = d.quantize(QUANT, rounding=ROUND_HALF_EVEN)\n    except InvalidOperation:\n        return None\n    s = format(q, \"f\")\n    if \".\" not in s:\n        s += \".000\"\n    else:\n        whole, frac = s.split(\".\", 1)\n        frac = (frac + \"000\")[:3]\n        s = whole + \".\" + frac\n    return s\n\n\ndef parse_number(v, as_wh=False):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    unit = \"wh\" if as_wh else None\n    if isinstance(v, int):\n        d = Decimal(v)\n    elif isinstance(v, float):\n        if math.isnan(v) or math.isinf(v):\n            return None\n        d = Decimal(str(v))\n    else:\n        s = html.unescape(str(v)).strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        sl = s.lower().replace(\" \", \"\")\n        if sl.endswith(\"mwh\"):\n            unit = \"mwh\"\n        elif sl.endswith(\"kwh\") or sl.endswith(\"kw.h\") or sl.endswith(\"kwhr\"):\n            unit = \"kwh\"\n        elif sl.endswith(\"wh\") or sl.endswith(\"watthour\") or sl.endswith(\"watthours\"):\n            unit = \"wh\"\n        s = UNIT_RE.sub(\"\", s).strip()\n        s = s.replace(\"$\", \"\").replace(\"€\", \"\").replace(\"£\", \"\").strip()\n        if not s or s.lower() in NULL_SPELLINGS:\n            return None\n        if \",\" in s and \".\" in s:\n            if s.rfind(\".\") > s.rfind(\",\"):\n                s = s.replace(\",\", \"\")\n            else:\n                s = s.replace(\".\", \"\").replace(\",\", \".\")\n        elif \",\" in s:\n            left, right = s.rsplit(\",\", 1)\n            if right.isdigit() and 1 <= len(right) <= 3 and \".\" not in left:\n                s = left.replace(\".\", \"\") + \".\" + right\n            else:\n                s = s.replace(\",\", \"\")\n        s = s.replace(\" \", \"\")\n        try:\n            d = Decimal(s)\n        except InvalidOperation:\n            s2 = NON_NUMERIC_RE.sub(\"\", str(v))\n            if not s2 or s2 in {\".\", \"-\", \"+\", \"\"}:\n                return None\n            try:\n                d = Decimal(s2)\n            except InvalidOperation:\n                return None\n    if unit == \"wh\":\n        d = d / Decimal(1000)\n    elif unit == \"mwh\":\n        d = d * Decimal(1000)\n    return d\n\n\ndef parse_quality(v):\n    if v is None or isinstance(v, (dict, list)):\n        return None\n    if isinstance(v, bool):\n        return \"actual\" if v else None\n    if isinstance(v, (int, float)) and not isinstance(v, bool):\n        if v == 1:\n            return \"actual\"\n        if v == 2:\n            return \"estimated\"\n        return None\n    s = html.unescape(str(v)).strip().lower()\n    if not s or s in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"-\", \"\").replace(\"_\", \"\").replace(\"/\", \"\")\n    if s in ACTUAL or \"actual\" in s or s.startswith(\"act\"):\n        return \"actual\"\n    if s in ESTIMATED or \"estimat\" in s or \"subst\" in s:\n        return \"estimated\"\n    if s in {\"s\"}:\n        return \"estimated\"\n    return None\n\n\ndef parse_meter_id(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, float):\n        if not v.is_integer():\n            return None\n        v = int(v)\n    s = html.unescape(str(v)).strip().upper()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    s = s.replace(\" \", \"\").replace(\"_\", \"\")\n    m = METER_RE.search(s)\n    if m:\n        return \"M-\" + m.group(1).zfill(7)\n    if METER_DIGITS_RE.match(s):\n        return \"M-\" + s.zfill(7)\n    return None\n\n\ndef _from_epoch(n):\n    try:\n        n = float(n)\n    except (TypeError, ValueError):\n        return None\n    if n > 1e14:\n        n /= 1e6\n    elif n > 1e11:\n        n /= 1e3\n    if n < EPOCH_MIN or n > EPOCH_MAX:\n        return None\n    try:\n        return datetime.fromtimestamp(n, tz=timezone.utc)\n    except (ValueError, OSError, OverflowError):\n        return None\n\n\ndef parse_datetime(v):\n    if v is None or isinstance(v, (dict, list, bool)):\n        return None\n    if isinstance(v, datetime):\n        dt = v\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    if isinstance(v, (int, float)):\n        return _from_epoch(v)\n    s = html.unescape(str(v)).strip()\n    if not s or s.lower() in NULL_SPELLINGS:\n        return None\n    if s.isdigit() or (s[0] in \"+-\" and s[1:].isdigit()):\n        return _from_epoch(s)\n    try:\n        n = float(s)\n    except ValueError:\n        n = None\n    if n is not None and 1e9 <= abs(n) <= 1e14:\n        dt = _from_epoch(n)\n        if dt is not None:\n            return dt\n    s2 = s.replace(\"Z\", \"+00:00\") if s.endswith(\"Z\") else s\n    try:\n        dt = datetime.fromisoformat(s2)\n        if dt.tzinfo is None:\n            dt = dt.replace(tzinfo=timezone.utc)\n        else:\n            dt = dt.astimezone(timezone.utc)\n        return dt\n    except ValueError:\n        pass\n    s3 = s.replace(\"T\", \" \").replace(\"Z\", \"\").strip()\n    for fmt in (\n        \"%Y-%m-%d %H:%M:%S\",\n        \"%Y-%m-%d %H:%M\",\n        \"%Y/%m/%d %H:%M:%S\",\n        \"%Y/%m/%d %H:%M\",\n        \"%m/%d/%Y %H:%M:%S\",\n        \"%m/%d/%Y %H:%M\",\n        \"%m/%d/%Y %I:%M:%S %p\",\n        \"%m/%d/%Y %I:%M %p\",\n        \"%d/%m/%Y %H:%M:%S\",\n        \"%Y-%m-%d\",\n        \"%Y/%m/%d\",\n        \"%m/%d/%Y\",\n    ):\n        try:\n            dt = datetime.strptime(s3, fmt).replace(tzinfo=timezone.utc)\n            return dt\n        except ValueError:\n            continue\n    return None\n\n\ndef align_end(dt, is_start=False):\n    if dt is None:\n        return None\n    dt = dt.astimezone(timezone.utc).replace(microsecond=0)\n    if is_start:\n        dt = dt + THIRTY\n    dt = dt.replace(second=0)\n    m = dt.minute\n    if m == 0 or m == 30:\n        pass\n    elif m < 30:\n        dt = dt.replace(minute=30)\n    else:\n        dt = (dt.replace(minute=0) + timedelta(hours=1))\n    return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n\n\ndef repair_json_text(s):\n    s = html.unescape(s)\n    if s and s[0] == \"\\ufeff\":\n        s = s.lstrip(\"\\ufeff\")\n    s = s.strip()\n    if not s:\n        return s\n    m = JSONISH_RE.search(s)\n    if m and m.start() > 0:\n        s = s[m.start():]\n    s = TRAIL_COMMA_RE.sub(r\"\\1\", s)\n    s = UNQUOTED_KEY_RE.sub(r'\\1\"\\2\":', s)\n    s = s.replace(\"None\", \"null\").replace(\"True\", \"true\").replace(\"False\", \"false\")\n    if \"'\" in s and '\"' not in s:\n        s = s.replace(\"'\", '\"')\n    return s\n\n\ndef try_json(s):\n    try:\n        return json.loads(s)\n    except (ValueError, TypeError):\n        return None\n\n\ndef close_truncated(s):\n    t = s.rstrip()\n    if t.endswith(\",\"):\n        t = t[:-1]\n    in_str = False\n    esc = False\n    quote = None\n    braces = 0\n    brackets = 0\n    for ch in t:\n        if in_str:\n            if esc:\n                esc = False\n            elif ch == \"\\\\\":\n                esc = True\n            elif ch == quote:\n                in_str = False\n            continue\n        if ch in \"\\\"'\":\n            in_str = True\n            quote = ch\n        elif ch == \"{\":\n            braces += 1\n        elif ch == \"}\":\n            braces -= 1\n        elif ch == \"[\":\n            brackets += 1\n        elif ch == \"]\":\n            brackets -= 1\n    if in_str:\n        t += quote if quote else '\"'\n    t += \"]\" * max(0, brackets)\n    t += \"}\" * max(0, braces)\n    return t\n\n\ndef kv_fallback(s):\n    out = {}\n    for m in KV_RE.finditer(s):\n        k, sval, nval, bval = m.group(1), m.group(2), m.group(3), m.group(4)\n        if sval is not None:\n            out[k] = sval\n        elif nval is not None:\n            if \".\" in nval:\n                try:\n                    out[k] = float(nval)\n                except ValueError:\n                    out[k] = nval\n            else:\n                try:\n                    out[k] = int(nval)\n                except ValueError:\n                    out[k] = nval\n        elif bval is not None:\n            bl = bval.lower()\n            out[k] = True if bl == \"true\" else False if bl == \"false\" else None\n    return out or None\n\n\ndef parse_raw(raw):\n    if raw is None:\n        return None\n    if isinstance(raw, bytes):\n        try:\n            raw = raw.decode(\"utf-8\", \"replace\")\n        except Exception:\n            return None\n    if not isinstance(raw, str):\n        raw = str(raw)\n    s = raw.strip()\n    if not s:\n        return None\n    obj = try_json(s)\n    if obj is None:\n        repaired = repair_json_text(s)\n        obj = try_json(repaired)\n        if obj is None:\n            obj = try_json(close_truncated(repaired))\n        if obj is None:\n            obj = kv_fallback(repaired)\n    if obj is None:\n        return None\n    if isinstance(obj, str):\n        inner = try_json(obj.strip())\n        if inner is not None:\n            obj = inner\n        else:\n            return None\n    return obj\n\n\ndef expand_strings(obj, depth=0):\n    if depth > 4:\n        return obj\n    if isinstance(obj, dict):\n        for k, v in list(obj.items()):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if parsed is None:\n                        parsed = try_json(repair_json_text(t))\n                    if isinstance(parsed, (dict, list)):\n                        obj[k] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    elif isinstance(obj, list):\n        for i, v in enumerate(obj):\n            if isinstance(v, str):\n                t = v.strip()\n                if t[:1] in \"{[\":\n                    parsed = try_json(t)\n                    if isinstance(parsed, (dict, list)):\n                        obj[i] = parsed\n                        v = parsed\n            if isinstance(v, (dict, list)):\n                expand_strings(v, depth + 1)\n    return obj\n\n\ndef collect_dicts(obj, out, depth=0):\n    if depth > 6:\n        return\n    if isinstance(obj, dict):\n        out.append(obj)\n        for v in obj.values():\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n    elif isinstance(obj, list):\n        for v in obj:\n            if isinstance(v, (dict, list)):\n                collect_dicts(v, out, depth + 1)\n\n\ndef lookup(dicts, names):\n    name_set = names if isinstance(names, set) else set(names)\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in name_set:\n                return v\n            nk = norm_key(k)\n            if nk in name_set:\n                return v\n    return None\n\n\ndef lookup_norm(dicts, names):\n    want = {norm_key(n) for n in names}\n    for d in dicts:\n        for k, v in d.items():\n            if is_null(v) or isinstance(v, (dict, list)):\n                continue\n            if norm_key(k) in want:\n                return v, norm_key(k)\n    return None, None\n\n\ndef is_correction(dicts):\n    for d in dicts:\n        for k, v in d.items():\n            nk = norm_key(k)\n            if nk in {\"event\", \"eventtype\", \"type\", \"op\", \"kind\", \"action\", \"changetype\"}:\n                s = str(v).strip().lower()\n                if s in {\n                    \"change\", \"correction\", \"update\", \"u\", \"cdc\", \"revise\",\n                    \"revised\", \"amend\", \"amended\", \"fix\", \"edited\", \"edit\",\n                }:\n                    return True\n            if nk in {\"correction\", \"iscorrection\", \"corrected\", \"ischange\"}:\n                if v is True or str(v).strip().lower() in {\"true\", \"1\", \"yes\"}:\n                    return True\n    return False\n\n\ndef unwrap_record(obj, depth=0):\n    if depth > 5 or not isinstance(obj, dict):\n        return obj\n    expand_strings(obj)\n    for k, v in list(obj.items()):\n        if norm_key(k) not in WRAP_KEYS:\n            continue\n        inner = v\n        if isinstance(inner, str):\n            parsed = parse_raw(inner)\n            if parsed is None:\n                continue\n            inner = parsed\n        if isinstance(inner, dict):\n            merged = dict(obj)\n            merged.pop(k, None)\n            merged.update(inner)\n            return unwrap_record(merged, depth + 1)\n        if isinstance(inner, list):\n            return inner\n    return obj\n\n\ndef iter_records(obj):\n    if obj is None:\n        return\n    if isinstance(obj, list):\n        for item in obj:\n            yield from iter_records(item)\n        return\n    if not isinstance(obj, dict):\n        return\n    obj = unwrap_record(obj)\n    if isinstance(obj, list):\n        yield from iter_records(obj)\n        return\n    for k, v in list(obj.items()):\n        if norm_key(k) in {\"records\", \"readings\", \"items\", \"rows\", \"events\"} and isinstance(v, list):\n            if v and all(isinstance(x, (dict, str)) for x in v):\n                for item in v:\n                    if isinstance(item, str):\n                        parsed = parse_raw(item)\n                        if parsed is not None:\n                            yield from iter_records(parsed)\n                    elif isinstance(item, dict):\n                        merged = dict(obj)\n                        merged.pop(k, None)\n                        merged.update(item)\n                        yield from iter_records(merged)\n                return\n    yield obj\n\n\ndef clean_record(rec):\n    dicts = []\n    collect_dicts(rec, dicts)\n    if not dicts:\n        return None\n\n    meter = parse_meter_id(lookup(dicts, {norm_key(n) for n in METER_KEYS}))\n    if meter is None:\n        for d in dicts:\n            for key, v in d.items():\n                if not isinstance(v, dict):\n                    continue\n                if norm_key(key) not in {\n                    \"meter\", \"device\", \"endpoint\", \"asset\", \"medidor\",\n                    \"compteur\", \"zaehler\", \"contatore\",\n                }:\n                    continue\n                for ik, iv in v.items():\n                    if norm_key(ik) in {\"id\", \"serial\", \"number\", \"no\", \"name\", \"code\"} | {norm_key(n) for n in METER_KEYS}:\n                        meter = parse_meter_id(iv)\n                        if meter:\n                            break\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        for d in dicts:\n            for k, v in d.items():\n                if norm_key(k) in BOOKKEEPING:\n                    continue\n                if isinstance(v, (dict, list, bool)):\n                    continue\n                meter = parse_meter_id(v)\n                if meter:\n                    break\n            if meter:\n                break\n    if meter is None:\n        return None\n\n    end_v, end_k = lookup_norm(dicts, END_KEYS)\n    is_start = False\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, START_KEYS)\n        is_start = end_v is not None\n    if end_v is None:\n        end_v, end_k = lookup_norm(dicts, TIME_FALLBACK)\n        is_start = False\n        if end_k in {norm_key(b) for b in BOOKKEEPING}:\n            end_v = None\n    interval_end = align_end(parse_datetime(end_v), is_start=is_start)\n    if interval_end is None:\n        return None\n\n    kwh_v, kwh_k = lookup_norm(dicts, KWH_KEYS + list(WH_USAGE_KEYS))\n    as_wh = bool(kwh_k and kwh_k in WH_USAGE_KEYS)\n    usage = parse_number(kwh_v, as_wh=as_wh)\n    usage_s = fmt3(usage) if usage is not None else None\n\n    reg_v, reg_k = lookup_norm(dicts, REGISTER_KEYS + list(WH_REGISTER_KEYS))\n    as_wh_r = bool(reg_k and reg_k in WH_REGISTER_KEYS)\n    register = parse_number(reg_v, as_wh=as_wh_r)\n    register_s = fmt3(register) if register is not None else None\n\n    quality = parse_quality(lookup(dicts, {norm_key(n) for n in QUALITY_KEYS}))\n\n    rank = 3 if is_correction(dicts) else 2 if quality == \"actual\" else 1 if quality == \"estimated\" else 0\n    return meter, interval_end, usage_s, register_s, quality, rank\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def _merge(self, key, usage, register, quality, rank):\n        old = self.held.get(key)\n        if old is None:\n            self.held[key] = [usage, register, quality, rank]\n            return\n        ou, orr, oq, ora = old\n        if rank < ora:\n            return\n        if rank > ora:\n            old[0] = usage if usage is not None else ou\n            old[1] = register if register is not None else orr\n            old[2] = quality if quality is not None else oq\n            old[3] = rank\n            return\n        if usage is not None:\n            old[0] = usage\n        if register is not None:\n            old[1] = register\n        if quality is not None:\n            old[2] = quality\n\n    def process(self, raw):\n        try:\n            obj = parse_raw(raw)\n            if obj is None:\n                return []\n            for rec in iter_records(obj):\n                try:\n                    row = clean_record(rec)\n                except Exception:\n                    continue\n                if not row:\n                    continue\n                meter, interval_end, usage, register, quality, rank = row\n                self._merge(meter + \"|\" + interval_end, usage, register, quality, rank)\n            return []\n        except Exception:\n            return []\n\n    def finalize(self):\n        by_meter = defaultdict(list)\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            by_meter[meter].append((end, rec))\n        for items in by_meter.values():\n            items.sort(key=lambda x: x[0])\n            prev_ts = None\n            prev_reg = None\n            for end, rec in items:\n                try:\n                    ts = int(datetime.strptime(end, \"%Y-%m-%dT%H:%M:%SZ\").replace(tzinfo=timezone.utc).timestamp())\n                except ValueError:\n                    prev_ts = None\n                    prev_reg = None\n                    continue\n                reg = None\n                if rec[1] is not None:\n                    try:\n                        reg = Decimal(rec[1])\n                    except InvalidOperation:\n                        reg = None\n                if rec[0] is None and reg is not None and prev_reg is not None and prev_ts is not None:\n                    if ts - prev_ts == 1800:\n                        delta = reg - prev_reg\n                        if delta >= 0:\n                            rec[0] = fmt3(delta)\n                if reg is not None:\n                    prev_reg = reg\n                    prev_ts = ts\n                else:\n                    prev_reg = None\n                    prev_ts = None\n        out = []\n        for key, rec in self.held.items():\n            meter, end = key.split(\"|\", 1)\n            out.append({\n                \"meter_id\": meter,\n                \"interval_end\": end,\n                \"usage_kwh\": rec[0],\n                \"register_kwh\": rec[1],\n                \"quality\": rec[2],\n            })\n        return out\n\n\n\n\n\n\n\n\n\n\n\n",
+    "client_updated_at": "2026-10-04T11:34:27.422000Z",
+    "updated_at": "2026-10-04T11:34:29.042663Z"
+  }
+}

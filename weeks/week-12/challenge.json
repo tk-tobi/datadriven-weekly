@@ -1,0 +1,2126 @@
+{
+  "week_id": "week-12",
+  "status": "revealed",
+  "brief": {
+    "notes": [
+      "Shots and hours count between 2 reads in a row on a machine, both the same job.",
+      "The cavities running at a shot are in the latest jobs snapshot taken before it.",
+      "A read sent again in a later file replaces the read as it was first sent.",
+      "A ticket with a count below 0 takes parts back off the job's scrap.",
+      "The older machine panels have a number pad and no letter keys."
+    ],
+    "shape": "batch",
+    "story": "You're a data engineer at a company that molds plastic parts. A machine closes a mold, fills it with plastic and opens it again: 1 cycle, called a shot, makes 1 part in each hollow of the mold, called a cavity. Planning needs 1 clean row per job, a run of 1 part: its shots, the parts it made, the scrap, when it started and how long it ran. The machine controllers provide shot_counts, a log of each machine's shot counter, read every 2 hours and whenever the job on the machine changes. The quality tablets provide scrap_tickets, a log with a row each time an operator books scrap against a job. The planning system provides jobs, a nightly snapshot of the jobs on the floor. Write the DAG that builds planning's table of the jobs run from 2026-11-06 to 2026-12-05.",
+    "title": "The Shot",
+    "sample": [],
+    "tagline": "Every machine on the factory floor keeps a running count of what it makes. Planning needs to know what each job produced.",
+    "warning": "Each plant had its own contractor, and some are replacing their data collectors. A controller that loses power starts over, and a busy one does not reply. Operators key a job in late, and the shift lead fixes the log next day. A job set aside for a rush order goes back on where a machine is free. Scrap is counted or weighed, and quality sorts it again later. The copy job was patched in a hurry.",
+    "schedule": {
+      "end": "2026-12-06 06:00:00",
+      "cron": "0 6 * * *",
+      "runs": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08",
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "start": "2026-11-06 06:00:00",
+      "nights": [
+        "2026-11-06",
+        "2026-11-07",
+        "2026-11-08",
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "cadence": "nightly",
+      "run_time": "06:00 UTC"
+    },
+    "stage_dag": {
+      "order": [
+        "shot_counts_history",
+        "scrap_tickets_history",
+        "jobs_history",
+        "job_output"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 17,
+          "name": "shot_counts_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "shot_counts"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "shot_counts"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "shot_counts"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "shot_counts"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 20,
+          "name": "scrap_tickets_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "scrap_tickets"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "scrap_tickets"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "scrap_tickets"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "scrap_tickets"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 23,
+          "name": "jobs_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "jobs"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "jobs"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "jobs"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "jobs"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 26,
+          "name": "job_output",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "task",
+              "name": "shot_counts_history"
+            }
+          ],
+          "reads": [
+            "shot_counts_history",
+            "scrap_tickets_history",
+            "jobs_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "jobs_history",
+            "scrap_tickets_history",
+            "shot_counts_history"
+          ],
+          "depends_on": [
+            "shot_counts_history",
+            "scrap_tickets_history",
+            "jobs_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "job_output",
+      "sources": [
+        "shot_counts",
+        "scrap_tickets",
+        "jobs"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": null,
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": null,
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "sample_note": "Every row is a real row.",
+    "sql_reading": "site",
+    "starter_dag": {
+      "order": [
+        "shot_counts_history",
+        "scrap_tickets_history",
+        "jobs_history",
+        "job_output"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 21,
+          "name": "shot_counts_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "shot_counts"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "shot_counts"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "shot_counts"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "shot_counts"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 24,
+          "name": "scrap_tickets_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "scrap_tickets"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "scrap_tickets"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "scrap_tickets"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "scrap_tickets"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 27,
+          "name": "jobs_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "jobs"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "jobs"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "jobs"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "jobs"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 30,
+          "name": "job_output",
+          "refs": [
+            {
+              "at": 173,
+              "kind": "task",
+              "name": "shot_counts_history"
+            }
+          ],
+          "reads": [
+            "shot_counts_history",
+            "scrap_tickets_history",
+            "jobs_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "shot_counts_history"
+          ],
+          "depends_on": [
+            "shot_counts_history",
+            "scrap_tickets_history",
+            "jobs_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "job_output",
+      "sources": [
+        "shot_counts",
+        "scrap_tickets",
+        "jobs"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": "the_shot",
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": "nightly",
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "input_schema": [],
+    "input_tables": [
+      {
+        "name": "shot_counts",
+        "rows": [
+          [
+            "M-016",
+            "J855224",
+            "14101",
+            "192",
+            "2026-11-06T23:49:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-031",
+            "J983065",
+            "9138",
+            "192",
+            "2026-11-06T09:18:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-031",
+            "J983065",
+            "10001",
+            "192",
+            "2026-11-06T10:44:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-036",
+            "J920092",
+            "10364",
+            "192",
+            "2026-11-06T08:17:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-036",
+            "J920092",
+            "11892",
+            "192",
+            "2026-11-06T09:36:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-038",
+            "J141643",
+            "1129",
+            "192",
+            "2026-11-06T07:06:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-038",
+            "J141643",
+            "1153",
+            "192",
+            "2026-11-06T07:07:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-038",
+            "J141643",
+            "4542",
+            "192",
+            "2026-11-06T09:05:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-039",
+            "J735568",
+            "2091",
+            "192",
+            "1793946840",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-039",
+            "J735568",
+            "2029",
+            "192",
+            "2026-11-06T06:30:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-039",
+            "J735568",
+            "3955",
+            "192",
+            "2026-11-06T08:27:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-044",
+            null,
+            "14625",
+            "192",
+            "2026-11-06T17:11:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-044",
+            "J807218",
+            "14628",
+            "192",
+            "2026-11-06T17:14:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-044",
+            "J807218",
+            "16393",
+            "192",
+            "2026-11-06T19:01:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-060",
+            "J338747",
+            "11115",
+            "192",
+            "2026-11-06T07:11:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-060",
+            "J338747",
+            "12351",
+            "192",
+            "2026-11-06T08:37:00Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "M-016",
+            "J855224",
+            "14566",
+            "192",
+            "2026-11-07T00:37:00Z",
+            "2026-11-07",
+            "2026-11-08 11:14:51+00"
+          ]
+        ],
+        "notes": [
+          "A log: a row for each machine every 2 hours, and whenever its job changes.",
+          "1 file per UTC day, copied the next morning.",
+          "Only the last 3 nights are kept."
+        ],
+        "landed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        "columns": [
+          {
+            "name": "machine",
+            "type": "TEXT",
+            "notes": [
+              "the machine, like M-014"
+            ]
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "notes": [
+              "the job keyed in at the machine; empty between jobs"
+            ]
+          },
+          {
+            "name": "counter",
+            "type": "TEXT",
+            "notes": [
+              "the machine's shot counter: 16 bits, back to 0 if the controller restarts"
+            ]
+          },
+          {
+            "name": "quality",
+            "type": "TEXT",
+            "notes": [
+              "192 when the controller replied to the read"
+            ]
+          },
+          {
+            "name": "read_at",
+            "type": "TEXT",
+            "notes": [
+              "when the counter was read, UTC"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": [
+              "the UTC day of the reads in the file"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the copy job loaded the file, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-08 11:18:51"
+        ],
+        "row_count": 61909,
+        "keep_nights": 3
+      },
+      {
+        "name": "scrap_tickets",
+        "rows": [
+          [
+            "Tb81d736199",
+            "J141643",
+            "2.201",
+            "kg",
+            "2026-11-06T09:09:36Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "Tb81d736199",
+            "J141643",
+            "2.201",
+            "kg",
+            "2026-11-06T09:09:36Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ],
+          [
+            "T9e106f0382",
+            "J983065",
+            "9.814",
+            "kg",
+            "2026-11-06T11:22:31Z",
+            "2026-11-06",
+            "2026-11-07 05:03:49+00"
+          ]
+        ],
+        "notes": [
+          "A log: a row each time an operator books scrap against a job.",
+          "1 file per UTC day, copied the next morning.",
+          "Only the last 3 nights are kept."
+        ],
+        "landed": [
+          0,
+          0,
+          0
+        ],
+        "columns": [
+          {
+            "name": "ticket_id",
+            "type": "TEXT",
+            "notes": [
+              "the tablet's id for the ticket"
+            ]
+          },
+          {
+            "name": "job",
+            "type": "TEXT",
+            "notes": [
+              "the job the scrap is booked against"
+            ]
+          },
+          {
+            "name": "qty",
+            "type": "TEXT",
+            "notes": [
+              "how many parts, or how much weight"
+            ]
+          },
+          {
+            "name": "unit",
+            "type": "TEXT",
+            "notes": [
+              "pcs, or kg when the scrap was weighed"
+            ]
+          },
+          {
+            "name": "booked_at",
+            "type": "TEXT",
+            "notes": [
+              "when it was booked, UTC"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": [
+              "the UTC day of the tickets in the file"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the copy job loaded the file, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49",
+          "2026-11-07 05:07:49"
+        ],
+        "row_count": 9410,
+        "keep_nights": 3
+      },
+      {
+        "name": "jobs",
+        "rows": [
+          [
+            "J141643",
+            "P-81162",
+            "1",
+            "6.2",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J338747",
+            "P-18730",
+            "32",
+            "0.8",
+            "trial",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J735568",
+            "P-90921",
+            "2",
+            "7.3",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J807218",
+            "P-53357",
+            "8",
+            "0.9",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J855224",
+            "P-84451",
+            "8",
+            "13.8",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J920092",
+            "P-13767",
+            "4",
+            "83.6",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J983065",
+            "P-55174",
+            "4",
+            "66.2",
+            "production",
+            "2026-11-06 03:48:57+00"
+          ],
+          [
+            "J141643",
+            "P-81162",
+            "1",
+            "6.2",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J338747",
+            "P-18730",
+            "32",
+            "0.8",
+            "trial",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J735568",
+            "P-90921",
+            "2",
+            "7.3",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J807218",
+            "P-53357",
+            "8",
+            "0.9",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J855224",
+            "P-84451",
+            "8",
+            "13.8",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J920092",
+            "P-13767",
+            "4",
+            "83.6",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J983065",
+            "P-55174",
+            "4",
+            "66.2",
+            "production",
+            "2026-11-07 03:51:25+00"
+          ],
+          [
+            "J855224",
+            "P-84451",
+            "8",
+            "13.8",
+            "production",
+            "2026-11-08 04:05:24+00"
+          ]
+        ],
+        "notes": [
+          "A nightly snapshot of the jobs on the floor.",
+          "Only the latest copy is kept."
+        ],
+        "landed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "columns": [
+          {
+            "name": "job",
+            "type": "TEXT",
+            "notes": [
+              "the job number: J and 6 digits"
+            ]
+          },
+          {
+            "name": "part",
+            "type": "TEXT",
+            "notes": [
+              "the part number it makes"
+            ]
+          },
+          {
+            "name": "cavities",
+            "type": "TEXT",
+            "notes": [
+              "how many cavities of its mold are running"
+            ]
+          },
+          {
+            "name": "part_weight_g",
+            "type": "TEXT",
+            "notes": [
+              "the weight of 1 part, in grams"
+            ]
+          },
+          {
+            "name": "job_type",
+            "type": "TEXT",
+            "notes": [
+              "production, or trial for a mold tryout"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the snapshot was taken, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-06 06:00:00",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-07 03:53:25",
+          "2026-11-08 04:07:24"
+        ],
+        "row_count": 28683,
+        "keep_nights": 1
+      }
+    ],
+    "output_table": "job_output",
+    "starter_code": "/* dag.yml\ndag: the_shot\nschedule: nightly           # 06:00 UTC\ntasks:                      # depends_on = the edges; materialized: table | incremental | snapshot | view | test | sensor\n  shot_counts_history:\n    materialized: incremental\n    depends_on: [shot_counts]\n  scrap_tickets_history:\n    materialized: incremental\n    depends_on: [scrap_tickets]\n  jobs_history:\n    materialized: incremental\n    depends_on: [jobs]\n  job_output:\n    materialized: table\n    depends_on: [shot_counts_history, scrap_tickets_history, jobs_history]\n*/\n\n-- each file is 1 SELECT, built into a table of the file's name; dag.yml says what it runs after\n\n-- task: shot_counts_history\nSELECT * FROM shot_counts;\n\n-- task: scrap_tickets_history\nSELECT * FROM scrap_tickets;\n\n-- task: jobs_history\nSELECT * FROM jobs;\n\n-- task: job_output\nSELECT job,\n       machine AS part,\n       counter AS shots,\n       counter AS parts_made,\n       0 AS scrap_parts,\n       read_at AS started_at,\n       0 AS run_hours\nFROM shot_counts_history;   -- 1 row per key: a second row for the same key costs 2\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "job",
+        "type": "text",
+        "notes": [
+          "The job number: J and 6 digits.",
+          "A mold tryout is not production: no row.",
+          "A job with no read made nothing: no row."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The job number: J and 6 digits.",
+          "A mold tryout is not production: no row.",
+          "A job with no read made nothing: no row.",
+          "TEXT. A number in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "part",
+        "type": "text",
+        "notes": [
+          "The part number the job makes."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The part number the job makes.",
+          "TEXT. A number in this column is wrong.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "shots",
+        "type": "int",
+        "notes": [
+          "How far the counter ran while the job was on, on every machine it ran on.",
+          "2 makes of data collector read the same counter, each its own way."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "How far the counter ran while the job was on, on every machine it ran on.",
+          "2 makes of data collector read the same counter, each its own way.",
+          "INTEGER, not TEXT. '4' is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "parts_made",
+        "type": "int",
+        "notes": [
+          "Each shot makes 1 part per cavity running when it was made."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "Each shot makes 1 part per cavity running when it was made.",
+          "INTEGER, not TEXT. '4' is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "scrap_parts",
+        "type": "int",
+        "notes": [
+          "Parts booked as scrap; 0 when none were.",
+          "Weighed scrap is its weight over the part's weight, to a whole part."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "Parts booked as scrap; 0 when none were.",
+          "Weighed scrap is its weight over the part's weight, to a whole part.",
+          "INTEGER, not TEXT. '4' is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "started_at",
+        "type": "timestamp",
+        "notes": [
+          "The job's first read, in UTC."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The job's first read, in UTC.",
+          "TEXT, ISO 8601 in UTC, seconds precision. A different instant is wrong, not close."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "run_hours",
+        "type": "numeric",
+        "notes": [
+          "Hours between the reads that count, to 2 decimals."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "Hours between the reads that count, to 2 decimals.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      }
+    ],
+    "starter_notes": [
+      "The starter copies each raw table and reads the shot counts for its target.",
+      "It runs on the sample and re-adds every row on the full tables."
+    ],
+    "upstream_name": "the plant systems team",
+    "hazard_classes": 29,
+    "downstream_name": "planning",
+    "sample_expected": [
+      {
+        "job": "J735568",
+        "part": "P-90921",
+        "shots": 1926,
+        "run_hours": "1.95",
+        "parts_made": 3852,
+        "started_at": "2026-11-06T06:30:00Z",
+        "scrap_parts": 0
+      },
+      {
+        "job": "J141643",
+        "part": "P-81162",
+        "shots": 3413,
+        "run_hours": "1.98",
+        "parts_made": 3413,
+        "started_at": "2026-11-06T07:06:00Z",
+        "scrap_parts": 355
+      },
+      {
+        "job": "J920092",
+        "part": "P-13767",
+        "shots": 1528,
+        "run_hours": "1.32",
+        "parts_made": 6112,
+        "started_at": "2026-11-06T08:17:00Z",
+        "scrap_parts": 0
+      },
+      {
+        "job": "J983065",
+        "part": "P-55174",
+        "shots": 863,
+        "run_hours": "1.43",
+        "parts_made": 3452,
+        "started_at": "2026-11-06T09:18:00Z",
+        "scrap_parts": 148
+      },
+      {
+        "job": "J807218",
+        "part": "P-53357",
+        "shots": 1765,
+        "run_hours": "1.78",
+        "parts_made": 14120,
+        "started_at": "2026-11-06T17:14:00Z",
+        "scrap_parts": 0
+      },
+      {
+        "job": "J855224",
+        "part": "P-84451",
+        "shots": 465,
+        "run_hours": "0.80",
+        "parts_made": 3720,
+        "started_at": "2026-11-06T23:49:00Z",
+        "scrap_parts": 0
+      }
+    ],
+    "translator_digest": "1c24545832e905ba"
+  },
+  "contract": {
+    "shape": "batch",
+    "engine": {
+      "meta": "read as the problem pages read it",
+      "name": "SQL",
+      "notes": [
+        "Write the SQL you know: every dialect the problem pages accept is read here the same way",
+        "Window functions, CTEs, JSON functions, date functions and the functions those dialects share are built in",
+        "Values are compared as stored: TEXT sorts as text until you cast it"
+      ],
+      "version": ""
+    },
+    "labels": {
+      "how": "How it works",
+      "run": "How the scheduler runs it",
+      "mess": "The mess",
+      "runs": "Runs",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Raw tables",
+      "notes": "Notes from planning",
+      "steps": "Steps",
+      "story": "The challenge",
+      "tasks": "Tasks",
+      "weeks": "The weeks",
+      "landed": "Landed on",
+      "output": "Target table",
+      "podium": "Winners",
+      "sample": "Sample rows of the raw tables",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows of the target table those sample rows should produce",
+      "function": "Your DAG",
+      "previous": "Last week",
+      "schedule": "The schedule",
+      "settings": "DAG settings",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "definition": "dag.yml",
+      "resilience": "Code structure advisory",
+      "steps_hint": "What each CTE and each table of your DAG held after the last run, its first rows",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "sketch": "/* dag.yml\ntasks:\n  shot_counts_history:\n    materialized: incremental\n    depends_on: [shot_counts]\n  scrap_tickets_history:\n    materialized: incremental\n    depends_on: [scrap_tickets]\n  jobs_history:\n    materialized: incremental\n    depends_on: [jobs]\n  job_output:\n    materialized: table\n    depends_on: [shot_counts_history, scrap_tickets_history, jobs_history]\n*/\n\n-- task: shot_counts_history\nSELECT ... FROM shot_counts\n\n-- task: scrap_tickets_history\nSELECT ... FROM scrap_tickets\n\n-- task: jobs_history\nSELECT ... FROM jobs\n\n-- task: job_output\nSELECT ... FROM shot_counts_history ... scrap_tickets_history ... jobs_history\n",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "Each plant had its own contractor, and some are replacing their data collectors. A controller that loses power starts over, and a busy one does not reply. Operators key a job in late, and the shift lead fixes the log next day. A job set aside for a rush order goes back on where a machine is free. Scrap is counted or weighed, and quality sorts it again later. The copy job was patched in a hurry.",
+    "calendar": "Drops Mon 30 Nov 16:00 UTC · freezes Sun 06 Dec 16:00 UTC · results post at the freeze · next drop Mon 07 Dec 16:00 UTC. Submit as often as you like; the last one counts.",
+    "run_rules": [
+      "About 100,000 raw rows across 3 raw tables, landed night by night",
+      "30 nights of landings; schedule: nightly runs the DAG 30 times, once a night at 06:00 UTC, oldest first; any cron inside those nights is yours to set",
+      "A run sees each raw table as the landing held it at the run time: shot_counts and scrap_tickets keep the last 3 nights; jobs holds the latest night's copy only",
+      "512 MB of memory for the whole schedule; a run that needs more is stopped like an error",
+      "10-minute cap for the whole schedule, a gate rather than a score"
+    ],
+    "signature": "/* dag.yml\ntasks:\n  <name>:\n    materialized: table | incremental | snapshot | view | test | sensor\n    depends_on: [<raw table>, <name>]\n  job_output:\n    depends_on: [<name>]\n*/\n\n-- task: <name>\nSELECT ...\n\n-- task: job_output\nSELECT ...",
+    "work_rule": {
+      "body": "When 2 DAGs have the same score, the one whose runs do less work per raw row over the whole schedule ranks higher. Being fast never beats being right. No task or size limit.",
+      "headline": "Your score is accuracy on the target table after the last run."
+    },
+    "input_rule": "3 raw tables, landed by a nightly copy job. Each column carries the type the plant systems team documented for it.",
+    "invocation": "for run in schedule(dag.yml):          # every instant the cron names, oldest first (nightly: 06:00 UTC)\n    bind each raw table as the landing held it at run.ts\n    for task in run_order(tasks):      # after what it depends on\n        if not due(task, run) or not trigger_rule(task, states): skip\n        build <task> as dag.yml says   # table | incremental | snapshot | view | test | sensor\n        run its tests\n\nrows = SELECT * FROM job_output   # after the last run, every cell scored",
+    "output_rule": "The target table has exactly these columns.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The full tables hold whatever years of production and nightly loads put there.",
+    "sanity_note": "",
+    "dag_settings": [
+      {
+        "key": "dag: <name>",
+        "meaning": "A name for the DAG, shown above its picture."
+      },
+      {
+        "key": "schedule: nightly  (nightly | hourly | weekly | \"0 */6 * * *\")",
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds. nightly: The week's own clock: 1 run a night at the run time, every night of the calendar (the default). hourly: Every hour on the hour: 24 runs a night. weekly: Once a week on the week's clock, on the weekday of the first run. \"0 */6 * * *\": Any 5-field cron, in quotes: minute, hour, day of month, month, weekday."
+      },
+      {
+        "key": "start_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls before this day are left out."
+      },
+      {
+        "key": "end_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls after this day are left out."
+      },
+      {
+        "key": "catchup: true  (true | false)",
+        "meaning": "Whether the schedule is run over the whole calendar. true: Every run the calendar holds, oldest first (the default). false: The schedule's last instant only, as Airflow starts a DAG with no backfill."
+      },
+      {
+        "key": "default_args: {<setting>: <value>}  (materialized | incremental_strategy | trigger_rule | depends_on_past | timeout | retries | retry_delay | soft_fail)",
+        "meaning": "A task setting every task takes unless its own entry says otherwise."
+      },
+      {
+        "key": "tasks:",
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default."
+      },
+      {
+        "key": "materialized: table  (table | incremental | snapshot | view | test | sensor)",
+        "meaning": "How the table is built and kept across the runs, the dbt way. table: Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default). incremental: Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself. snapshot: Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version. view: Not stored: a task that reads it runs its SELECT. test: Builds no table; fails the run its SELECT returns a row. sensor: Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for."
+      },
+      {
+        "key": "depends_on: [<raw table>, <task>]",
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same."
+      },
+      {
+        "key": "incremental_strategy: merge  (append | merge | delete+insert | insert_overwrite)",
+        "meaning": "Incremental only: how a run's rows are folded into the table. append: Adds them (the default without a unique_key). merge: First removes the rows whose unique_key the new rows carry (the default with one). delete+insert: The same as merge. insert_overwrite: First removes every row whose partition_by value the new rows carry."
+      },
+      {
+        "key": "unique_key: [<column>]",
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by."
+      },
+      {
+        "key": "partition_by: [<column>]",
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of."
+      },
+      {
+        "key": "strategy: check  (timestamp | check)",
+        "meaning": "Snapshot only: what opens a new version of a row. timestamp: A row whose updated_at moved past the current version's. check: A row whose check_cols differ from the current version's."
+      },
+      {
+        "key": "updated_at: <column>",
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change."
+      },
+      {
+        "key": "check_cols: [<column>]  ([<column>, ...] | all)",
+        "meaning": "Snapshot, strategy check: the columns compared. [<column>, ...]: These columns. all: Every column."
+      },
+      {
+        "key": "invalidate_hard_deletes: true",
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed."
+      },
+      {
+        "key": "trigger_rule: all_success  (all_success | all_failed | all_done | one_success | one_failed | none_failed | none_failed_min_one_success | none_skipped | always)",
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing. all_success: Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default). all_failed: Every task it follows failed. all_done: Every task it follows finished, whatever happened; it reads the tables as they stand. one_success: At least 1 succeeded. one_failed: At least 1 failed. none_failed: None failed; skipped ones are fine. none_failed_min_one_success: None failed and at least 1 succeeded. none_skipped: None was skipped. always: Runs on every run."
+      },
+      {
+        "key": "depends_on_past: true",
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run."
+      },
+      {
+        "key": "schedule: weekly",
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest."
+      },
+      {
+        "key": "timeout: 4h",
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting."
+      },
+      {
+        "key": "retries: 2",
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded."
+      },
+      {
+        "key": "retry_delay: 1h",
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d)."
+      },
+      {
+        "key": "soft_fail: true",
+        "meaning": "Sensor only: one that times out is skipped, not failed."
+      },
+      {
+        "key": "tests: [unique: <column>]  (unique: <column> | not_null: <column> | accepted_values: {column: <column>, values: [a, b]} | relationships: {column: <column>, to: <task>, field: <column>} | severity: warn)",
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task. unique: <column>: No value twice. not_null: <column>: No NULL. accepted_values: {column: <column>, values: [a, b]}: Nothing outside the list. relationships: {column: <column>, to: <task>, field: <column>}: Every value exists in another task's column. severity: warn: On any test: a hit is reported and the task succeeds."
+      },
+      {
+        "key": "-- task: <name>",
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them."
+      },
+      {
+        "key": "SELECT ... '{{ ds }}'  ({{ ds }} | {{ prev_ds }} | {{ ts }} | {{ data_interval_start }} | {{ data_interval_end }} | {{ this }} | {% if is_incremental() %} ... {% endif %})",
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them. {{ ds }}: The run's logical date: the day its data interval starts, YYYY-MM-DD. {{ prev_ds }}: The run before's logical date. {{ ts }}: The run's own instant. {{ data_interval_start }}: Where the run's data interval starts. {{ data_interval_end }}: Where it ends: the run's instant. {{ this }}: The task's own table from the run before (incremental and snapshot only). {% if is_incremental() %} ... {% endif %}: Kept from the second run on, dropped on the first."
+      }
+    ],
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. This week is a batch job: a production database is copied into raw tables night after night, and you build 1 clean table from them with a scheduled DAG of SQL. You write it against the sample; your last submission before the freeze is scheduled over the full hidden tables, and every cell of your table after the last run is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: the raw tables as the source team describes them and how many nights of each are kept, the table downstream will load, a few real rows of each raw table with the target rows they should produce, the calendar the loads landed on, and a starter. The sample is honest and small; the full tables hold whatever years of production and nightly loads put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A DAG: dag.yml and 1 SQL file per table. A file's name is its table's name, and each file is 1 SELECT. dag.yml wires the files (what each depends on) and says how each table is kept; a file may read only what it depends on. 1 file carries the target table's name, and that table is what is scored. Every setting is below, with what it means to a run.",
+        "title": "What you write"
+      },
+      {
+        "key": "schedule",
+        "body": "The way Airflow and dbt would, over the calendar of the nightly loads: every instant your schedule names is a run (nightly by default, or hourly, weekly, any cron), a run sees each raw table as it stood at that instant, and each table is built as its entry says: rebuilt, grown by a key, kept as a snapshot, a view, a test, or a sensor that waits for data to land. A task that fails leaves its table as the run before left it and stops what depends on it unless its trigger rule says otherwise; the next run happens regardless. The whole calendar runs in seconds, and the target after the last run is scored.",
+        "title": "How the scheduler runs it"
+      },
+      {
+        "key": "starter",
+        "body": "The starter is the brief's picture as a DAG that runs: 1 history per raw table, kept across the runs, and the target reading the first. It copies rows and settles nothing, so it holds what the last run could see and scores nothing. Grow it in this order.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Both buttons are yours as often as you like. A sample run also brings a code structure advisory: it reads your DAG for the patterns that fail a run or bend a table at scale, which the sample cannot show.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close. Each member's last one is scheduled over the full raw tables in a sandbox, every run in order, under 1 runtime cap and 1 memory budget for the whole schedule. A target no run built has nothing to score.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the tables and the nights held, and which ones beat you. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check, the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "This is the table planning gets: exactly these columns, 1 row per key.",
+      "After the DAG's last run, every cell is compared with the correct value.",
+      "Open the sample rows under the table to see what the sample input should produce."
+    ],
+    "sanity_cap_s": 60,
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: TEXT where an INTEGER belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample schedules your DAG over the sample rows, every night of the calendar, and checks every cell of the target table after the last run against the rows it should hold. The grid shows each night's run and what each task did in it. The sample does not show every way the full tables are messy. As often as you like.",
+      "Submit stores your DAG for the freeze and schedules a short sanity check on a larger practice set. Your last submission before the code freeze is scheduled over the full tables."
+    ],
+    "dag_reference": [
+      {
+        "key": "dag",
+        "line": "dag: <name>",
+        "level": "dag",
+        "under": [],
+        "meaning": "A name for the DAG, shown above its picture.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: nightly",
+        "level": "dag",
+        "under": [],
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds.",
+        "options": [
+          {
+            "value": "nightly",
+            "meaning": "The week's own clock: 1 run a night at the run time, every night of the calendar (the default)"
+          },
+          {
+            "value": "hourly",
+            "meaning": "Every hour on the hour: 24 runs a night"
+          },
+          {
+            "value": "weekly",
+            "meaning": "Once a week on the week's clock, on the weekday of the first run"
+          },
+          {
+            "value": "\"0 */6 * * *\"",
+            "meaning": "Any 5-field cron, in quotes: minute, hour, day of month, month, weekday"
+          }
+        ]
+      },
+      {
+        "key": "start_date",
+        "line": "start_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls before this day are left out.",
+        "options": []
+      },
+      {
+        "key": "end_date",
+        "line": "end_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls after this day are left out.",
+        "options": []
+      },
+      {
+        "key": "catchup",
+        "line": "catchup: true",
+        "level": "dag",
+        "under": [],
+        "meaning": "Whether the schedule is run over the whole calendar.",
+        "options": [
+          {
+            "value": "true",
+            "meaning": "Every run the calendar holds, oldest first (the default)"
+          },
+          {
+            "value": "false",
+            "meaning": "The schedule's last instant only, as Airflow starts a DAG with no backfill"
+          }
+        ]
+      },
+      {
+        "key": "default_args",
+        "line": "default_args: {<setting>: <value>}",
+        "level": "dag",
+        "under": [],
+        "meaning": "A task setting every task takes unless its own entry says otherwise.",
+        "options": [
+          {
+            "value": "materialized",
+            "meaning": ""
+          },
+          {
+            "value": "incremental_strategy",
+            "meaning": ""
+          },
+          {
+            "value": "trigger_rule",
+            "meaning": ""
+          },
+          {
+            "value": "depends_on_past",
+            "meaning": ""
+          },
+          {
+            "value": "timeout",
+            "meaning": ""
+          },
+          {
+            "value": "retries",
+            "meaning": ""
+          },
+          {
+            "value": "retry_delay",
+            "meaning": ""
+          },
+          {
+            "value": "soft_fail",
+            "meaning": ""
+          }
+        ]
+      },
+      {
+        "key": "tasks",
+        "line": "tasks:",
+        "level": "dag",
+        "under": [],
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default.",
+        "options": []
+      },
+      {
+        "key": "name",
+        "line": "<name>:",
+        "level": "name",
+        "under": [],
+        "meaning": "The file this entry is for: its name is the file's and the table's.",
+        "options": []
+      },
+      {
+        "key": "materialized",
+        "line": "materialized: table",
+        "level": "task",
+        "under": [],
+        "meaning": "How the table is built and kept across the runs, the dbt way.",
+        "options": [
+          {
+            "value": "table",
+            "meaning": "Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default)"
+          },
+          {
+            "value": "incremental",
+            "meaning": "Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself"
+          },
+          {
+            "value": "snapshot",
+            "meaning": "Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version"
+          },
+          {
+            "value": "view",
+            "meaning": "Not stored: a task that reads it runs its SELECT"
+          },
+          {
+            "value": "test",
+            "meaning": "Builds no table; fails the run its SELECT returns a row"
+          },
+          {
+            "value": "sensor",
+            "meaning": "Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for"
+          }
+        ]
+      },
+      {
+        "key": "depends_on",
+        "line": "depends_on: [<raw table>, <task>]",
+        "level": "task",
+        "under": [],
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same.",
+        "options": []
+      },
+      {
+        "key": "incremental_strategy",
+        "line": "incremental_strategy: merge",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "Incremental only: how a run's rows are folded into the table.",
+        "options": [
+          {
+            "value": "append",
+            "meaning": "Adds them (the default without a unique_key)"
+          },
+          {
+            "value": "merge",
+            "meaning": "First removes the rows whose unique_key the new rows carry (the default with one)"
+          },
+          {
+            "value": "delete+insert",
+            "meaning": "The same as merge"
+          },
+          {
+            "value": "insert_overwrite",
+            "meaning": "First removes every row whose partition_by value the new rows carry"
+          }
+        ]
+      },
+      {
+        "key": "unique_key",
+        "line": "unique_key: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental",
+          "snapshot"
+        ],
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by.",
+        "options": []
+      },
+      {
+        "key": "partition_by",
+        "line": "partition_by: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of.",
+        "options": []
+      },
+      {
+        "key": "strategy",
+        "line": "strategy: check",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: what opens a new version of a row.",
+        "options": [
+          {
+            "value": "timestamp",
+            "meaning": "A row whose updated_at moved past the current version's"
+          },
+          {
+            "value": "check",
+            "meaning": "A row whose check_cols differ from the current version's"
+          }
+        ]
+      },
+      {
+        "key": "updated_at",
+        "line": "updated_at: <column>",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change.",
+        "options": []
+      },
+      {
+        "key": "check_cols",
+        "line": "check_cols: [<column>]",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy check: the columns compared.",
+        "options": [
+          {
+            "value": "[<column>, ...]",
+            "meaning": "These columns"
+          },
+          {
+            "value": "all",
+            "meaning": "Every column"
+          }
+        ]
+      },
+      {
+        "key": "invalidate_hard_deletes",
+        "line": "invalidate_hard_deletes: true",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed.",
+        "options": []
+      },
+      {
+        "key": "trigger_rule",
+        "line": "trigger_rule: all_success",
+        "level": "task",
+        "under": [],
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing.",
+        "options": [
+          {
+            "value": "all_success",
+            "meaning": "Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default)"
+          },
+          {
+            "value": "all_failed",
+            "meaning": "Every task it follows failed"
+          },
+          {
+            "value": "all_done",
+            "meaning": "Every task it follows finished, whatever happened; it reads the tables as they stand"
+          },
+          {
+            "value": "one_success",
+            "meaning": "At least 1 succeeded"
+          },
+          {
+            "value": "one_failed",
+            "meaning": "At least 1 failed"
+          },
+          {
+            "value": "none_failed",
+            "meaning": "None failed; skipped ones are fine"
+          },
+          {
+            "value": "none_failed_min_one_success",
+            "meaning": "None failed and at least 1 succeeded"
+          },
+          {
+            "value": "none_skipped",
+            "meaning": "None was skipped"
+          },
+          {
+            "value": "always",
+            "meaning": "Runs on every run"
+          }
+        ]
+      },
+      {
+        "key": "depends_on_past",
+        "line": "depends_on_past: true",
+        "level": "task",
+        "under": [],
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: weekly",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest.",
+        "options": []
+      },
+      {
+        "key": "timeout",
+        "line": "timeout: 4h",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting.",
+        "options": []
+      },
+      {
+        "key": "retries",
+        "line": "retries: 2",
+        "level": "task",
+        "under": [],
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded.",
+        "options": []
+      },
+      {
+        "key": "retry_delay",
+        "line": "retry_delay: 1h",
+        "level": "task",
+        "under": [],
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d).",
+        "options": []
+      },
+      {
+        "key": "soft_fail",
+        "line": "soft_fail: true",
+        "level": "task",
+        "under": [
+          "sensor"
+        ],
+        "meaning": "Sensor only: one that times out is skipped, not failed.",
+        "options": []
+      },
+      {
+        "key": "tests",
+        "line": "tests: [unique: <column>]",
+        "level": "task",
+        "under": [],
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task.",
+        "options": [
+          {
+            "value": "unique: <column>",
+            "meaning": "No value twice"
+          },
+          {
+            "value": "not_null: <column>",
+            "meaning": "No NULL"
+          },
+          {
+            "value": "accepted_values: {column: <column>, values: [a, b]}",
+            "meaning": "Nothing outside the list"
+          },
+          {
+            "value": "relationships: {column: <column>, to: <task>, field: <column>}",
+            "meaning": "Every value exists in another task's column"
+          },
+          {
+            "value": "severity: warn",
+            "meaning": "On any test: a hit is reported and the task succeeds"
+          }
+        ]
+      },
+      {
+        "key": "task",
+        "line": "-- task: <name>",
+        "level": "file",
+        "under": [],
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them.",
+        "options": []
+      },
+      {
+        "key": "templates",
+        "line": "SELECT ... '{{ ds }}'",
+        "level": "file",
+        "under": [],
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them.",
+        "options": [
+          {
+            "value": "{{ ds }}",
+            "meaning": "The run's logical date: the day its data interval starts, YYYY-MM-DD"
+          },
+          {
+            "value": "{{ prev_ds }}",
+            "meaning": "The run before's logical date"
+          },
+          {
+            "value": "{{ ts }}",
+            "meaning": "The run's own instant"
+          },
+          {
+            "value": "{{ data_interval_start }}",
+            "meaning": "Where the run's data interval starts"
+          },
+          {
+            "value": "{{ data_interval_end }}",
+            "meaning": "Where it ends: the run's instant"
+          },
+          {
+            "value": "{{ this }}",
+            "meaning": "The task's own table from the run before (incremental and snapshot only)"
+          },
+          {
+            "value": "{% if is_incremental() %} ... {% endif %}",
+            "meaning": "Kept from the second run on, dropped on the first"
+          }
+        ]
+      }
+    ],
+    "example_input": {
+      "tables": [
+        {
+          "name": "raw_orders",
+          "rows": [
+            [
+              " ORD-00812",
+              "placed",
+              "1299.00",
+              "2024-07-03 21:15:00",
+              "2024-07-03"
+            ],
+            [
+              "ORD-00812",
+              "Shipped ",
+              "1,299.00",
+              "2024-07-05 08:02:00",
+              "2024-07-05"
+            ],
+            [
+              "ORD-00813",
+              "placed",
+              "45.50",
+              "2024-07-05 11:40:00",
+              "2024-07-05"
+            ]
+          ],
+          "columns": [
+            {
+              "name": "order_id",
+              "type": "TEXT",
+              "notes": [
+                "ORD-#####"
+              ]
+            },
+            {
+              "name": "status",
+              "type": "TEXT",
+              "notes": [
+                "placed | shipped | returned"
+              ]
+            },
+            {
+              "name": "total",
+              "type": "TEXT",
+              "notes": [
+                "USD"
+              ]
+            },
+            {
+              "name": "updated_at",
+              "type": "TEXT",
+              "notes": [
+                "UTC"
+              ]
+            },
+            {
+              "name": "_batch_id",
+              "type": "TEXT",
+              "notes": [
+                "the night it was copied"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full schedule at this pace",
+      "tasks": "Tasks built in the last run",
+      "memory": "Full schedule memory at this rate",
+      "schema": "Rows matching schema"
+    },
+    "starter_moves": [
+      {
+        "move": "Keep what the landing forgets",
+        "idiom": "materialized: incremental, with {% if is_incremental() %} ... {% endif %} around the watermark",
+        "meaning": "Each history takes only the rows that landed since its last run, so the whole month stays in your tables after the landing has dropped it."
+      },
+      {
+        "move": "Settle each table to 1 row per key",
+        "idiom": "row_number() over (partition by <key> order by ...)",
+        "meaning": "Take the latest state of every key before any join reads it, so a join can never double a row."
+      },
+      {
+        "move": "Normalize every value to the contract",
+        "idiom": "trim, lower, CAST, NULL",
+        "meaning": "The identifier, the type and the units as the target states them, and NULL where the source has nothing usable."
+      },
+      {
+        "move": "Guard against a bad night",
+        "idiom": "tests:, materialized: test or sensor, trigger_rule",
+        "meaning": "A function that raises on 1 bad value fails the whole run; a test that finds rows stops what depends on it; a sensor waits for a copy that lands late."
+      }
+    ],
+    "example_output": {
+      "row": {
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "total_usd": "1299.00",
+        "updated_at": "2024-07-05T08:02:00Z"
+      },
+      "rows": [
+        {
+          "status": "shipped",
+          "order_id": "ORD-00812",
+          "total_usd": "1299.00",
+          "updated_at": "2024-07-05T08:02:00Z"
+        },
+        {
+          "status": "placed",
+          "order_id": "ORD-00813",
+          "total_usd": "45.50",
+          "updated_at": "2024-07-05T11:40:00Z"
+        }
+      ],
+      "table": "orders",
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "updated_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        }
+      ]
+    },
+    "allowed_modules": [],
+    "calendar_events": [
+      {
+        "at": "2026-11-30T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-12-06T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full tables.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-12-06T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-12-07T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "/* dag.yml\ntasks:\n  orders_history:\n    materialized: incremental        # grows every run; the landing forgets, this does not\n    depends_on: [raw_orders]\n  orders_latest:\n    depends_on: [orders_history]\n    tests:\n      - unique: order_id             # a night that breaks this stops what depends on it\n  orders:\n    depends_on: [orders_latest]      # the edges: what each file runs after\n*/\n\n-- task: orders_history\nSELECT * FROM raw_orders\n{% if is_incremental() %}\nWHERE _loaded_at > (SELECT max(_loaded_at) FROM {{ this }})   -- only what landed since the last run\n{% endif %}\n;\n\n-- task: orders_latest\nSELECT *\nFROM (\n  SELECT *, row_number() OVER (PARTITION BY order_id ORDER BY ...) AS rn\n  FROM orders_history\n)\nWHERE rn = 1                            -- 1 row per key, before any join\n;\n\n-- task: orders\nSELECT o.order_id, ...\nFROM orders_latest AS o\nLEFT JOIN ... ON ...                    -- 1 row per key: a second row for the same key costs 2\n"
+  },
+  "rules": {
+    "stream_rows": 100000,
+    "runtime_cap_s": 600
+  }
+}

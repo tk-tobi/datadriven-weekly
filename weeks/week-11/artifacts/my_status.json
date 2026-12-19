@@ -1,0 +1,775 @@
+{
+  "week_id": "week-11",
+  "submitted": true,
+  "submissions": [
+    {
+      "submission_id": 309,
+      "submitted_at": "2026-11-25T15:50:20.459877Z",
+      "statements": 433,
+      "sanity_status": "ok",
+      "sanity": {
+        "status": "ok",
+        "records_in": 300,
+        "rows_out": 300,
+        "crashed_at_record": null,
+        "error": null,
+        "runtime_s": 0.068,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full stream at this pace",
+            "value": 98.3,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "memory",
+            "label": "Full stream memory at this rate",
+            "value": 69.7,
+            "limit": 512.0,
+            "unit": "MB"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          },
+          {
+            "key": "rows",
+            "label": "Records produced 1 row",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "records"
+          },
+          {
+            "key": "keys",
+            "label": "Rows with an unrepeated key",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [],
+        "runs_total": null
+      },
+      "counts_for_run": true,
+      "code": "from collections import deque\nimport datetime\nimport json\nimport re\n\nNON_MOC_TYPES = {\n    \"MTC\",\n    \"MT\",\n    \"MTCALL\",\n    \"TERMINATING\",\n    \"TERM\",\n    \"INBOUND\",\n    \"INCOMING\",\n    \"IN\",\n    \"TCDR\",\n    \"SMS\",\n    \"SMO\",\n    \"SMT\",\n    \"SMSMO\",\n    \"SMSMT\",\n    \"MMS\",\n    \"USSD\",\n    \"DATA\",\n    \"GPRS\",\n    \"PDP\",\n    \"LTEDATA\",\n    \"SGW\",\n    \"PGW\",\n    \"PACKET\",\n    \"ROAM\",\n    \"ROAMING\",\n    \"MSR\",\n    \"VLR\",\n    \"HLR\",\n    \"LOC\",\n    \"LOCUPD\",\n    \"LOCATIONUPDATE\",\n    \"LU\",\n    \"ATTACH\",\n    \"DETACH\",\n    \"HANDOVER\",\n    \"HO\",\n    \"CFW\",\n    \"CF\",\n    \"FWD\",\n    \"FORWARD\",\n    \"CALLFORWARD\",\n    \"CALLFORWARDING\",\n    \"REDIRECT\",\n    \"DIVERT\",\n    \"TRANSIT\",\n    \"TANDEM\",\n    \"TRUNK\",\n    \"INTERCONNECT\",\n    \"IXC\",\n    \"RELAY\",\n    \"PASSTHROUGH\",\n    \"SUP\",\n    \"SS\",\n    \"SUPP\",\n    \"SUPPLEMENTARY\",\n    \"FEATURE\",\n    \"FACILITY\",\n    \"REGISTER\",\n    \"REGISTRATION\",\n    \"REG\",\n    \"OPTIONS\",\n    \"SUBSCRIBE\",\n    \"NOTIFY\",\n    \"PUBLISH\",\n    \"MESSAGE\",\n    \"HEARTBEAT\",\n    \"KEEPALIVE\",\n    \"PING\",\n    \"PROBE\",\n    \"STATUS\",\n    \"HEALTH\",\n    \"ALARM\",\n    \"ALERT\",\n    \"FAULT\",\n    \"ERROR\",\n    \"DIAG\",\n    \"DIAGNOSTIC\",\n    \"AUDIT\",\n    \"TEST\",\n    \"TESTCALL\",\n    \"LOOPBACK\",\n    \"HEADER\",\n    \"FILEHEADER\",\n    \"TRAILER\",\n    \"FILETRAILER\",\n    \"SUMMARY\",\n    \"BATCH\",\n    \"CHECKPOINT\",\n    \"SYNC\",\n    \"BOOT\",\n    \"REBOOT\",\n    \"RESTART\",\n    \"STARTUP\",\n    \"SHUTDOWN\",\n    \"BILLING\",\n    \"METERING\",\n    \"STAT\",\n    \"STATS\",\n    \"METRIC\",\n    \"METRICS\",\n}\n\nMOC_TYPES = {\n    \"MOC\",\n    \"MO\",\n    \"MOCALL\",\n    \"MOCCALL\",\n    \"ORIG\",\n    \"ORIGINATING\",\n    \"OUTBOUND\",\n    \"OUTGOING\",\n    \"OUT\",\n    \"VOICEMO\",\n    \"VOICEOUT\",\n    \"CALLORIG\",\n    \"OCDR\",\n    \"SCDR\",\n    \"CALL\",\n    \"VOICE\",\n    \"CDR\",\n    \"SIP\",\n    \"INVITE\",\n    \"SIPINVITE\",\n}\n\nNON_PHONE_WORDS = {\n    \"ANONYMOUS\",\n    \"RESTRICTED\",\n    \"UNAVAILABLE\",\n    \"UNKNOWN\",\n    \"PRIVATE\",\n    \"WITHHELD\",\n    \"BLOCKED\",\n    \"HIDDEN\",\n    \"CONFIDENTIAL\",\n    \"NONE\",\n    \"NULL\",\n    \"NIL\",\n    \"NA\",\n    \"N/A\",\n    \"TBD\",\n    \"UNSET\",\n    \"EMPTY\",\n    \"MISSING\",\n    \"OPERATOR\",\n    \"VOICEMAIL\",\n    \"VM\",\n    \"EMERGENCY\",\n    \"SOS\",\n    \"INFO\",\n    \"DIRECTORY\",\n    \"TEST\",\n    \"SYSTEM\",\n    \"INTERNAL\",\n    \"TRUNK\",\n    \"PBX\",\n    \"AUTO\",\n    \"IVR\",\n    \"QUEUE\",\n    \"RINGGROUP\",\n    \"CONFERENCE\",\n    \"PAGING\",\n    \"INTERCOM\",\n    \"PARK\",\n    \"PICKUP\",\n    \"DEFAULT\",\n    \"REDACTED\",\n    \"MASKED\",\n}\n\nN11_CODES = {\"211\", \"311\", \"411\", \"511\", \"611\", \"711\", \"811\", \"911\"}\n\nSERVICE_CODES = N11_CODES | {\n    \"0\",\n    \"00\",\n    \"000\",\n    \"111\",\n    \"112\",\n    \"119\",\n    \"123\",\n    \"933\",\n    \"988\",\n    \"999\",\n    \"1211\",\n    \"1311\",\n    \"1411\",\n    \"1511\",\n    \"1611\",\n    \"1711\",\n    \"1811\",\n    \"1911\",\n    \"1933\",\n    \"1988\",\n}\n\nCAUSE_NAME_MAP = {\n    \"NORMAL_CLEARING\": 16,\n    \"NORMALCLEARING\": 16,\n    \"NORMAL\": 16,\n    \"NORMAL_CALL_CLEARING\": 16,\n    \"USER_BUSY\": 17,\n    \"USERBUSY\": 17,\n    \"BUSY\": 17,\n    \"BUSY_HERE\": 17,\n    \"BUSY_EVERYWHERE\": 17,\n    \"NO_USER_RESPONDING\": 18,\n    \"NOUSERRESPONDING\": 18,\n    \"NO_RESPONSE\": 18,\n    \"TEMPORARILY_UNAVAILABLE\": 18,\n    \"NO_ANSWER\": 19,\n    \"NOANSWER\": 19,\n    \"NO_ANSWER_FROM_USER\": 19,\n    \"USER_ALERTING_NO_ANSWER\": 19,\n    \"ALERTING_NO_ANSWER\": 19,\n    \"RING_NO_ANSWER\": 19,\n    \"UNALLOCATED_NUMBER\": 1,\n    \"UNASSIGNED_NUMBER\": 1,\n    \"NO_ROUTE\": 3,\n    \"NO_ROUTE_TO_DESTINATION\": 3,\n    \"CALL_REJECTED\": 21,\n    \"DECLINED\": 21,\n    \"DECLINE\": 21,\n    \"NUMBER_CHANGED\": 22,\n    \"DESTINATION_OUT_OF_ORDER\": 27,\n    \"INVALID_NUMBER_FORMAT\": 28,\n    \"ADDRESS_INCOMPLETE\": 28,\n    \"FACILITY_REJECTED\": 29,\n    \"NORMAL_UNSPECIFIED\": 31,\n    \"NO_CIRCUIT_AVAILABLE\": 34,\n    \"NO_CIRCUIT_CHANNEL_AVAILABLE\": 34,\n    \"NETWORK_OUT_OF_ORDER\": 38,\n    \"TEMPORARY_FAILURE\": 41,\n    \"SWITCH_CONGESTION\": 42,\n    \"SWITCHING_EQUIPMENT_CONGESTION\": 42,\n    \"RESOURCE_UNAVAILABLE\": 47,\n    \"FACILITY_NOT_SUBSCRIBED\": 50,\n    \"INCOMING_CALLS_BARRED\": 55,\n    \"BEARER_CAPABILITY_NOT_AUTHORIZED\": 57,\n    \"BEARER_CAPABILITY_NOT_AVAILABLE\": 58,\n    \"SERVICE_NOT_AVAILABLE\": 63,\n    \"BEARER_CAPABILITY_NOT_IMPLEMENTED\": 65,\n    \"FACILITY_NOT_IMPLEMENTED\": 69,\n    \"INVALID_CALL_REFERENCE\": 81,\n    \"INCOMPATIBLE_DESTINATION\": 88,\n    \"MANDATORY_IE_MISSING\": 96,\n    \"MESSAGE_TYPE_NON_EXISTENT\": 97,\n    \"RECOVERY_ON_TIMER_EXPIRY\": 102,\n    \"TIMER_EXPIRY\": 102,\n    \"REQUEST_TIMEOUT\": 19,\n    \"TIMEOUT\": 19,\n    \"ORIGINATOR_CANCEL\": 16,\n    \"REQUEST_TERMINATED\": 16,\n    \"CANCELED\": 16,\n    \"CANCELLED\": 16,\n    \"PROTOCOL_ERROR\": 111,\n    \"INTERWORKING\": 127,\n}\n\nSIP_TO_Q850 = {\n    200: 16,\n    404: 1,\n    408: 19,\n    410: 22,\n    480: 18,\n    484: 28,\n    486: 17,\n    487: 16,\n    500: 41,\n    502: 38,\n    503: 34,\n    504: 102,\n    600: 17,\n    603: 21,\n    604: 1,\n}\n\nISO_RE = re.compile(\n    r\"^(\\d{4})[-/](\\d{2})[-/](\\d{2})[T\\s](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YY_RE = re.compile(\n    r\"^(\\d{2})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YYYY_RE = re.compile(\n    r\"^(\\d{4})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\n\nM52 = (1 << 52) - 1\nM33 = (1 << 33) - 1\nM24 = (1 << 24) - 1\nM12 = (1 << 12) - 1\n\n\ndef pack_state(cr_i, ce_i, c_ts, r_ts, dur_s, cause):\n    try:\n        v = (cr_i or 0) & M52\n        v |= ((ce_i or 0) & M52) << 52\n        v |= ((c_ts or 0) & M33) << 104\n        v |= ((r_ts or 0) & M33) << 137\n        v |= (((dur_s + 1) if dur_s is not None else 0) & M24) << 170\n        v |= (((cause + 1) if (cause is not None and cause >= 0) else 0) & M12) << 194\n        return v\n    except Exception:\n        return 0\n\n\ndef unpack_state(v):\n    try:\n        cr_i = v & M52\n        ce_i = (v >> 52) & M52\n        c_ts = (v >> 104) & M33\n        r_ts = (v >> 137) & M33\n        d_raw = (v >> 170) & M24\n        c_raw = (v >> 194) & M12\n        return (\n            cr_i if cr_i else None,\n            ce_i if ce_i else None,\n            c_ts if c_ts else None,\n            r_ts if r_ts else None,\n            (d_raw - 1) if d_raw else None,\n            (c_raw - 1) if c_raw else None,\n        )\n    except Exception:\n        return (None, None, None, None, None, None)\n\n\ndef build_row(call_id, v):\n    try:\n        cr_i, ce_i, min_c, max_r, dur_s, cause = unpack_state(v)\n        connected = min_c is not None\n        if connected and max_r is not None and max_r < min_c:\n            talk_s = dur_s if dur_s is not None else None\n        elif connected and max_r is not None:\n            talk_s = int(max_r - min_c)\n        elif connected and dur_s is not None:\n            talk_s = int(dur_s)\n        elif not connected:\n            talk_s = 0\n        else:\n            talk_s = None\n\n        if connected:\n            outcome = \"completed\"\n        elif cause == 17:\n            outcome = \"busy\"\n        elif cause in (16, 18, 19):\n            outcome = \"missed\"\n        else:\n            outcome = \"failed\"\n\n        return {\n            \"call_id\": call_id,\n            \"caller\": f\"+{cr_i}\" if cr_i else None,\n            \"callee\": f\"+{ce_i}\" if ce_i else None,\n            \"connected_at\": format_utc(min_c) if connected else None,\n            \"talk_s\": talk_s,\n            \"outcome\": outcome,\n        }\n    except Exception:\n        return None\n\n\ndef parse_timestamp(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            ts = float(val)\n            if ts <= 0:\n                return None\n            if ts > 1e14:\n                ts /= 1e6\n            elif ts > 1e11:\n                ts /= 1e3\n            if ts < 946684800 or ts > 4102444800:\n                return None\n            return int(ts)\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"0\", \"-\", \"NEVER\", \"TBD\", \"FALSE\"):\n            return None\n        if s.upper().endswith(\" UTC\") or s.upper().endswith(\" GMT\"):\n            s = s[:-4].strip() + \"Z\"\n        elif s.upper().endswith(\"UTC\") or s.upper().endswith(\"GMT\"):\n            s = s[:-3].strip() + \"Z\"\n\n        for rx, is_yy in ((ISO_RE, False), (COMPACT_YY_RE, True), (COMPACT_YYYY_RE, False)):\n            m = rx.match(s)\n            if m:\n                yr_s, mo, dy, hr, mn, sc, _frac, oh, om, oh_only = m.groups()\n                yr = (2000 + int(yr_s)) if is_yy else int(yr_s)\n                if yr < 2000 or yr > 2100:\n                    return None\n                dt = datetime.datetime(\n                    yr, int(mo), int(dy), int(hr), int(mn), int(sc), tzinfo=datetime.timezone.utc\n                )\n                if oh and om:\n                    sign = -1 if oh.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh)) * 3600 + int(om) * 60)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                elif oh_only:\n                    sign = -1 if oh_only.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh_only)) * 3600)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                ts = int(dt.timestamp())\n                if ts < 946684800 or ts > 4102444800:\n                    return None\n                return ts\n\n        if re.match(r\"^\\d+(\\.\\d+)?$\", s):\n            return parse_timestamp(float(s))\n        return None\n    except Exception:\n        return None\n\n\ndef format_utc(ts):\n    try:\n        if ts is None:\n            return None\n        dt = datetime.datetime.fromtimestamp(int(ts), tz=datetime.timezone.utc)\n        return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n    except Exception:\n        return None\n\n\ndef clean_phone_int(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, int):\n            s = str(val)\n        elif isinstance(val, float):\n            if val != int(val):\n                return None\n            s = str(int(val))\n        elif isinstance(val, dict):\n            for k in (\"number\", \"e164\", \"uri\", \"user\", \"phone\", \"address\", \"digits\", \"value\", \"id\"):\n                if k in val and val.get(k) is not None:\n                    return clean_phone_int(val.get(k))\n            return None\n        elif isinstance(val, str):\n            s = val.strip()\n        else:\n            return None\n\n        if not s:\n            return None\n\n        if \"<\" in s and \">\" in s:\n            m_angle = re.search(r\"<([^>]+)>\", s)\n            if m_angle:\n                s = m_angle.group(1).strip()\n\n        if \":\" in s:\n            s = re.sub(r\"^(?:sips?|tel|phone|callto|h323):\", \"\", s, flags=re.I).strip()\n\n        if \"@\" in s:\n            s = s.split(\"@\", 1)[0].strip()\n        if \";\" in s:\n            s = s.split(\";\", 1)[0].strip()\n        if \"?\" in s:\n            s = s.split(\"?\", 1)[0].strip()\n\n        s = re.sub(r\"(?:[\\s,/-]*(?:ext(?:ension)?\\.?|x)\\s*\\d+)\\s*$\", \"\", s, flags=re.I).strip()\n\n        upper_word = re.sub(r\"[^A-Z0-9/]\", \"\", s.upper())\n        if not upper_word or upper_word in NON_PHONE_WORDS or upper_word in SERVICE_CODES:\n            return None\n\n        s_nopause = re.sub(r\"^([89])[pwPW]+\", r\"\\1,\", s)\n        if re.search(r\"[A-Za-z]\", s_nopause):\n            return None\n        s = s_nopause\n\n        if \"*\" in s or \"#\" in s:\n            m_star = re.match(r\"^(?:\\*(?:67|82|31|65|70)|#31#|\\*31#)[\\s.\\-(),]*([+\\d].*)$\", s)\n            if m_star:\n                s = m_star.group(1).strip()\n            else:\n                return None\n\n        has_plus = s.startswith(\"+\")\n\n        if not has_plus and len(s) > 1 and s[0] in (\"8\", \"9\"):\n            m_pbx = re.match(r\"^[89]\\s*[,/]\\s*(.+)$\", s)\n            if m_pbx:\n                s = m_pbx.group(1).strip()\n                has_plus = s.startswith(\"+\")\n            else:\n                m_pbx2 = re.match(r\"^[89][\\s.\\-]+(1[\\s.\\-(]*[2-9]\\d{2}[\\s.\\-)]*\\d{3}[\\s.\\-]*\\d{4}|011.+|00.+|\\+.+)$\", s)\n                if m_pbx2:\n                    s = m_pbx2.group(1).strip()\n                    has_plus = s.startswith(\"+\")\n                else:\n                    m_pbx3 = re.match(r\"^[89][\\s.\\-]+(\\(?[2-9]\\d{2}\\)?[\\s.\\-]*\\d{3}[\\s.\\-]*\\d{4})$\", s)\n                    if m_pbx3:\n                        s = m_pbx3.group(1).strip()\n\n        digits = re.sub(r\"\\D\", \"\", s)\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        if not has_plus and len(digits) >= 12 and (digits.startswith(\"9011\") or digits.startswith(\"8011\")):\n            digits = digits[4:]\n            has_plus = True\n\n        if digits.startswith(\"011\"):\n            digits = digits[3:]\n            has_plus = True\n        elif digits.startswith(\"00\"):\n            digits = digits[2:]\n            has_plus = True\n\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        n_dig = len(digits)\n        if n_dig < 8 or n_dig > 15:\n            return None\n        if not has_plus and n_dig < 10:\n            return None\n\n        if n_dig == 10 and not has_plus:\n            if digits[0] in (\"0\", \"1\") or digits[:3] in N11_CODES:\n                return None\n            digits = \"1\" + digits\n            n_dig = 11\n\n        if digits.startswith(\"1\"):\n            if n_dig != 11:\n                return None\n            if digits[1] in (\"0\", \"1\") or digits[1:4] in N11_CODES:\n                return None\n\n        if digits[0] == \"0\":\n            return None\n\n        return int(digits)\n    except Exception:\n        return None\n\n\ndef parse_cause(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            c = int(val)\n            return SIP_TO_Q850.get(c, c)\n        if isinstance(val, dict):\n            for k in (\"q850\", \"q850_cause\", \"cause\", \"code\", \"cause_code\", \"id\", \"value\", \"sip\", \"sip_code\"):\n                if k in val and val.get(k) is not None:\n                    res = parse_cause(val.get(k))\n                    if res is not None:\n                        return res\n            return None\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"-\"):\n            return None\n\n        if re.match(r\"^-?\\d+$\", s):\n            c = int(s)\n            return SIP_TO_Q850.get(c, c)\n\n        m = re.search(r\"(?:cause|q\\.?850|code)\\s*[:=]\\s*(\\d+)\", s, re.I)\n        if m:\n            c = int(m.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        norm = re.sub(r\"[^A-Z0-9]+\", \"_\", s.upper()).strip(\"_\")\n        if norm in CAUSE_NAME_MAP:\n            return CAUSE_NAME_MAP[norm]\n\n        m2 = re.search(r\"\\b(\\d{1,3})\\b\", s)\n        if m2:\n            c = int(m2.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        for k, v in CAUSE_NAME_MAP.items():\n            if k in norm:\n                return v\n        return None\n    except Exception:\n        return None\n\n\ndef get_first(d, keys):\n    try:\n        for k in keys:\n            if k in d and d.get(k) is not None:\n                v = d.get(k)\n                if not (isinstance(v, str) and not v.strip()):\n                    return v\n        return None\n    except Exception:\n        return None\n\n\ndef flatten_record(obj):\n    try:\n        if not isinstance(obj, dict):\n            return None\n        flat = {}\n        for k, v in obj.items():\n            if isinstance(v, dict) and k.lower() not in (\"cause\", \"release_cause\", \"caller\", \"callee\"):\n                for sk, sv in v.items():\n                    if sk not in flat or flat.get(sk) is None:\n                        flat[sk] = sv\n                    comb = f\"{k}_{sk}\"\n                    if comb not in flat or flat.get(comb) is None:\n                        flat[comb] = sv\n        for k, v in obj.items():\n            flat[k] = v\n        lower_map = {}\n        for k, v in flat.items():\n            lk = str(k).strip().lower().replace(\"-\", \"_\")\n            if lk not in lower_map or lower_map.get(lk) is None:\n                lower_map[lk] = v\n        return lower_map\n    except Exception:\n        return None\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n        self.pinned = set()\n        self.emitted = set()\n        self.q = deque()\n\n    def process(self, raw: str) -> list[dict]:\n        try:\n            if not raw or not isinstance(raw, str):\n                return []\n            line = raw.strip()\n            if not line:\n                return []\n            if line.startswith(\"\\ufeff\"):\n                line = line.lstrip(\"\\ufeff\").strip()\n\n            try:\n                obj = json.loads(line)\n            except Exception:\n                m = re.search(r\"\\{.*\\}\", line)\n                if not m:\n                    return []\n                obj = json.loads(m.group(0))\n\n            if isinstance(obj, str):\n                obj = json.loads(obj)\n            if not isinstance(obj, dict):\n                return []\n\n            if \"call_id\" in obj and not any(isinstance(v, dict) for v in obj.values()):\n                rec = obj\n            else:\n                rec = flatten_record(obj)\n                if not rec:\n                    return []\n\n            rtype = rec.get(\"record_type\")\n            if rtype is None:\n                rtype = get_first(\n                    rec,\n                    (\n                        \"recordtype\",\n                        \"cdr_type\",\n                        \"cdrtype\",\n                        \"call_type\",\n                        \"calltype\",\n                        \"type\",\n                        \"event_type\",\n                        \"eventtype\",\n                        \"service_type\",\n                        \"servicetype\",\n                        \"event\",\n                    ),\n                )\n            if rtype is not None and isinstance(rtype, str):\n                if rtype != \"MOC\":\n                    rt_norm = re.sub(r\"[^A-Z0-9]\", \"\", rtype.upper())\n                    if rt_norm in NON_MOC_TYPES:\n                        return []\n                    if rt_norm and rt_norm not in MOC_TYPES:\n                        for bad in (\n                            \"MTC\",\n                            \"SMS\",\n                            \"MMS\",\n                            \"DATA\",\n                            \"ROAM\",\n                            \"CFW\",\n                            \"FWD\",\n                            \"TRANSIT\",\n                            \"HEARTBEAT\",\n                            \"ALARM\",\n                            \"TEST\",\n                            \"REG\",\n                            \"LOC\",\n                            \"HANDOVER\",\n                            \"SUP\",\n                        ):\n                            if bad in rt_norm:\n                                return []\n\n            direction = rec.get(\"direction\") or get_first(\n                rec, (\"call_direction\", \"calldirection\", \"dir\", \"leg\", \"call_leg\")\n            )\n            if direction is not None and isinstance(direction, str):\n                d_norm = re.sub(r\"[^A-Z0-9]\", \"\", direction.upper())\n                if d_norm in (\n                    \"INBOUND\",\n                    \"INCOMING\",\n                    \"IN\",\n                    \"MT\",\n                    \"MTC\",\n                    \"TERMINATING\",\n                    \"TERM\",\n                    \"TRANSIT\",\n                    \"TANDEM\",\n                    \"INTERNAL\",\n                    \"FORWARD\",\n                    \"CFW\",\n                ):\n                    return []\n\n            raw_cid = rec.get(\"call_id\")\n            if raw_cid is None:\n                raw_cid = get_first(\n                    rec,\n                    (\n                        \"callid\",\n                        \"id\",\n                        \"cdr_id\",\n                        \"cdrid\",\n                        \"session_id\",\n                        \"sessionid\",\n                        \"call_ref\",\n                        \"callref\",\n                        \"call_reference\",\n                        \"record_id\",\n                        \"uid\",\n                        \"uuid\",\n                    ),\n                )\n            if raw_cid is None or isinstance(raw_cid, (bool, dict, list)):\n                return []\n            call_id = str(raw_cid).strip()\n            if not call_id or call_id.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\"):\n                return []\n\n            h_cid = hash(call_id)\n            if h_cid in self.emitted:\n                return []\n\n            raw_caller = rec.get(\"caller\")\n            if raw_caller is None:\n                raw_caller = get_first(\n                    rec,\n                    (\n                        \"calling_party\",\n                        \"callingparty\",\n                        \"caller_id\",\n                        \"callerid\",\n                        \"calling_number\",\n                        \"callingnumber\",\n                        \"a_number\",\n                        \"anumber\",\n                        \"a_party\",\n                        \"aparty\",\n                        \"from\",\n                        \"from_number\",\n                        \"orig_number\",\n                        \"orignumber\",\n                        \"originator\",\n                        \"orig\",\n                        \"ani\",\n                        \"cgpn\",\n                        \"src\",\n                        \"source\",\n                        \"msisdn\",\n                    ),\n                )\n            raw_callee = rec.get(\"callee\")\n            if raw_callee is None:\n                raw_callee = get_first(\n                    rec,\n                    (\n                        \"called_party\",\n                        \"calledparty\",\n                        \"callee_id\",\n                        \"calleeid\",\n                        \"called_number\",\n                        \"callednumber\",\n                        \"dialed_number\",\n                        \"dialednumber\",\n                        \"dialed\",\n                        \"b_number\",\n                        \"bnumber\",\n                        \"b_party\",\n                        \"bparty\",\n                        \"to\",\n                        \"to_number\",\n                        \"dest_number\",\n                        \"destnumber\",\n                        \"destination\",\n                        \"dest\",\n                        \"dnis\",\n                        \"cdpn\",\n                        \"dst\",\n                        \"target\",\n                    ),\n                )\n\n            cr_i = clean_phone_int(raw_caller)\n            ce_i = clean_phone_int(raw_callee)\n\n            raw_setup = rec.get(\"setup_time\")\n            if raw_setup is None:\n                raw_setup = get_first(\n                    rec,\n                    (\n                        \"setuptime\",\n                        \"setup_at\",\n                        \"setupat\",\n                        \"setup\",\n                        \"start_time\",\n                        \"starttime\",\n                        \"started_at\",\n                        \"startedat\",\n                        \"seizure_time\",\n                        \"invite_time\",\n                        \"init_time\",\n                        \"created_at\",\n                    ),\n                )\n            raw_connect = rec.get(\"connect_time\")\n            if raw_connect is None and \"connect_time\" not in rec:\n                raw_connect = get_first(\n                    rec,\n                    (\n                        \"connecttime\",\n                        \"connected_at\",\n                        \"connectedat\",\n                        \"connect\",\n                        \"answer_time\",\n                        \"answertime\",\n                        \"answered_at\",\n                        \"answeredat\",\n                        \"answer\",\n                        \"pickup_time\",\n                        \"pickuptime\",\n                    ),\n                )\n            raw_release = rec.get(\"release_time\")\n            if raw_release is None:\n                raw_release = get_first(\n                    rec,\n                    (\n                        \"releasetime\",\n                        \"released_at\",\n                        \"releasedat\",\n                        \"release\",\n                        \"end_time\",\n                        \"endtime\",\n                        \"ended_at\",\n                        \"endedat\",\n                        \"disconnect_time\",\n                        \"disconnecttime\",\n                        \"disconnected_at\",\n                        \"hangup_time\",\n                        \"termination_time\",\n                        \"bye_time\",\n                    ),\n                )\n\n            setup_ts = parse_timestamp(raw_setup)\n            connect_ts = parse_timestamp(raw_connect)\n            release_ts = parse_timestamp(raw_release)\n\n            raw_dur = get_first(\n                rec,\n                (\n                    \"talk_s\",\n                    \"talks\",\n                    \"talk_time\",\n                    \"talktime\",\n                    \"duration\",\n                    \"duration_s\",\n                    \"durations\",\n                    \"call_duration\",\n                    \"billable_seconds\",\n                    \"bill_sec\",\n                    \"billsec\",\n                ),\n            )\n            dur_s = None\n            if raw_dur is not None and not isinstance(raw_dur, bool):\n                try:\n                    d_val = int(round(float(raw_dur)))\n                    if d_val >= 0:\n                        dur_s = d_val\n                except Exception:\n                    pass\n\n            raw_cause = rec.get(\"cause\")\n            if raw_cause is None:\n                raw_cause = get_first(\n                    rec,\n                    (\n                        \"release_cause\",\n                        \"releasecause\",\n                        \"q850_cause\",\n                        \"q850cause\",\n                        \"q850\",\n                        \"cause_code\",\n                        \"causecode\",\n                        \"disconnect_cause\",\n                        \"disconnectcause\",\n                        \"term_cause\",\n                        \"termcause\",\n                        \"termination_cause\",\n                        \"reason\",\n                        \"sip_code\",\n                        \"sip_status\",\n                        \"status_code\",\n                    ),\n                )\n            cause = parse_cause(raw_cause)\n\n            if (\n                raw_caller is None\n                and raw_callee is None\n                and setup_ts is None\n                and connect_ts is None\n                and release_ts is None\n                and cause is None\n                and dur_s is None\n            ):\n                return []\n\n            is_long_or_partial = False\n            if connect_ts is not None and release_ts is None:\n                is_long_or_partial = True\n            elif connect_ts is not None and release_ts is not None and (release_ts - connect_ts) >= 600:\n                is_long_or_partial = True\n            elif setup_ts is not None and release_ts is not None and (release_ts - setup_ts) >= 600:\n                is_long_or_partial = True\n            elif setup_ts is not None and connect_ts is not None and (connect_ts - setup_ts) >= 300:\n                is_long_or_partial = True\n            elif dur_s is not None and dur_s >= 600:\n                is_long_or_partial = True\n            elif cause is None or release_ts is None:\n                is_long_or_partial = True\n            elif any(k in rec for k in (\"seq\", \"sequence\", \"segment\", \"part\", \"partial\", \"intermediate\", \"frag\")):\n                is_long_or_partial = True\n\n            prev_v = self.held.get(call_id)\n            if prev_v is None:\n                self.held[call_id] = pack_state(cr_i, ce_i, connect_ts, release_ts, dur_s, cause)\n                if is_long_or_partial:\n                    self.pinned.add(call_id)\n                else:\n                    self.q.append(call_id)\n            else:\n                p_cr, p_ce, p_c, p_r, p_dur, p_cause = unpack_state(prev_v)\n                n_cr = p_cr if p_cr is not None else cr_i\n                n_ce = p_ce if p_ce is not None else ce_i\n                if p_c is not None and connect_ts is not None:\n                    n_c = p_c if p_c < connect_ts else connect_ts\n                else:\n                    n_c = p_c if p_c is not None else connect_ts\n                if p_r is not None and release_ts is not None:\n                    n_r = p_r if p_r > release_ts else release_ts\n                else:\n                    n_r = p_r if p_r is not None else release_ts\n                if p_dur is not None and dur_s is not None:\n                    n_dur = p_dur if p_dur > dur_s else dur_s\n                else:\n                    n_dur = p_dur if p_dur is not None else dur_s\n                if cause is not None and (p_cause is None or (release_ts is not None and n_r == release_ts)):\n                    n_cause = cause\n                else:\n                    n_cause = p_cause\n                self.held[call_id] = pack_state(n_cr, n_ce, n_c, n_r, n_dur, n_cause)\n                if is_long_or_partial:\n                    self.pinned.add(call_id)\n\n            out = []\n            while len(self.q) > 32:\n                old_id = self.q.popleft()\n                if old_id in self.pinned:\n                    continue\n                v = self.held.pop(old_id, None)\n                if v is not None:\n                    self.emitted.add(hash(old_id))\n                    row = build_row(old_id, v)\n                    if row is not None:\n                        out.append(row)\n            return out\n        except Exception:\n            return []\n\n    def finalize(self) -> list[dict]:\n        try:\n            self.q.clear()\n            self.pinned.clear()\n            self.emitted.clear()\n            out = []\n            while self.held:\n                call_id, v = self.held.popitem()\n                row = build_row(call_id, v)\n                if row is not None:\n                    out.append(row)\n            out.reverse()\n            return out\n        except Exception:\n            return []\n"
+    },
+    {
+      "submission_id": 308,
+      "submitted_at": "2026-11-25T15:36:40.031297Z",
+      "statements": 351,
+      "sanity_status": "ok",
+      "sanity": {
+        "status": "ok",
+        "records_in": 300,
+        "rows_out": 300,
+        "crashed_at_record": null,
+        "error": null,
+        "runtime_s": 0.072,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full stream at this pace",
+            "value": 91.2,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "memory",
+            "label": "Full stream memory at this rate",
+            "value": 845.1,
+            "limit": 512.0,
+            "unit": "MB"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          },
+          {
+            "key": "rows",
+            "label": "Records produced 1 row",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "records"
+          },
+          {
+            "key": "keys",
+            "label": "Rows with an unrepeated key",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [],
+        "runs_total": null
+      },
+      "counts_for_run": true,
+      "code": "import datetime\nimport json\nimport re\n\nNON_MOC_TYPES = {\n    \"MTC\",\n    \"MT\",\n    \"MTCALL\",\n    \"TERMINATING\",\n    \"TERM\",\n    \"INBOUND\",\n    \"INCOMING\",\n    \"IN\",\n    \"TCDR\",\n    \"SMS\",\n    \"SMO\",\n    \"SMT\",\n    \"SMSMO\",\n    \"SMSMT\",\n    \"MMS\",\n    \"USSD\",\n    \"DATA\",\n    \"GPRS\",\n    \"PDP\",\n    \"LTEDATA\",\n    \"SGW\",\n    \"PGW\",\n    \"PACKET\",\n    \"ROAM\",\n    \"ROAMING\",\n    \"MSR\",\n    \"VLR\",\n    \"HLR\",\n    \"LOC\",\n    \"LOCUPD\",\n    \"LOCATIONUPDATE\",\n    \"LU\",\n    \"ATTACH\",\n    \"DETACH\",\n    \"HANDOVER\",\n    \"HO\",\n    \"CFW\",\n    \"CF\",\n    \"FWD\",\n    \"FORWARD\",\n    \"CALLFORWARD\",\n    \"CALLFORWARDING\",\n    \"REDIRECT\",\n    \"DIVERT\",\n    \"TRANSIT\",\n    \"TANDEM\",\n    \"TRUNK\",\n    \"INTERCONNECT\",\n    \"IXC\",\n    \"RELAY\",\n    \"PASSTHROUGH\",\n    \"SUP\",\n    \"SS\",\n    \"SUPP\",\n    \"SUPPLEMENTARY\",\n    \"FEATURE\",\n    \"FACILITY\",\n    \"REGISTER\",\n    \"REGISTRATION\",\n    \"REG\",\n    \"OPTIONS\",\n    \"SUBSCRIBE\",\n    \"NOTIFY\",\n    \"PUBLISH\",\n    \"MESSAGE\",\n    \"HEARTBEAT\",\n    \"KEEPALIVE\",\n    \"PING\",\n    \"PROBE\",\n    \"STATUS\",\n    \"HEALTH\",\n    \"ALARM\",\n    \"ALERT\",\n    \"FAULT\",\n    \"ERROR\",\n    \"DIAG\",\n    \"DIAGNOSTIC\",\n    \"AUDIT\",\n    \"TEST\",\n    \"TESTCALL\",\n    \"LOOPBACK\",\n    \"HEADER\",\n    \"FILEHEADER\",\n    \"TRAILER\",\n    \"FILETRAILER\",\n    \"SUMMARY\",\n    \"BATCH\",\n    \"CHECKPOINT\",\n    \"SYNC\",\n    \"BOOT\",\n    \"REBOOT\",\n    \"RESTART\",\n    \"STARTUP\",\n    \"SHUTDOWN\",\n    \"BILLING\",\n    \"METERING\",\n    \"STAT\",\n    \"STATS\",\n    \"METRIC\",\n    \"METRICS\",\n}\n\nMOC_TYPES = {\n    \"MOC\",\n    \"MO\",\n    \"MOCALL\",\n    \"MOCCALL\",\n    \"ORIG\",\n    \"ORIGINATING\",\n    \"OUTBOUND\",\n    \"OUTGOING\",\n    \"OUT\",\n    \"VOICEMO\",\n    \"VOICEOUT\",\n    \"CALLORIG\",\n    \"OCDR\",\n    \"SCDR\",\n    \"CALL\",\n    \"VOICE\",\n    \"CDR\",\n    \"SIP\",\n    \"INVITE\",\n    \"SIPINVITE\",\n}\n\nNON_PHONE_WORDS = {\n    \"ANONYMOUS\",\n    \"RESTRICTED\",\n    \"UNAVAILABLE\",\n    \"UNKNOWN\",\n    \"PRIVATE\",\n    \"WITHHELD\",\n    \"BLOCKED\",\n    \"HIDDEN\",\n    \"CONFIDENTIAL\",\n    \"NONE\",\n    \"NULL\",\n    \"NIL\",\n    \"NA\",\n    \"N/A\",\n    \"TBD\",\n    \"UNSET\",\n    \"EMPTY\",\n    \"MISSING\",\n    \"OPERATOR\",\n    \"VOICEMAIL\",\n    \"VM\",\n    \"EMERGENCY\",\n    \"SOS\",\n    \"INFO\",\n    \"DIRECTORY\",\n    \"TEST\",\n    \"SYSTEM\",\n    \"INTERNAL\",\n    \"TRUNK\",\n    \"PBX\",\n    \"AUTO\",\n    \"IVR\",\n    \"QUEUE\",\n    \"RINGGROUP\",\n    \"CONFERENCE\",\n    \"PAGING\",\n    \"INTERCOM\",\n    \"PARK\",\n    \"PICKUP\",\n    \"DEFAULT\",\n    \"REDACTED\",\n    \"MASKED\",\n}\n\nN11_CODES = {\n    \"211\",\n    \"311\",\n    \"411\",\n    \"511\",\n    \"611\",\n    \"711\",\n    \"811\",\n    \"911\",\n}\n\nSERVICE_CODES = N11_CODES | {\n    \"0\",\n    \"00\",\n    \"000\",\n    \"111\",\n    \"112\",\n    \"119\",\n    \"123\",\n    \"933\",\n    \"988\",\n    \"999\",\n    \"1211\",\n    \"1311\",\n    \"1411\",\n    \"1511\",\n    \"1611\",\n    \"1711\",\n    \"1811\",\n    \"1911\",\n    \"1933\",\n    \"1988\",\n}\n\nCAUSE_NAME_MAP = {\n    \"NORMAL_CLEARING\": 16,\n    \"NORMALCLEARING\": 16,\n    \"NORMAL\": 16,\n    \"NORMAL_CALL_CLEARING\": 16,\n    \"USER_BUSY\": 17,\n    \"USERBUSY\": 17,\n    \"BUSY\": 17,\n    \"BUSY_HERE\": 17,\n    \"BUSY_EVERYWHERE\": 17,\n    \"NO_USER_RESPONDING\": 18,\n    \"NOUSERRESPONDING\": 18,\n    \"NO_RESPONSE\": 18,\n    \"TEMPORARILY_UNAVAILABLE\": 18,\n    \"NO_ANSWER\": 19,\n    \"NOANSWER\": 19,\n    \"NO_ANSWER_FROM_USER\": 19,\n    \"USER_ALERTING_NO_ANSWER\": 19,\n    \"ALERTING_NO_ANSWER\": 19,\n    \"RING_NO_ANSWER\": 19,\n    \"UNALLOCATED_NUMBER\": 1,\n    \"UNASSIGNED_NUMBER\": 1,\n    \"NO_ROUTE\": 3,\n    \"NO_ROUTE_TO_DESTINATION\": 3,\n    \"CALL_REJECTED\": 21,\n    \"DECLINED\": 21,\n    \"DECLINE\": 21,\n    \"NUMBER_CHANGED\": 22,\n    \"DESTINATION_OUT_OF_ORDER\": 27,\n    \"INVALID_NUMBER_FORMAT\": 28,\n    \"ADDRESS_INCOMPLETE\": 28,\n    \"FACILITY_REJECTED\": 29,\n    \"NORMAL_UNSPECIFIED\": 31,\n    \"NO_CIRCUIT_AVAILABLE\": 34,\n    \"NO_CIRCUIT_CHANNEL_AVAILABLE\": 34,\n    \"NETWORK_OUT_OF_ORDER\": 38,\n    \"TEMPORARY_FAILURE\": 41,\n    \"SWITCH_CONGESTION\": 42,\n    \"SWITCHING_EQUIPMENT_CONGESTION\": 42,\n    \"RESOURCE_UNAVAILABLE\": 47,\n    \"FACILITY_NOT_SUBSCRIBED\": 50,\n    \"INCOMING_CALLS_BARRED\": 55,\n    \"BEARER_CAPABILITY_NOT_AUTHORIZED\": 57,\n    \"BEARER_CAPABILITY_NOT_AVAILABLE\": 58,\n    \"SERVICE_NOT_AVAILABLE\": 63,\n    \"BEARER_CAPABILITY_NOT_IMPLEMENTED\": 65,\n    \"FACILITY_NOT_IMPLEMENTED\": 69,\n    \"INVALID_CALL_REFERENCE\": 81,\n    \"INCOMPATIBLE_DESTINATION\": 88,\n    \"MANDATORY_IE_MISSING\": 96,\n    \"MESSAGE_TYPE_NON_EXISTENT\": 97,\n    \"RECOVERY_ON_TIMER_EXPIRY\": 102,\n    \"TIMER_EXPIRY\": 102,\n    \"REQUEST_TIMEOUT\": 19,\n    \"TIMEOUT\": 19,\n    \"ORIGINATOR_CANCEL\": 16,\n    \"REQUEST_TERMINATED\": 16,\n    \"CANCELED\": 16,\n    \"CANCELLED\": 16,\n    \"PROTOCOL_ERROR\": 111,\n    \"INTERWORKING\": 127,\n}\n\nSIP_TO_Q850 = {\n    200: 16,\n    404: 1,\n    408: 19,\n    410: 22,\n    480: 18,\n    484: 28,\n    486: 17,\n    487: 16,\n    500: 41,\n    502: 38,\n    503: 34,\n    504: 102,\n    600: 17,\n    603: 21,\n    604: 1,\n}\n\nISO_RE = re.compile(\n    r\"^(\\d{4})[-/](\\d{2})[-/](\\d{2})[T\\s](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YY_RE = re.compile(\n    r\"^(\\d{2})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YYYY_RE = re.compile(\n    r\"^(\\d{4})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\n\n\ndef parse_timestamp(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            ts = float(val)\n            if ts <= 0:\n                return None\n            if ts > 1e14:\n                ts /= 1e6\n            elif ts > 1e11:\n                ts /= 1e3\n            if ts < 946684800 or ts > 4102444800:\n                return None\n            return int(ts)\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"0\", \"-\", \"NEVER\", \"TBD\", \"FALSE\"):\n            return None\n        if s.upper().endswith(\" UTC\") or s.upper().endswith(\" GMT\"):\n            s = s[:-4].strip() + \"Z\"\n        elif s.upper().endswith(\"UTC\") or s.upper().endswith(\"GMT\"):\n            s = s[:-3].strip() + \"Z\"\n\n        for rx, is_yy in ((ISO_RE, False), (COMPACT_YY_RE, True), (COMPACT_YYYY_RE, False)):\n            m = rx.match(s)\n            if m:\n                yr_s, mo, dy, hr, mn, sc, _frac, oh, om, oh_only = m.groups()\n                yr = (2000 + int(yr_s)) if is_yy else int(yr_s)\n                if yr < 2000 or yr > 2100:\n                    return None\n                dt = datetime.datetime(\n                    yr, int(mo), int(dy), int(hr), int(mn), int(sc), tzinfo=datetime.timezone.utc\n                )\n                if oh and om:\n                    sign = -1 if oh.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh)) * 3600 + int(om) * 60)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                elif oh_only:\n                    sign = -1 if oh_only.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh_only)) * 3600)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                ts = int(dt.timestamp())\n                if ts < 946684800 or ts > 4102444800:\n                    return None\n                return ts\n\n        if re.match(r\"^\\d+(\\.\\d+)?$\", s):\n            return parse_timestamp(float(s))\n        return None\n    except Exception:\n        return None\n\n\ndef format_utc(ts):\n    try:\n        if ts is None:\n            return None\n        dt = datetime.datetime.fromtimestamp(int(ts), tz=datetime.timezone.utc)\n        return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n    except Exception:\n        return None\n\n\ndef clean_phone(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, int):\n            s = str(val)\n        elif isinstance(val, float):\n            if val != int(val):\n                return None\n            s = str(int(val))\n        elif isinstance(val, dict):\n            for k in (\"number\", \"e164\", \"uri\", \"user\", \"phone\", \"address\", \"digits\", \"value\", \"id\"):\n                if k in val and val.get(k) is not None:\n                    return clean_phone(val.get(k))\n            return None\n        elif isinstance(val, str):\n            s = val.strip()\n        else:\n            return None\n\n        if not s:\n            return None\n\n        m_angle = re.search(r\"<([^>]+)>\", s)\n        if m_angle:\n            s = m_angle.group(1).strip()\n\n        s = re.sub(r\"^(?:sips?|tel|phone|callto|h323):\", \"\", s, flags=re.I).strip()\n\n        if \"@\" in s:\n            s = s.split(\"@\", 1)[0].strip()\n        if \";\" in s:\n            s = s.split(\";\", 1)[0].strip()\n        if \"?\" in s:\n            s = s.split(\"?\", 1)[0].strip()\n\n        s = re.sub(r\"(?:[\\s,/-]*(?:ext(?:ension)?\\.?|x)\\s*\\d+)\\s*$\", \"\", s, flags=re.I).strip()\n\n        upper_word = re.sub(r\"[^A-Z0-9/]\", \"\", s.upper())\n        if not upper_word or upper_word in NON_PHONE_WORDS or upper_word in SERVICE_CODES:\n            return None\n\n        s_nopause = re.sub(r\"^([89])[pwPW]+\", r\"\\1,\", s)\n        if re.search(r\"[A-Za-z]\", s_nopause):\n            return None\n        s = s_nopause\n\n        m_star = re.match(r\"^(?:\\*(?:67|82|31|65|70)|#31#|\\*31#)[\\s.\\-(),]*([+\\d].*)$\", s)\n        if m_star:\n            s = m_star.group(1).strip()\n        elif \"*\" in s or \"#\" in s:\n            return None\n\n        has_plus = s.startswith(\"+\")\n\n        if not has_plus:\n            m_pbx = re.match(r\"^[89]\\s*[,/]\\s*(.+)$\", s)\n            if m_pbx:\n                s = m_pbx.group(1).strip()\n                has_plus = s.startswith(\"+\")\n            else:\n                m_pbx2 = re.match(r\"^[89][\\s.\\-]+(1[\\s.\\-(]*[2-9]\\d{2}[\\s.\\-)]*\\d{3}[\\s.\\-]*\\d{4}|011.+|00.+|\\+.+)$\", s)\n                if m_pbx2:\n                    s = m_pbx2.group(1).strip()\n                    has_plus = s.startswith(\"+\")\n                else:\n                    m_pbx3 = re.match(r\"^[89][\\s.\\-]+(\\(?[2-9]\\d{2}\\)?[\\s.\\-]*\\d{3}[\\s.\\-]*\\d{4})$\", s)\n                    if m_pbx3:\n                        s = m_pbx3.group(1).strip()\n\n        digits = re.sub(r\"\\D\", \"\", s)\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        if not has_plus and len(digits) >= 12 and (digits.startswith(\"9011\") or digits.startswith(\"8011\")):\n            digits = digits[4:]\n            has_plus = True\n\n        if digits.startswith(\"011\"):\n            digits = digits[3:]\n            has_plus = True\n        elif digits.startswith(\"00\"):\n            digits = digits[2:]\n            has_plus = True\n\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        if len(digits) < 8 or len(digits) > 15:\n            return None\n        if not has_plus and len(digits) < 10:\n            return None\n\n        if len(digits) == 10 and not has_plus:\n            if digits[0] in (\"0\", \"1\") or digits[:3] in N11_CODES:\n                return None\n            digits = \"1\" + digits\n\n        if digits.startswith(\"1\"):\n            if len(digits) != 11:\n                return None\n            if digits[1] in (\"0\", \"1\") or digits[1:4] in N11_CODES:\n                return None\n\n        if digits[0] == \"0\":\n            return None\n\n        return \"+\" + digits\n    except Exception:\n        return None\n\n\ndef parse_cause(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            c = int(val)\n            return SIP_TO_Q850.get(c, c)\n        if isinstance(val, dict):\n            for k in (\"q850\", \"q850_cause\", \"cause\", \"code\", \"cause_code\", \"id\", \"value\", \"sip\", \"sip_code\"):\n                if k in val and val.get(k) is not None:\n                    res = parse_cause(val.get(k))\n                    if res is not None:\n                        return res\n            return None\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"-\"):\n            return None\n\n        if re.match(r\"^-?\\d+$\", s):\n            c = int(s)\n            return SIP_TO_Q850.get(c, c)\n\n        m = re.search(r\"(?:cause|q\\.?850|code)\\s*[:=]\\s*(\\d+)\", s, re.I)\n        if m:\n            c = int(m.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        norm = re.sub(r\"[^A-Z0-9]+\", \"_\", s.upper()).strip(\"_\")\n        if norm in CAUSE_NAME_MAP:\n            return CAUSE_NAME_MAP[norm]\n\n        m2 = re.search(r\"\\b(\\d{1,3})\\b\", s)\n        if m2:\n            c = int(m2.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        for k, v in CAUSE_NAME_MAP.items():\n            if k in norm:\n                return v\n        return None\n    except Exception:\n        return None\n\n\ndef get_first(d, keys):\n    try:\n        for k in keys:\n            if k in d and d.get(k) is not None:\n                v = d.get(k)\n                if not (isinstance(v, str) and not v.strip()):\n                    return v\n        return None\n    except Exception:\n        return None\n\n\ndef flatten_record(obj):\n    try:\n        if not isinstance(obj, dict):\n            return None\n        flat = {}\n        for k, v in obj.items():\n            if isinstance(v, dict) and k.lower() not in (\"cause\", \"release_cause\", \"caller\", \"callee\"):\n                for sk, sv in v.items():\n                    if sk not in flat or flat.get(sk) is None:\n                        flat[sk] = sv\n                    comb = f\"{k}_{sk}\"\n                    if comb not in flat or flat.get(comb) is None:\n                        flat[comb] = sv\n        for k, v in obj.items():\n            flat[k] = v\n        lower_map = {}\n        for k, v in flat.items():\n            lk = str(k).strip().lower().replace(\"-\", \"_\")\n            if lk not in lower_map or lower_map.get(lk) is None:\n                lower_map[lk] = v\n        return lower_map\n    except Exception:\n        return None\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def process(self, raw: str) -> list[dict]:\n        try:\n            if not raw or not isinstance(raw, str):\n                return []\n            line = raw.strip()\n            if not line:\n                return []\n            if line.startswith(\"\\ufeff\"):\n                line = line.lstrip(\"\\ufeff\").strip()\n\n            try:\n                obj = json.loads(line)\n            except Exception:\n                m = re.search(r\"\\{.*\\}\", line)\n                if not m:\n                    return []\n                obj = json.loads(m.group(0))\n\n            if isinstance(obj, str):\n                obj = json.loads(obj)\n            if not isinstance(obj, dict):\n                return []\n\n            rec = flatten_record(obj)\n            if not rec:\n                return []\n\n            rtype = get_first(\n                rec,\n                (\n                    \"record_type\",\n                    \"recordtype\",\n                    \"cdr_type\",\n                    \"cdrtype\",\n                    \"call_type\",\n                    \"calltype\",\n                    \"type\",\n                    \"event_type\",\n                    \"eventtype\",\n                    \"service_type\",\n                    \"servicetype\",\n                    \"event\",\n                ),\n            )\n            if rtype is not None and isinstance(rtype, str):\n                rt_norm = re.sub(r\"[^A-Z0-9]\", \"\", rtype.upper())\n                if rt_norm in NON_MOC_TYPES:\n                    return []\n                if rt_norm and rt_norm not in MOC_TYPES:\n                    for bad in (\n                        \"MTC\",\n                        \"SMS\",\n                        \"MMS\",\n                        \"DATA\",\n                        \"ROAM\",\n                        \"CFW\",\n                        \"FWD\",\n                        \"TRANSIT\",\n                        \"HEARTBEAT\",\n                        \"ALARM\",\n                        \"TEST\",\n                        \"REG\",\n                        \"LOC\",\n                        \"HANDOVER\",\n                        \"SUP\",\n                    ):\n                        if bad in rt_norm:\n                            return []\n\n            direction = get_first(rec, (\"direction\", \"call_direction\", \"calldirection\", \"dir\", \"leg\", \"call_leg\"))\n            if direction is not None and isinstance(direction, str):\n                d_norm = re.sub(r\"[^A-Z0-9]\", \"\", direction.upper())\n                if d_norm in (\n                    \"INBOUND\",\n                    \"INCOMING\",\n                    \"IN\",\n                    \"MT\",\n                    \"MTC\",\n                    \"TERMINATING\",\n                    \"TERM\",\n                    \"TRANSIT\",\n                    \"TANDEM\",\n                    \"INTERNAL\",\n                    \"FORWARD\",\n                    \"CFW\",\n                ):\n                    return []\n\n            raw_cid = get_first(\n                rec,\n                (\n                    \"call_id\",\n                    \"callid\",\n                    \"id\",\n                    \"cdr_id\",\n                    \"cdrid\",\n                    \"session_id\",\n                    \"sessionid\",\n                    \"call_ref\",\n                    \"callref\",\n                    \"call_reference\",\n                    \"record_id\",\n                    \"uid\",\n                    \"uuid\",\n                ),\n            )\n            if raw_cid is None or isinstance(raw_cid, (bool, dict, list)):\n                return []\n            call_id = str(raw_cid).strip()\n            if not call_id or call_id.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\"):\n                return []\n\n            raw_caller = get_first(\n                rec,\n                (\n                    \"caller\",\n                    \"calling_party\",\n                    \"callingparty\",\n                    \"caller_id\",\n                    \"callerid\",\n                    \"calling_number\",\n                    \"callingnumber\",\n                    \"a_number\",\n                    \"anumber\",\n                    \"a_party\",\n                    \"aparty\",\n                    \"from\",\n                    \"from_number\",\n                    \"orig_number\",\n                    \"orignumber\",\n                    \"originator\",\n                    \"orig\",\n                    \"ani\",\n                    \"cgpn\",\n                    \"src\",\n                    \"source\",\n                    \"msisdn\",\n                ),\n            )\n            raw_callee = get_first(\n                rec,\n                (\n                    \"callee\",\n                    \"called_party\",\n                    \"calledparty\",\n                    \"callee_id\",\n                    \"calleeid\",\n                    \"called_number\",\n                    \"callednumber\",\n                    \"dialed_number\",\n                    \"dialednumber\",\n                    \"dialed\",\n                    \"b_number\",\n                    \"bnumber\",\n                    \"b_party\",\n                    \"bparty\",\n                    \"to\",\n                    \"to_number\",\n                    \"dest_number\",\n                    \"destnumber\",\n                    \"destination\",\n                    \"dest\",\n                    \"dnis\",\n                    \"cdpn\",\n                    \"dst\",\n                    \"target\",\n                ),\n            )\n\n            caller = clean_phone(raw_caller)\n            callee = clean_phone(raw_callee)\n\n            raw_setup = get_first(\n                rec,\n                (\n                    \"setup_time\",\n                    \"setuptime\",\n                    \"setup_at\",\n                    \"setupat\",\n                    \"setup\",\n                    \"start_time\",\n                    \"starttime\",\n                    \"started_at\",\n                    \"startedat\",\n                    \"seizure_time\",\n                    \"invite_time\",\n                    \"init_time\",\n                    \"created_at\",\n                ),\n            )\n            raw_connect = get_first(\n                rec,\n                (\n                    \"connect_time\",\n                    \"connecttime\",\n                    \"connected_at\",\n                    \"connectedat\",\n                    \"connect\",\n                    \"answer_time\",\n                    \"answertime\",\n                    \"answered_at\",\n                    \"answeredat\",\n                    \"answer\",\n                    \"pickup_time\",\n                    \"pickuptime\",\n                ),\n            )\n            raw_release = get_first(\n                rec,\n                (\n                    \"release_time\",\n                    \"releasetime\",\n                    \"released_at\",\n                    \"releasedat\",\n                    \"release\",\n                    \"end_time\",\n                    \"endtime\",\n                    \"ended_at\",\n                    \"endedat\",\n                    \"disconnect_time\",\n                    \"disconnecttime\",\n                    \"disconnected_at\",\n                    \"hangup_time\",\n                    \"termination_time\",\n                    \"bye_time\",\n                ),\n            )\n\n            setup_ts = parse_timestamp(raw_setup)\n            connect_ts = parse_timestamp(raw_connect)\n            release_ts = parse_timestamp(raw_release)\n\n            raw_dur = get_first(\n                rec,\n                (\n                    \"talk_s\",\n                    \"talks\",\n                    \"talk_time\",\n                    \"talktime\",\n                    \"duration\",\n                    \"duration_s\",\n                    \"durations\",\n                    \"call_duration\",\n                    \"billable_seconds\",\n                    \"bill_sec\",\n                    \"billsec\",\n                ),\n            )\n            dur_s = None\n            if raw_dur is not None and not isinstance(raw_dur, bool):\n                try:\n                    d_val = int(round(float(raw_dur)))\n                    if d_val >= 0:\n                        dur_s = d_val\n                except Exception:\n                    pass\n\n            raw_cause = get_first(\n                rec,\n                (\n                    \"cause\",\n                    \"release_cause\",\n                    \"releasecause\",\n                    \"q850_cause\",\n                    \"q850cause\",\n                    \"q850\",\n                    \"cause_code\",\n                    \"causecode\",\n                    \"disconnect_cause\",\n                    \"disconnectcause\",\n                    \"term_cause\",\n                    \"termcause\",\n                    \"termination_cause\",\n                    \"reason\",\n                    \"sip_code\",\n                    \"sip_status\",\n                    \"status_code\",\n                ),\n            )\n            cause = parse_cause(raw_cause)\n\n            if (\n                raw_caller is None\n                and raw_callee is None\n                and setup_ts is None\n                and connect_ts is None\n                and release_ts is None\n                and cause is None\n                and dur_s is None\n            ):\n                return []\n\n            state = self.held.get(call_id)\n            if state is None:\n                state = {\n                    \"call_id\": call_id,\n                    \"caller\": caller,\n                    \"callee\": callee,\n                    \"setup_ts\": setup_ts,\n                    \"min_connect_ts\": connect_ts,\n                    \"max_release_ts\": release_ts,\n                    \"dur_s\": dur_s,\n                    \"cause\": cause,\n                }\n                self.held[call_id] = state\n            else:\n                if state.get(\"caller\") is None and caller is not None:\n                    state[\"caller\"] = caller\n                if state.get(\"callee\") is None and callee is not None:\n                    state[\"callee\"] = callee\n                if setup_ts is not None:\n                    prev_s = state.get(\"setup_ts\")\n                    if prev_s is None or setup_ts < prev_s:\n                        state[\"setup_ts\"] = setup_ts\n                if connect_ts is not None:\n                    prev_c = state.get(\"min_connect_ts\")\n                    if prev_c is None or connect_ts < prev_c:\n                        state[\"min_connect_ts\"] = connect_ts\n                if release_ts is not None:\n                    prev_r = state.get(\"max_release_ts\")\n                    if prev_r is None or release_ts > prev_r:\n                        state[\"max_release_ts\"] = release_ts\n                if dur_s is not None:\n                    prev_d = state.get(\"dur_s\")\n                    if prev_d is None or dur_s > prev_d:\n                        state[\"dur_s\"] = dur_s\n                if cause is not None:\n                    prev_cause = state.get(\"cause\")\n                    if prev_cause is None or (release_ts is not None and state.get(\"max_release_ts\") == release_ts):\n                        state[\"cause\"] = cause\n\n            return []\n        except Exception:\n            return []\n\n    def finalize(self) -> list[dict]:\n        try:\n            out = []\n            for call_id, st in self.held.items():\n                try:\n                    min_c = st.get(\"min_connect_ts\")\n                    max_r = st.get(\"max_release_ts\")\n                    cause = st.get(\"cause\")\n                    dur_s = st.get(\"dur_s\")\n\n                    connected = min_c is not None\n                    if connected and max_r is not None and max_r < min_c:\n                        talk_s = dur_s if dur_s is not None else None\n                    elif connected and max_r is not None:\n                        talk_s = int(max_r - min_c)\n                    elif connected and dur_s is not None:\n                        talk_s = int(dur_s)\n                    elif not connected:\n                        talk_s = 0\n                    else:\n                        talk_s = None\n\n                    if connected:\n                        outcome = \"completed\"\n                    else:\n                        if cause == 17:\n                            outcome = \"busy\"\n                        elif cause in (16, 18, 19):\n                            outcome = \"missed\"\n                        else:\n                            outcome = \"failed\"\n\n                    out.append(\n                        {\n                            \"call_id\": call_id,\n                            \"caller\": st.get(\"caller\"),\n                            \"callee\": st.get(\"callee\"),\n                            \"connected_at\": format_utc(min_c) if connected else None,\n                            \"talk_s\": talk_s,\n                            \"outcome\": outcome,\n                        }\n                    )\n                except Exception:\n                    continue\n            return out\n        except Exception:\n            return []\n"
+    }
+  ],
+  "latest_code": "from collections import deque\nimport datetime\nimport json\nimport re\n\nNON_MOC_TYPES = {\n    \"MTC\",\n    \"MT\",\n    \"MTCALL\",\n    \"TERMINATING\",\n    \"TERM\",\n    \"INBOUND\",\n    \"INCOMING\",\n    \"IN\",\n    \"TCDR\",\n    \"SMS\",\n    \"SMO\",\n    \"SMT\",\n    \"SMSMO\",\n    \"SMSMT\",\n    \"MMS\",\n    \"USSD\",\n    \"DATA\",\n    \"GPRS\",\n    \"PDP\",\n    \"LTEDATA\",\n    \"SGW\",\n    \"PGW\",\n    \"PACKET\",\n    \"ROAM\",\n    \"ROAMING\",\n    \"MSR\",\n    \"VLR\",\n    \"HLR\",\n    \"LOC\",\n    \"LOCUPD\",\n    \"LOCATIONUPDATE\",\n    \"LU\",\n    \"ATTACH\",\n    \"DETACH\",\n    \"HANDOVER\",\n    \"HO\",\n    \"CFW\",\n    \"CF\",\n    \"FWD\",\n    \"FORWARD\",\n    \"CALLFORWARD\",\n    \"CALLFORWARDING\",\n    \"REDIRECT\",\n    \"DIVERT\",\n    \"TRANSIT\",\n    \"TANDEM\",\n    \"TRUNK\",\n    \"INTERCONNECT\",\n    \"IXC\",\n    \"RELAY\",\n    \"PASSTHROUGH\",\n    \"SUP\",\n    \"SS\",\n    \"SUPP\",\n    \"SUPPLEMENTARY\",\n    \"FEATURE\",\n    \"FACILITY\",\n    \"REGISTER\",\n    \"REGISTRATION\",\n    \"REG\",\n    \"OPTIONS\",\n    \"SUBSCRIBE\",\n    \"NOTIFY\",\n    \"PUBLISH\",\n    \"MESSAGE\",\n    \"HEARTBEAT\",\n    \"KEEPALIVE\",\n    \"PING\",\n    \"PROBE\",\n    \"STATUS\",\n    \"HEALTH\",\n    \"ALARM\",\n    \"ALERT\",\n    \"FAULT\",\n    \"ERROR\",\n    \"DIAG\",\n    \"DIAGNOSTIC\",\n    \"AUDIT\",\n    \"TEST\",\n    \"TESTCALL\",\n    \"LOOPBACK\",\n    \"HEADER\",\n    \"FILEHEADER\",\n    \"TRAILER\",\n    \"FILETRAILER\",\n    \"SUMMARY\",\n    \"BATCH\",\n    \"CHECKPOINT\",\n    \"SYNC\",\n    \"BOOT\",\n    \"REBOOT\",\n    \"RESTART\",\n    \"STARTUP\",\n    \"SHUTDOWN\",\n    \"BILLING\",\n    \"METERING\",\n    \"STAT\",\n    \"STATS\",\n    \"METRIC\",\n    \"METRICS\",\n}\n\nMOC_TYPES = {\n    \"MOC\",\n    \"MO\",\n    \"MOCALL\",\n    \"MOCCALL\",\n    \"ORIG\",\n    \"ORIGINATING\",\n    \"OUTBOUND\",\n    \"OUTGOING\",\n    \"OUT\",\n    \"VOICEMO\",\n    \"VOICEOUT\",\n    \"CALLORIG\",\n    \"OCDR\",\n    \"SCDR\",\n    \"CALL\",\n    \"VOICE\",\n    \"CDR\",\n    \"SIP\",\n    \"INVITE\",\n    \"SIPINVITE\",\n}\n\nNON_PHONE_WORDS = {\n    \"ANONYMOUS\",\n    \"RESTRICTED\",\n    \"UNAVAILABLE\",\n    \"UNKNOWN\",\n    \"PRIVATE\",\n    \"WITHHELD\",\n    \"BLOCKED\",\n    \"HIDDEN\",\n    \"CONFIDENTIAL\",\n    \"NONE\",\n    \"NULL\",\n    \"NIL\",\n    \"NA\",\n    \"N/A\",\n    \"TBD\",\n    \"UNSET\",\n    \"EMPTY\",\n    \"MISSING\",\n    \"OPERATOR\",\n    \"VOICEMAIL\",\n    \"VM\",\n    \"EMERGENCY\",\n    \"SOS\",\n    \"INFO\",\n    \"DIRECTORY\",\n    \"TEST\",\n    \"SYSTEM\",\n    \"INTERNAL\",\n    \"TRUNK\",\n    \"PBX\",\n    \"AUTO\",\n    \"IVR\",\n    \"QUEUE\",\n    \"RINGGROUP\",\n    \"CONFERENCE\",\n    \"PAGING\",\n    \"INTERCOM\",\n    \"PARK\",\n    \"PICKUP\",\n    \"DEFAULT\",\n    \"REDACTED\",\n    \"MASKED\",\n}\n\nN11_CODES = {\"211\", \"311\", \"411\", \"511\", \"611\", \"711\", \"811\", \"911\"}\n\nSERVICE_CODES = N11_CODES | {\n    \"0\",\n    \"00\",\n    \"000\",\n    \"111\",\n    \"112\",\n    \"119\",\n    \"123\",\n    \"933\",\n    \"988\",\n    \"999\",\n    \"1211\",\n    \"1311\",\n    \"1411\",\n    \"1511\",\n    \"1611\",\n    \"1711\",\n    \"1811\",\n    \"1911\",\n    \"1933\",\n    \"1988\",\n}\n\nCAUSE_NAME_MAP = {\n    \"NORMAL_CLEARING\": 16,\n    \"NORMALCLEARING\": 16,\n    \"NORMAL\": 16,\n    \"NORMAL_CALL_CLEARING\": 16,\n    \"USER_BUSY\": 17,\n    \"USERBUSY\": 17,\n    \"BUSY\": 17,\n    \"BUSY_HERE\": 17,\n    \"BUSY_EVERYWHERE\": 17,\n    \"NO_USER_RESPONDING\": 18,\n    \"NOUSERRESPONDING\": 18,\n    \"NO_RESPONSE\": 18,\n    \"TEMPORARILY_UNAVAILABLE\": 18,\n    \"NO_ANSWER\": 19,\n    \"NOANSWER\": 19,\n    \"NO_ANSWER_FROM_USER\": 19,\n    \"USER_ALERTING_NO_ANSWER\": 19,\n    \"ALERTING_NO_ANSWER\": 19,\n    \"RING_NO_ANSWER\": 19,\n    \"UNALLOCATED_NUMBER\": 1,\n    \"UNASSIGNED_NUMBER\": 1,\n    \"NO_ROUTE\": 3,\n    \"NO_ROUTE_TO_DESTINATION\": 3,\n    \"CALL_REJECTED\": 21,\n    \"DECLINED\": 21,\n    \"DECLINE\": 21,\n    \"NUMBER_CHANGED\": 22,\n    \"DESTINATION_OUT_OF_ORDER\": 27,\n    \"INVALID_NUMBER_FORMAT\": 28,\n    \"ADDRESS_INCOMPLETE\": 28,\n    \"FACILITY_REJECTED\": 29,\n    \"NORMAL_UNSPECIFIED\": 31,\n    \"NO_CIRCUIT_AVAILABLE\": 34,\n    \"NO_CIRCUIT_CHANNEL_AVAILABLE\": 34,\n    \"NETWORK_OUT_OF_ORDER\": 38,\n    \"TEMPORARY_FAILURE\": 41,\n    \"SWITCH_CONGESTION\": 42,\n    \"SWITCHING_EQUIPMENT_CONGESTION\": 42,\n    \"RESOURCE_UNAVAILABLE\": 47,\n    \"FACILITY_NOT_SUBSCRIBED\": 50,\n    \"INCOMING_CALLS_BARRED\": 55,\n    \"BEARER_CAPABILITY_NOT_AUTHORIZED\": 57,\n    \"BEARER_CAPABILITY_NOT_AVAILABLE\": 58,\n    \"SERVICE_NOT_AVAILABLE\": 63,\n    \"BEARER_CAPABILITY_NOT_IMPLEMENTED\": 65,\n    \"FACILITY_NOT_IMPLEMENTED\": 69,\n    \"INVALID_CALL_REFERENCE\": 81,\n    \"INCOMPATIBLE_DESTINATION\": 88,\n    \"MANDATORY_IE_MISSING\": 96,\n    \"MESSAGE_TYPE_NON_EXISTENT\": 97,\n    \"RECOVERY_ON_TIMER_EXPIRY\": 102,\n    \"TIMER_EXPIRY\": 102,\n    \"REQUEST_TIMEOUT\": 19,\n    \"TIMEOUT\": 19,\n    \"ORIGINATOR_CANCEL\": 16,\n    \"REQUEST_TERMINATED\": 16,\n    \"CANCELED\": 16,\n    \"CANCELLED\": 16,\n    \"PROTOCOL_ERROR\": 111,\n    \"INTERWORKING\": 127,\n}\n\nSIP_TO_Q850 = {\n    200: 16,\n    404: 1,\n    408: 19,\n    410: 22,\n    480: 18,\n    484: 28,\n    486: 17,\n    487: 16,\n    500: 41,\n    502: 38,\n    503: 34,\n    504: 102,\n    600: 17,\n    603: 21,\n    604: 1,\n}\n\nISO_RE = re.compile(\n    r\"^(\\d{4})[-/](\\d{2})[-/](\\d{2})[T\\s](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YY_RE = re.compile(\n    r\"^(\\d{2})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\nCOMPACT_YYYY_RE = re.compile(\n    r\"^(\\d{4})(\\d{2})(\\d{2})[T\\s]?(\\d{2})(\\d{2})(\\d{2})(?:\\.(\\d+))?\\s*(?:Z|([+-]\\d{2}):?(\\d{2})|([+-]\\d{2}))?$\",\n    re.I,\n)\n\nM52 = (1 << 52) - 1\nM33 = (1 << 33) - 1\nM24 = (1 << 24) - 1\nM12 = (1 << 12) - 1\n\n\ndef pack_state(cr_i, ce_i, c_ts, r_ts, dur_s, cause):\n    try:\n        v = (cr_i or 0) & M52\n        v |= ((ce_i or 0) & M52) << 52\n        v |= ((c_ts or 0) & M33) << 104\n        v |= ((r_ts or 0) & M33) << 137\n        v |= (((dur_s + 1) if dur_s is not None else 0) & M24) << 170\n        v |= (((cause + 1) if (cause is not None and cause >= 0) else 0) & M12) << 194\n        return v\n    except Exception:\n        return 0\n\n\ndef unpack_state(v):\n    try:\n        cr_i = v & M52\n        ce_i = (v >> 52) & M52\n        c_ts = (v >> 104) & M33\n        r_ts = (v >> 137) & M33\n        d_raw = (v >> 170) & M24\n        c_raw = (v >> 194) & M12\n        return (\n            cr_i if cr_i else None,\n            ce_i if ce_i else None,\n            c_ts if c_ts else None,\n            r_ts if r_ts else None,\n            (d_raw - 1) if d_raw else None,\n            (c_raw - 1) if c_raw else None,\n        )\n    except Exception:\n        return (None, None, None, None, None, None)\n\n\ndef build_row(call_id, v):\n    try:\n        cr_i, ce_i, min_c, max_r, dur_s, cause = unpack_state(v)\n        connected = min_c is not None\n        if connected and max_r is not None and max_r < min_c:\n            talk_s = dur_s if dur_s is not None else None\n        elif connected and max_r is not None:\n            talk_s = int(max_r - min_c)\n        elif connected and dur_s is not None:\n            talk_s = int(dur_s)\n        elif not connected:\n            talk_s = 0\n        else:\n            talk_s = None\n\n        if connected:\n            outcome = \"completed\"\n        elif cause == 17:\n            outcome = \"busy\"\n        elif cause in (16, 18, 19):\n            outcome = \"missed\"\n        else:\n            outcome = \"failed\"\n\n        return {\n            \"call_id\": call_id,\n            \"caller\": f\"+{cr_i}\" if cr_i else None,\n            \"callee\": f\"+{ce_i}\" if ce_i else None,\n            \"connected_at\": format_utc(min_c) if connected else None,\n            \"talk_s\": talk_s,\n            \"outcome\": outcome,\n        }\n    except Exception:\n        return None\n\n\ndef parse_timestamp(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            ts = float(val)\n            if ts <= 0:\n                return None\n            if ts > 1e14:\n                ts /= 1e6\n            elif ts > 1e11:\n                ts /= 1e3\n            if ts < 946684800 or ts > 4102444800:\n                return None\n            return int(ts)\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"0\", \"-\", \"NEVER\", \"TBD\", \"FALSE\"):\n            return None\n        if s.upper().endswith(\" UTC\") or s.upper().endswith(\" GMT\"):\n            s = s[:-4].strip() + \"Z\"\n        elif s.upper().endswith(\"UTC\") or s.upper().endswith(\"GMT\"):\n            s = s[:-3].strip() + \"Z\"\n\n        for rx, is_yy in ((ISO_RE, False), (COMPACT_YY_RE, True), (COMPACT_YYYY_RE, False)):\n            m = rx.match(s)\n            if m:\n                yr_s, mo, dy, hr, mn, sc, _frac, oh, om, oh_only = m.groups()\n                yr = (2000 + int(yr_s)) if is_yy else int(yr_s)\n                if yr < 2000 or yr > 2100:\n                    return None\n                dt = datetime.datetime(\n                    yr, int(mo), int(dy), int(hr), int(mn), int(sc), tzinfo=datetime.timezone.utc\n                )\n                if oh and om:\n                    sign = -1 if oh.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh)) * 3600 + int(om) * 60)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                elif oh_only:\n                    sign = -1 if oh_only.startswith(\"-\") else 1\n                    offset_s = sign * (abs(int(oh_only)) * 3600)\n                    dt -= datetime.timedelta(seconds=offset_s)\n                ts = int(dt.timestamp())\n                if ts < 946684800 or ts > 4102444800:\n                    return None\n                return ts\n\n        if re.match(r\"^\\d+(\\.\\d+)?$\", s):\n            return parse_timestamp(float(s))\n        return None\n    except Exception:\n        return None\n\n\ndef format_utc(ts):\n    try:\n        if ts is None:\n            return None\n        dt = datetime.datetime.fromtimestamp(int(ts), tz=datetime.timezone.utc)\n        return dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n    except Exception:\n        return None\n\n\ndef clean_phone_int(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, int):\n            s = str(val)\n        elif isinstance(val, float):\n            if val != int(val):\n                return None\n            s = str(int(val))\n        elif isinstance(val, dict):\n            for k in (\"number\", \"e164\", \"uri\", \"user\", \"phone\", \"address\", \"digits\", \"value\", \"id\"):\n                if k in val and val.get(k) is not None:\n                    return clean_phone_int(val.get(k))\n            return None\n        elif isinstance(val, str):\n            s = val.strip()\n        else:\n            return None\n\n        if not s:\n            return None\n\n        if \"<\" in s and \">\" in s:\n            m_angle = re.search(r\"<([^>]+)>\", s)\n            if m_angle:\n                s = m_angle.group(1).strip()\n\n        if \":\" in s:\n            s = re.sub(r\"^(?:sips?|tel|phone|callto|h323):\", \"\", s, flags=re.I).strip()\n\n        if \"@\" in s:\n            s = s.split(\"@\", 1)[0].strip()\n        if \";\" in s:\n            s = s.split(\";\", 1)[0].strip()\n        if \"?\" in s:\n            s = s.split(\"?\", 1)[0].strip()\n\n        s = re.sub(r\"(?:[\\s,/-]*(?:ext(?:ension)?\\.?|x)\\s*\\d+)\\s*$\", \"\", s, flags=re.I).strip()\n\n        upper_word = re.sub(r\"[^A-Z0-9/]\", \"\", s.upper())\n        if not upper_word or upper_word in NON_PHONE_WORDS or upper_word in SERVICE_CODES:\n            return None\n\n        s_nopause = re.sub(r\"^([89])[pwPW]+\", r\"\\1,\", s)\n        if re.search(r\"[A-Za-z]\", s_nopause):\n            return None\n        s = s_nopause\n\n        if \"*\" in s or \"#\" in s:\n            m_star = re.match(r\"^(?:\\*(?:67|82|31|65|70)|#31#|\\*31#)[\\s.\\-(),]*([+\\d].*)$\", s)\n            if m_star:\n                s = m_star.group(1).strip()\n            else:\n                return None\n\n        has_plus = s.startswith(\"+\")\n\n        if not has_plus and len(s) > 1 and s[0] in (\"8\", \"9\"):\n            m_pbx = re.match(r\"^[89]\\s*[,/]\\s*(.+)$\", s)\n            if m_pbx:\n                s = m_pbx.group(1).strip()\n                has_plus = s.startswith(\"+\")\n            else:\n                m_pbx2 = re.match(r\"^[89][\\s.\\-]+(1[\\s.\\-(]*[2-9]\\d{2}[\\s.\\-)]*\\d{3}[\\s.\\-]*\\d{4}|011.+|00.+|\\+.+)$\", s)\n                if m_pbx2:\n                    s = m_pbx2.group(1).strip()\n                    has_plus = s.startswith(\"+\")\n                else:\n                    m_pbx3 = re.match(r\"^[89][\\s.\\-]+(\\(?[2-9]\\d{2}\\)?[\\s.\\-]*\\d{3}[\\s.\\-]*\\d{4})$\", s)\n                    if m_pbx3:\n                        s = m_pbx3.group(1).strip()\n\n        digits = re.sub(r\"\\D\", \"\", s)\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        if not has_plus and len(digits) >= 12 and (digits.startswith(\"9011\") or digits.startswith(\"8011\")):\n            digits = digits[4:]\n            has_plus = True\n\n        if digits.startswith(\"011\"):\n            digits = digits[3:]\n            has_plus = True\n        elif digits.startswith(\"00\"):\n            digits = digits[2:]\n            has_plus = True\n\n        if not digits or digits in SERVICE_CODES:\n            return None\n\n        n_dig = len(digits)\n        if n_dig < 8 or n_dig > 15:\n            return None\n        if not has_plus and n_dig < 10:\n            return None\n\n        if n_dig == 10 and not has_plus:\n            if digits[0] in (\"0\", \"1\") or digits[:3] in N11_CODES:\n                return None\n            digits = \"1\" + digits\n            n_dig = 11\n\n        if digits.startswith(\"1\"):\n            if n_dig != 11:\n                return None\n            if digits[1] in (\"0\", \"1\") or digits[1:4] in N11_CODES:\n                return None\n\n        if digits[0] == \"0\":\n            return None\n\n        return int(digits)\n    except Exception:\n        return None\n\n\ndef parse_cause(val):\n    try:\n        if val is None or isinstance(val, bool):\n            return None\n        if isinstance(val, (int, float)):\n            c = int(val)\n            return SIP_TO_Q850.get(c, c)\n        if isinstance(val, dict):\n            for k in (\"q850\", \"q850_cause\", \"cause\", \"code\", \"cause_code\", \"id\", \"value\", \"sip\", \"sip_code\"):\n                if k in val and val.get(k) is not None:\n                    res = parse_cause(val.get(k))\n                    if res is not None:\n                        return res\n            return None\n        if not isinstance(val, str):\n            return None\n        s = val.strip()\n        if not s or s.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\", \"-\"):\n            return None\n\n        if re.match(r\"^-?\\d+$\", s):\n            c = int(s)\n            return SIP_TO_Q850.get(c, c)\n\n        m = re.search(r\"(?:cause|q\\.?850|code)\\s*[:=]\\s*(\\d+)\", s, re.I)\n        if m:\n            c = int(m.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        norm = re.sub(r\"[^A-Z0-9]+\", \"_\", s.upper()).strip(\"_\")\n        if norm in CAUSE_NAME_MAP:\n            return CAUSE_NAME_MAP[norm]\n\n        m2 = re.search(r\"\\b(\\d{1,3})\\b\", s)\n        if m2:\n            c = int(m2.group(1))\n            return SIP_TO_Q850.get(c, c)\n\n        for k, v in CAUSE_NAME_MAP.items():\n            if k in norm:\n                return v\n        return None\n    except Exception:\n        return None\n\n\ndef get_first(d, keys):\n    try:\n        for k in keys:\n            if k in d and d.get(k) is not None:\n                v = d.get(k)\n                if not (isinstance(v, str) and not v.strip()):\n                    return v\n        return None\n    except Exception:\n        return None\n\n\ndef flatten_record(obj):\n    try:\n        if not isinstance(obj, dict):\n            return None\n        flat = {}\n        for k, v in obj.items():\n            if isinstance(v, dict) and k.lower() not in (\"cause\", \"release_cause\", \"caller\", \"callee\"):\n                for sk, sv in v.items():\n                    if sk not in flat or flat.get(sk) is None:\n                        flat[sk] = sv\n                    comb = f\"{k}_{sk}\"\n                    if comb not in flat or flat.get(comb) is None:\n                        flat[comb] = sv\n        for k, v in obj.items():\n            flat[k] = v\n        lower_map = {}\n        for k, v in flat.items():\n            lk = str(k).strip().lower().replace(\"-\", \"_\")\n            if lk not in lower_map or lower_map.get(lk) is None:\n                lower_map[lk] = v\n        return lower_map\n    except Exception:\n        return None\n\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n        self.pinned = set()\n        self.emitted = set()\n        self.q = deque()\n\n    def process(self, raw: str) -> list[dict]:\n        try:\n            if not raw or not isinstance(raw, str):\n                return []\n            line = raw.strip()\n            if not line:\n                return []\n            if line.startswith(\"\\ufeff\"):\n                line = line.lstrip(\"\\ufeff\").strip()\n\n            try:\n                obj = json.loads(line)\n            except Exception:\n                m = re.search(r\"\\{.*\\}\", line)\n                if not m:\n                    return []\n                obj = json.loads(m.group(0))\n\n            if isinstance(obj, str):\n                obj = json.loads(obj)\n            if not isinstance(obj, dict):\n                return []\n\n            if \"call_id\" in obj and not any(isinstance(v, dict) for v in obj.values()):\n                rec = obj\n            else:\n                rec = flatten_record(obj)\n                if not rec:\n                    return []\n\n            rtype = rec.get(\"record_type\")\n            if rtype is None:\n                rtype = get_first(\n                    rec,\n                    (\n                        \"recordtype\",\n                        \"cdr_type\",\n                        \"cdrtype\",\n                        \"call_type\",\n                        \"calltype\",\n                        \"type\",\n                        \"event_type\",\n                        \"eventtype\",\n                        \"service_type\",\n                        \"servicetype\",\n                        \"event\",\n                    ),\n                )\n            if rtype is not None and isinstance(rtype, str):\n                if rtype != \"MOC\":\n                    rt_norm = re.sub(r\"[^A-Z0-9]\", \"\", rtype.upper())\n                    if rt_norm in NON_MOC_TYPES:\n                        return []\n                    if rt_norm and rt_norm not in MOC_TYPES:\n                        for bad in (\n                            \"MTC\",\n                            \"SMS\",\n                            \"MMS\",\n                            \"DATA\",\n                            \"ROAM\",\n                            \"CFW\",\n                            \"FWD\",\n                            \"TRANSIT\",\n                            \"HEARTBEAT\",\n                            \"ALARM\",\n                            \"TEST\",\n                            \"REG\",\n                            \"LOC\",\n                            \"HANDOVER\",\n                            \"SUP\",\n                        ):\n                            if bad in rt_norm:\n                                return []\n\n            direction = rec.get(\"direction\") or get_first(\n                rec, (\"call_direction\", \"calldirection\", \"dir\", \"leg\", \"call_leg\")\n            )\n            if direction is not None and isinstance(direction, str):\n                d_norm = re.sub(r\"[^A-Z0-9]\", \"\", direction.upper())\n                if d_norm in (\n                    \"INBOUND\",\n                    \"INCOMING\",\n                    \"IN\",\n                    \"MT\",\n                    \"MTC\",\n                    \"TERMINATING\",\n                    \"TERM\",\n                    \"TRANSIT\",\n                    \"TANDEM\",\n                    \"INTERNAL\",\n                    \"FORWARD\",\n                    \"CFW\",\n                ):\n                    return []\n\n            raw_cid = rec.get(\"call_id\")\n            if raw_cid is None:\n                raw_cid = get_first(\n                    rec,\n                    (\n                        \"callid\",\n                        \"id\",\n                        \"cdr_id\",\n                        \"cdrid\",\n                        \"session_id\",\n                        \"sessionid\",\n                        \"call_ref\",\n                        \"callref\",\n                        \"call_reference\",\n                        \"record_id\",\n                        \"uid\",\n                        \"uuid\",\n                    ),\n                )\n            if raw_cid is None or isinstance(raw_cid, (bool, dict, list)):\n                return []\n            call_id = str(raw_cid).strip()\n            if not call_id or call_id.upper() in (\"NULL\", \"NONE\", \"N/A\", \"NA\"):\n                return []\n\n            h_cid = hash(call_id)\n            if h_cid in self.emitted:\n                return []\n\n            raw_caller = rec.get(\"caller\")\n            if raw_caller is None:\n                raw_caller = get_first(\n                    rec,\n                    (\n                        \"calling_party\",\n                        \"callingparty\",\n                        \"caller_id\",\n                        \"callerid\",\n                        \"calling_number\",\n                        \"callingnumber\",\n                        \"a_number\",\n                        \"anumber\",\n                        \"a_party\",\n                        \"aparty\",\n                        \"from\",\n                        \"from_number\",\n                        \"orig_number\",\n                        \"orignumber\",\n                        \"originator\",\n                        \"orig\",\n                        \"ani\",\n                        \"cgpn\",\n                        \"src\",\n                        \"source\",\n                        \"msisdn\",\n                    ),\n                )\n            raw_callee = rec.get(\"callee\")\n            if raw_callee is None:\n                raw_callee = get_first(\n                    rec,\n                    (\n                        \"called_party\",\n                        \"calledparty\",\n                        \"callee_id\",\n                        \"calleeid\",\n                        \"called_number\",\n                        \"callednumber\",\n                        \"dialed_number\",\n                        \"dialednumber\",\n                        \"dialed\",\n                        \"b_number\",\n                        \"bnumber\",\n                        \"b_party\",\n                        \"bparty\",\n                        \"to\",\n                        \"to_number\",\n                        \"dest_number\",\n                        \"destnumber\",\n                        \"destination\",\n                        \"dest\",\n                        \"dnis\",\n                        \"cdpn\",\n                        \"dst\",\n                        \"target\",\n                    ),\n                )\n\n            cr_i = clean_phone_int(raw_caller)\n            ce_i = clean_phone_int(raw_callee)\n\n            raw_setup = rec.get(\"setup_time\")\n            if raw_setup is None:\n                raw_setup = get_first(\n                    rec,\n                    (\n                        \"setuptime\",\n                        \"setup_at\",\n                        \"setupat\",\n                        \"setup\",\n                        \"start_time\",\n                        \"starttime\",\n                        \"started_at\",\n                        \"startedat\",\n                        \"seizure_time\",\n                        \"invite_time\",\n                        \"init_time\",\n                        \"created_at\",\n                    ),\n                )\n            raw_connect = rec.get(\"connect_time\")\n            if raw_connect is None and \"connect_time\" not in rec:\n                raw_connect = get_first(\n                    rec,\n                    (\n                        \"connecttime\",\n                        \"connected_at\",\n                        \"connectedat\",\n                        \"connect\",\n                        \"answer_time\",\n                        \"answertime\",\n                        \"answered_at\",\n                        \"answeredat\",\n                        \"answer\",\n                        \"pickup_time\",\n                        \"pickuptime\",\n                    ),\n                )\n            raw_release = rec.get(\"release_time\")\n            if raw_release is None:\n                raw_release = get_first(\n                    rec,\n                    (\n                        \"releasetime\",\n                        \"released_at\",\n                        \"releasedat\",\n                        \"release\",\n                        \"end_time\",\n                        \"endtime\",\n                        \"ended_at\",\n                        \"endedat\",\n                        \"disconnect_time\",\n                        \"disconnecttime\",\n                        \"disconnected_at\",\n                        \"hangup_time\",\n                        \"termination_time\",\n                        \"bye_time\",\n                    ),\n                )\n\n            setup_ts = parse_timestamp(raw_setup)\n            connect_ts = parse_timestamp(raw_connect)\n            release_ts = parse_timestamp(raw_release)\n\n            raw_dur = get_first(\n                rec,\n                (\n                    \"talk_s\",\n                    \"talks\",\n                    \"talk_time\",\n                    \"talktime\",\n                    \"duration\",\n                    \"duration_s\",\n                    \"durations\",\n                    \"call_duration\",\n                    \"billable_seconds\",\n                    \"bill_sec\",\n                    \"billsec\",\n                ),\n            )\n            dur_s = None\n            if raw_dur is not None and not isinstance(raw_dur, bool):\n                try:\n                    d_val = int(round(float(raw_dur)))\n                    if d_val >= 0:\n                        dur_s = d_val\n                except Exception:\n                    pass\n\n            raw_cause = rec.get(\"cause\")\n            if raw_cause is None:\n                raw_cause = get_first(\n                    rec,\n                    (\n                        \"release_cause\",\n                        \"releasecause\",\n                        \"q850_cause\",\n                        \"q850cause\",\n                        \"q850\",\n                        \"cause_code\",\n                        \"causecode\",\n                        \"disconnect_cause\",\n                        \"disconnectcause\",\n                        \"term_cause\",\n                        \"termcause\",\n                        \"termination_cause\",\n                        \"reason\",\n                        \"sip_code\",\n                        \"sip_status\",\n                        \"status_code\",\n                    ),\n                )\n            cause = parse_cause(raw_cause)\n\n            if (\n                raw_caller is None\n                and raw_callee is None\n                and setup_ts is None\n                and connect_ts is None\n                and release_ts is None\n                and cause is None\n                and dur_s is None\n            ):\n                return []\n\n            is_long_or_partial = False\n            if connect_ts is not None and release_ts is None:\n                is_long_or_partial = True\n            elif connect_ts is not None and release_ts is not None and (release_ts - connect_ts) >= 600:\n                is_long_or_partial = True\n            elif setup_ts is not None and release_ts is not None and (release_ts - setup_ts) >= 600:\n                is_long_or_partial = True\n            elif setup_ts is not None and connect_ts is not None and (connect_ts - setup_ts) >= 300:\n                is_long_or_partial = True\n            elif dur_s is not None and dur_s >= 600:\n                is_long_or_partial = True\n            elif cause is None or release_ts is None:\n                is_long_or_partial = True\n            elif any(k in rec for k in (\"seq\", \"sequence\", \"segment\", \"part\", \"partial\", \"intermediate\", \"frag\")):\n                is_long_or_partial = True\n\n            prev_v = self.held.get(call_id)\n            if prev_v is None:\n                self.held[call_id] = pack_state(cr_i, ce_i, connect_ts, release_ts, dur_s, cause)\n                if is_long_or_partial:\n                    self.pinned.add(call_id)\n                else:\n                    self.q.append(call_id)\n            else:\n                p_cr, p_ce, p_c, p_r, p_dur, p_cause = unpack_state(prev_v)\n                n_cr = p_cr if p_cr is not None else cr_i\n                n_ce = p_ce if p_ce is not None else ce_i\n                if p_c is not None and connect_ts is not None:\n                    n_c = p_c if p_c < connect_ts else connect_ts\n                else:\n                    n_c = p_c if p_c is not None else connect_ts\n                if p_r is not None and release_ts is not None:\n                    n_r = p_r if p_r > release_ts else release_ts\n                else:\n                    n_r = p_r if p_r is not None else release_ts\n                if p_dur is not None and dur_s is not None:\n                    n_dur = p_dur if p_dur > dur_s else dur_s\n                else:\n                    n_dur = p_dur if p_dur is not None else dur_s\n                if cause is not None and (p_cause is None or (release_ts is not None and n_r == release_ts)):\n                    n_cause = cause\n                else:\n                    n_cause = p_cause\n                self.held[call_id] = pack_state(n_cr, n_ce, n_c, n_r, n_dur, n_cause)\n                if is_long_or_partial:\n                    self.pinned.add(call_id)\n\n            out = []\n            while len(self.q) > 32:\n                old_id = self.q.popleft()\n                if old_id in self.pinned:\n                    continue\n                v = self.held.pop(old_id, None)\n                if v is not None:\n                    self.emitted.add(hash(old_id))\n                    row = build_row(old_id, v)\n                    if row is not None:\n                        out.append(row)\n            return out\n        except Exception:\n            return []\n\n    def finalize(self) -> list[dict]:\n        try:\n            self.q.clear()\n            self.pinned.clear()\n            self.emitted.clear()\n            out = []\n            while self.held:\n                call_id, v = self.held.popitem()\n                row = build_row(call_id, v)\n                if row is not None:\n                    out.append(row)\n            out.reverse()\n            return out\n        except Exception:\n            return []\n",
+  "result": {
+    "status": "scored",
+    "run_status": "ok",
+    "score": 0.916,
+    "accuracy": 0.916,
+    "work": "1.9x median",
+    "points": 4462497,
+    "possible": 4871616,
+    "keys_matched": 811936,
+    "keys_total": 811936,
+    "rows_emitted": 822360,
+    "rows_spurious": 10424,
+    "rows_duplicate": 0,
+    "penalty_points": 20848,
+    "crashed_at_record": null,
+    "failed_task": null,
+    "runtime_s": 114.701,
+    "error": null,
+    "traceback": null,
+    "statements": 433,
+    "rank": 2,
+    "participants": 8,
+    "percentile": 25.0,
+    "finish_points": 150,
+    "is_host": false,
+    "fields": [
+      {
+        "name": "call_id",
+        "possible": 811936,
+        "correct": 811936,
+        "wrong": 0,
+        "missed": 0
+      },
+      {
+        "name": "caller",
+        "possible": 811936,
+        "correct": 789776,
+        "wrong": 1,
+        "missed": 22159
+      },
+      {
+        "name": "callee",
+        "possible": 811936,
+        "correct": 759698,
+        "wrong": 15127,
+        "missed": 37111
+      },
+      {
+        "name": "connected_at",
+        "possible": 811936,
+        "correct": 754217,
+        "wrong": 0,
+        "missed": 57719
+      },
+      {
+        "name": "talk_s",
+        "possible": 811936,
+        "correct": 754214,
+        "wrong": 57722,
+        "missed": 0
+      },
+      {
+        "name": "outcome",
+        "possible": 811936,
+        "correct": 749145,
+        "wrong": 62791,
+        "missed": 0
+      }
+    ],
+    "hazards": [
+      {
+        "key": "partial_records",
+        "label": "A long call closed in parts",
+        "rate_pct": 18.3,
+        "records": 52487,
+        "survived_pct": 95.0,
+        "possible": 314922,
+        "correct": 299289,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"STL0001046914\", \"switch\": \"msc-stl-1\", \"caller\": \"18135338497F\", \"callee\": \"13054767902\", \"setup_time\": \"261101180350-0600\", \"connect_time\": \"261101180400-0600\", \"release_time\": \"261101181900-0600\", \"cause\": 16, \"seq\": 1, \"closing\": \"partial\"}",
+          "field": "caller",
+          "expected": "+18135338497"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"release_time\": \"261101171559-0700\", \"seq\": 1, \"connect_time\": \"261101170059-0700\", \"closing\": \"partial\", \"cause\": 16, \"caller\": \"16469177622\", \"call_id\": \"PHX0000255014\", \"switch\": \"msc-phx-1\", \"record_type\": \"MOC\", \"setup_time\": \"261101170038-0700\", \"callee\": \"16023921214\"}"
+        },
+        "why": "Each part is a line of its own, under the call's id. The row is not finished until the last part is in, and the parts do not always come in order."
+      },
+      {
+        "key": "national_numbers",
+        "label": "10 digit national numbers",
+        "rate_pct": 17.9,
+        "records": 161884,
+        "survived_pct": 81.8,
+        "possible": 971304,
+        "correct": 794602,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"callee\": \"18576300556\", \"record_type\": \"MOC\", \"release_time\": \"2026-11-01T16:01:04-08:00\", \"setup_time\": \"2026-11-01T16:00:16-08:00\", \"cause\": \"NORMAL_CLEARING\", \"caller\": \"1 (503) 913-7711\", \"billmsec\": 30000, \"duration\": 48, \"call_id\": \"e9d6a07e-baa4-fd95\", \"switch\": \"sbc-sea-1\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:00:34Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"caller\": \"1 (510) 739-3104\", \"call_id\": \"9f237ad7-b663-e613\", \"record_type\": \"MOC\", \"callee\": \"971.586.2289\", \"release_time\": \"2026-11-01T19:00:52-05:00\", \"setup_time\": \"2026-11-01T19:00:32-05:00\", \"switch\": \"sbc-atl-3\", \"connect_time\": null, \"cause\": \"NO_ANSWER\"}"
+        },
+        "why": "The older software release logs a number as the subscriber dialed it. Inside the US that is 10 digits, sometimes behind a 1, with whatever brackets and dashes the phone sent."
+      },
+      {
+        "key": "local_seven",
+        "label": "7 digit dialing next door",
+        "rate_pct": 1.7,
+        "records": 15319,
+        "survived_pct": 67.0,
+        "possible": 91914,
+        "correct": 61605,
+        "threatens": [
+          "callee"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"498a4d9f-945b-2a03\", \"switch\": \"sbc-sea-1\", \"caller\": \"1 (216) 256-5850\", \"callee\": \"699 6298\", \"setup_time\": \"2026-11-01T16:01:59-08:00\", \"billmsec\": 99000, \"duration\": 101, \"release_time\": \"2026-11-01T16:03:40-08:00\", \"cause\": 16}",
+          "field": "callee",
+          "expected": "+12166996298"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Where the phone company still allows it, a neighbour is dialed with 7 digits and the switch fills in the caller's own area code. Logged as dialed, the number is whole only beside the caller's."
+      },
+      {
+        "key": "routing_number",
+        "label": "A routing number tacked on",
+        "rate_pct": 2.4,
+        "records": 21410,
+        "survived_pct": 99.3,
+        "possible": 128460,
+        "correct": 127500,
+        "threatens": [
+          "callee"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"e4639cb6-2bc1-2b4e\", \"switch\": \"sbc-bos-2\", \"caller\": \"+15037235329\", \"callee\": \"tel:+16469932852;npdi;rn=2123120000\", \"setup_time\": \"2026-11-02T00:01:01Z\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:01:46Z\", \"cause\": 16}"
+        },
+        "why": "A number moved to another carrier keeps its digits, and the switch looks up the routing number of the carrier that serves it now and carries both: the dialed number, then ;npdi;rn= and 10 more digits. Only the part before the first semicolon is the number called."
+      },
+      {
+        "key": "filler_f",
+        "label": "An F after the last digit",
+        "rate_pct": 5.8,
+        "records": 43303,
+        "survived_pct": 83.0,
+        "possible": 259818,
+        "correct": 215675,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"moc\", \"call_id\": \"DEN0000294609\", \"switch\": \"msc-den-1\", \"caller\": \"13103849186F\", \"callee\": \"14256953664\", \"setup_time\": \"261101170046-0700\", \"connect_time\": \"261101170109-0700\", \"release_time\": \"261101170142-0700\", \"cause\": 16}",
+          "field": "caller",
+          "expected": "+13103849186"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Circuit switches store a number 2 digits to a byte. An odd count of digits leaves half a byte over, filled with hex F, and a decoder that does not strip the filler prints it."
+      },
+      {
+        "key": "type_names",
+        "label": "MOC under another name",
+        "rate_pct": 3.9,
+        "records": 31156,
+        "survived_pct": 91.7,
+        "possible": 186936,
+        "correct": 171481,
+        "threatens": [
+          "call_id",
+          "caller",
+          "callee",
+          "connected_at",
+          "talk_s",
+          "outcome"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"moc\", \"call_id\": \"DEN0000294609\", \"switch\": \"msc-den-1\", \"caller\": \"13103849186F\", \"callee\": \"14256953664\", \"setup_time\": \"261101170046-0700\", \"connect_time\": \"261101170109-0700\", \"release_time\": \"261101170142-0700\", \"cause\": 16}",
+          "field": "caller",
+          "expected": "+13103849186"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"moCallRecord\", \"call_id\": \"DEN0000635126\", \"switch\": \"msc-den-1\", \"caller\": \"14255259178\", \"callee\": \"17139757370\", \"setup_time\": \"261101170207-0700\", \"connect_time\": null, \"release_time\": \"261101170215-0700\", \"cause\": 27}"
+        },
+        "why": "MOC is mediation's short name for a mobile originated call. A switch whose export was never mapped keeps the charging standard's own names, moCallRecord or mobileOriginatedCall, or its own casing. Its texts are moSMSRecord, which starts the same way and is not a call."
+      },
+      {
+        "key": "dial_prefix",
+        "label": "011 or 00 in front",
+        "rate_pct": 4.1,
+        "records": 35173,
+        "survived_pct": 88.4,
+        "possible": 211038,
+        "correct": 186569,
+        "threatens": [
+          "callee"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"829b166f-ab0b-a763\", \"switch\": \"sbc-atl-3\", \"caller\": \"13122523460\", \"callee\": \"011498901712779\", \"setup_time\": \"2026-11-01T19:01:02-05:00\", \"billsec\": 30, \"duration\": 46, \"release_time\": \"2026-11-01T19:01:48-05:00\", \"cause\": \"NORMAL_CLEARING\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:01:18Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"f9642430-0136-403a\", \"switch\": \"sbc-sea-1\", \"caller\": \"anonymous\", \"callee\": \"011 52 5546 92 9110\", \"setup_time\": \"2026-11-01T16:02:59-08:00\", \"connect_time\": \"2026-11-01T16:03:22-08:00\", \"release_time\": \"2026-11-01T16:04:42-08:00\", \"cause\": \"NORMAL_CLEARING\"}"
+        },
+        "why": "A call abroad is dialed behind an exit code: 011 from North America, 00 from most of the rest of the world. Logged as dialed, the exit code sits where the + belongs, and it is not part of the number."
+      },
+      {
+        "key": "trunk_zero",
+        "label": "A (0) in the number",
+        "rate_pct": 1.7,
+        "records": 15332,
+        "survived_pct": 82.8,
+        "possible": 91992,
+        "correct": 76170,
+        "threatens": [
+          "callee"
+        ],
+        "example": {
+          "got": "+4903005326459",
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"be3e823a-4386-6b5d\", \"switch\": \"sbc-nyc-1\", \"caller\": \"+14126974079\", \"callee\": \"+49(0)3005326459\", \"setup_time\": \"2026-11-02T00:05:44Z\", \"connect_time\": \"2026-11-02T00:05:56Z\", \"release_time\": \"2026-11-02T00:06:17Z\", \"cause\": 16}",
+          "field": "callee",
+          "expected": "+493005326459"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"d92fd751-82aa-41ad\", \"switch\": \"sbc-nyc-1\", \"caller\": \"+16179992366\", \"callee\": \"911\", \"setup_time\": \"2026-11-02T00:14:22Z\", \"connect_time\": \"2026-11-02T00:14:47Z\", \"release_time\": \"2026-11-02T00:15:51Z\", \"cause\": 16}"
+        },
+        "why": "Many countries dial a 0 before the area code at home and drop it from abroad, and people write both at once: +44 (0)20 7946 0018. The bracketed 0 is not dialed with the country code. Italy is the exception that keeps its 0, with no brackets, as part of the number."
+      },
+      {
+        "key": "uri_numbers",
+        "label": "SIP and tel addresses",
+        "rate_pct": 6.4,
+        "records": 57784,
+        "survived_pct": 98.8,
+        "possible": 346704,
+        "correct": 342394,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"4b9f26c5-3b5a-8180\", \"switch\": \"sbc-lax-1\", \"caller\": \"sip:+17252723799@gw2.carrier.example;user=phone\", \"callee\": \"+17202768778\", \"setup_time\": \"2026-11-02T00:00:14Z\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:00:47Z\", \"cause\": 19}"
+        },
+        "why": "On an IP network a number travels as an address: sip:+14155550132@host;user=phone, or tel:+1-415-555-0132, often with a display name in front. The number is the user part, and the host has digits of its own."
+      },
+      {
+        "key": "extensions",
+        "label": "An extension after it",
+        "rate_pct": 2.3,
+        "records": 20635,
+        "survived_pct": 93.8,
+        "possible": 123810,
+        "correct": 116082,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"7b133981-7528-7d9f\", \"switch\": \"sbc-atl-3\", \"caller\": \"1 (725) 358-4073\", \"callee\": \"310-598-1020 x1924\", \"setup_time\": \"2026-11-01T19:03:26-05:00\", \"billsec\": 30, \"duration\": 42, \"release_time\": \"2026-11-01T19:04:08-05:00\", \"cause\": 16}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:03:38Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"d0ac66b9-9731-39af\", \"switch\": \"sbc-nyc-1\", \"caller\": \"+16154414885 x766\", \"callee\": \"+1 (440) 779-6466\", \"setup_time\": \"2026-11-02T00:01:50Z\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:02:09Z\", \"cause\": 17, \"collected_at\": \"2026-11-02T00:03:22Z\", \"_seq\": 2717859}"
+        },
+        "why": "A PBX appends the extension it will dial after the call connects: x204, ;ext=204. It routes inside the building and is no part of the public number."
+      },
+      {
+        "key": "no_caller",
+        "label": "The calling line withheld",
+        "rate_pct": 3.0,
+        "records": 25462,
+        "survived_pct": 95.8,
+        "possible": 152772,
+        "correct": 146386,
+        "threatens": [
+          "caller"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"setup_time\": \"261101190039-0500\", \"release_time\": \"261101190158-0500\", \"call_id\": \"MIA0000270852\", \"cause\": 16, \"caller\": null, \"switch\": \"msc-mia-2\", \"record_type\": \"MOC\", \"callee\": \"13103484400F\", \"connect_time\": \"261101190052-0500\"}",
+          "field": "callee",
+          "expected": "+13103484400"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"55b9a6ad-f307-f1de\", \"switch\": \"sbc-bos-2\", \"caller\": \"UNKNOWN\", \"callee\": \"+13035017016\", \"setup_time\": \"Mon, 02 Nov 2026 00:03:28 GMT\", \"connect_time\": null, \"release_time\": \"Mon, 02 Nov 2026 00:04:05 GMT\", \"cause\": 19}"
+        },
+        "why": "A caller who withholds the number arrives as a word, not a number: anonymous, Restricted, unavailable, or the address sip:anonymous@anonymous.invalid that the SIP privacy standard prescribes. There is no number to keep."
+      },
+      {
+        "key": "service_codes",
+        "label": "911, 411 and star codes",
+        "rate_pct": 1.3,
+        "records": 10661,
+        "survived_pct": 95.9,
+        "possible": 63966,
+        "correct": 61349,
+        "threatens": [
+          "callee"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"STL0000532179\", \"switch\": \"msc-stl-1\", \"caller\": \"14258451119\", \"callee\": \"*611\", \"setup_time\": \"261101180147-0600\", \"connect_time\": \"\", \"release_time\": \"261101180227-0600\", \"cause\": 19}"
+        },
+        "why": "911, 411, 611 and star codes are dialed like numbers and logged like numbers, but they are instructions to the local switch. They have no country code and no E.164 form."
+      },
+      {
+        "key": "zero_connect",
+        "label": "Zero for a time that never was",
+        "rate_pct": 10.2,
+        "records": 99262,
+        "survived_pct": 98.0,
+        "possible": 595572,
+        "correct": 583367,
+        "threatens": [
+          "connected_at",
+          "talk_s",
+          "outcome"
+        ],
+        "example": {
+          "got": "missed",
+          "raw": "{\"duration\": 19, \"caller\": \"(786) 633-5392\", \"switch\": \"sbc-sea-1\", \"call_id\": \"b4240251-8bd8-faff\", \"cause\": \"NORMAL_TEMPORARY_FAILURE\", \"setup_time\": \"2026-11-01T16:02:26-08:00\", \"release_time\": \"2026-11-01T16:02:45-08:00\", \"billsec\": 0, \"record_type\": \"MOC\", \"callee\": \"1 (702) 223-3293\", \"_seq\": 2613624, \"rating_group\": 1}",
+          "field": "outcome",
+          "expected": "failed"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"180161bd-b38d-d667\", \"switch\": \"sbc-dfw-1\", \"caller\": \"+17279684875\", \"callee\": \"+13103411608\", \"setup_time\": \"2026-11-02T00:00:35Z\", \"connect_time\": \"0000-00-00T00:00:00Z\", \"release_time\": \"2026-11-02T00:00:55Z\", \"cause\": 1}"
+        },
+        "why": "Several switch platforms write a connect time of 0 for a call nobody picked up, and each formatter downstream turns nothing into its own first moment: 1 January 1970, year 0001, a row of zeros, a dash. Read as a time, it makes a call that never happened into one that lasted 56 years."
+      },
+      {
+        "key": "no_connect_time",
+        "label": "Only billsec, no start of talk",
+        "rate_pct": 6.0,
+        "records": 52363,
+        "survived_pct": 48.5,
+        "possible": 314178,
+        "correct": 152224,
+        "threatens": [
+          "connected_at",
+          "talk_s",
+          "outcome"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"callee\": \"18576300556\", \"record_type\": \"MOC\", \"release_time\": \"2026-11-01T16:01:04-08:00\", \"setup_time\": \"2026-11-01T16:00:16-08:00\", \"cause\": \"NORMAL_CLEARING\", \"caller\": \"1 (503) 913-7711\", \"billmsec\": 30000, \"duration\": 48, \"call_id\": \"e9d6a07e-baa4-fd95\", \"switch\": \"sbc-sea-1\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:00:34Z"
+        },
+        "handled": false,
+        "win": null,
+        "why": "The older release logs when a call started and ended, the total duration, and billsec: the seconds from pickup to hangup. The duration includes the ringing, so the pickup is the end less the billed seconds, never the start."
+      },
+      {
+        "key": "cause_forms",
+        "label": "The cause as text",
+        "rate_pct": 18.4,
+        "records": 166188,
+        "survived_pct": 85.4,
+        "possible": 997128,
+        "correct": 851576,
+        "threatens": [
+          "outcome"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"callee\": \"18576300556\", \"record_type\": \"MOC\", \"release_time\": \"2026-11-01T16:01:04-08:00\", \"setup_time\": \"2026-11-01T16:00:16-08:00\", \"cause\": \"NORMAL_CLEARING\", \"caller\": \"1 (503) 913-7711\", \"billmsec\": 30000, \"duration\": 48, \"call_id\": \"e9d6a07e-baa4-fd95\", \"switch\": \"sbc-sea-1\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:00:34Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"caller\": \"1 (510) 739-3104\", \"call_id\": \"9f237ad7-b663-e613\", \"record_type\": \"MOC\", \"callee\": \"971.586.2289\", \"release_time\": \"2026-11-01T19:00:52-05:00\", \"setup_time\": \"2026-11-01T19:00:32-05:00\", \"switch\": \"sbc-atl-3\", \"connect_time\": null, \"cause\": \"NO_ANSWER\"}"
+        },
+        "why": "The release cause is a Q.850 number on a circuit switch, a Reason value on a SIP one (Q.850;cause=17) and, in the older release, the standard's own name for it: USER_BUSY, NO_USER_RESPONSE, NORMAL_CLEARING."
+      },
+      {
+        "key": "cut_off",
+        "label": "Cut off in the middle",
+        "rate_pct": 3.7,
+        "records": 29327,
+        "survived_pct": 93.6,
+        "possible": 175962,
+        "correct": 164731,
+        "threatens": [
+          "outcome"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"187f2b92-8e58-c584\", \"switch\": \"sbc-sea-1\", \"caller\": \"14404760050\", \"callee\": \"3123332979\", \"setup_time\": \"2026-11-01 16:08:09-0800\", \"billsec\": 219, \"duration\": 242, \"release_time\": \"2026-11-01 16:12:11-0800\", \"cause\": \"DESTINATION_OUT_OF_ORDER\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:08:32Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"cause\": 31, \"callee\": \"911\", \"caller\": \"14694893393\", \"record_type\": \"MOC\", \"call_id\": \"STL0000365880\", \"switch\": \"msc-stl-1\", \"release_time\": \"261101180429-0600\", \"setup_time\": \"261101180108-0600\", \"connect_time\": \"261101180117-0600\"}"
+        },
+        "why": "A call that drops in a tunnel ends on a failure cause, but it was a call: someone picked up and time was used. The cause says how a call ended, not whether it happened."
+      },
+      {
+        "key": "local_offset",
+        "label": "Local time with an offset",
+        "rate_pct": 17.9,
+        "records": 161884,
+        "survived_pct": 81.8,
+        "possible": 971304,
+        "correct": 794602,
+        "threatens": [
+          "connected_at"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"callee\": \"18576300556\", \"record_type\": \"MOC\", \"release_time\": \"2026-11-01T16:01:04-08:00\", \"setup_time\": \"2026-11-01T16:00:16-08:00\", \"cause\": \"NORMAL_CLEARING\", \"caller\": \"1 (503) 913-7711\", \"billmsec\": 30000, \"duration\": 48, \"call_id\": \"e9d6a07e-baa4-fd95\", \"switch\": \"sbc-sea-1\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:00:34Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "{\"caller\": \"1 (510) 739-3104\", \"call_id\": \"9f237ad7-b663-e613\", \"record_type\": \"MOC\", \"callee\": \"971.586.2289\", \"release_time\": \"2026-11-01T19:00:52-05:00\", \"setup_time\": \"2026-11-01T19:00:32-05:00\", \"switch\": \"sbc-atl-3\", \"connect_time\": null, \"cause\": \"NO_ANSWER\"}"
+        },
+        "why": "The older release stamps records in the switch's own zone with its offset. The instant is exact, but its date and hour are not the UTC ones."
+      },
+      {
+        "key": "time_forms",
+        "label": "Times in other formats",
+        "rate_pct": 4.6,
+        "records": 40563,
+        "survived_pct": 92.7,
+        "possible": 243378,
+        "correct": 225501,
+        "threatens": [
+          "connected_at",
+          "talk_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"cause\": 16, \"callee\": \"+17253393406\", \"switch\": \"sbc-chi-2\", \"caller\": \"+17865211389\", \"setup_time\": \"2026-11-02T00:02:46.000Z\", \"record_type\": \"MOC\", \"call_id\": \"07a85664-06e2-5f92\", \"release_time\": \"2026-11-02T00:03:14.000Z\", \"connect_time\": \"2026-11-02T00:03:03.000Z\"}"
+        },
+        "why": "Session border controllers export times the way their own software holds them: epoch counts in seconds or milliseconds, ISO 8601 with a fraction or with no punctuation at all, or the Date header of the call's own signalling (Mon, 02 Nov 2026 00:00:24 GMT). Every one is the same instant."
+      },
+      {
+        "key": "number_dress",
+        "label": "Spaces and brackets",
+        "rate_pct": 17.7,
+        "records": 160001,
+        "survived_pct": 98.6,
+        "possible": 960006,
+        "correct": 946209,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"f81ad2b2-c051-1ced\", \"switch\": \"sbc-chi-2\", \"caller\": \"+1.720.414.0443\", \"callee\": \"+1 (713) 652-4557\", \"setup_time\": \"2026-11-02T00:00:01Z\", \"connect_time\": \"2026-11-02T00:00:17Z\", \"release_time\": \"2026-11-02T00:01:03Z\", \"cause\": 16}"
+        },
+        "why": "Phones and directories format a number for people to read. The digits and the leading + are the number; the spaces, brackets, dots and dashes are not."
+      },
+      {
+        "key": "bare_digits",
+        "label": "Digits with no +",
+        "rate_pct": 38.1,
+        "records": 284050,
+        "survived_pct": 97.4,
+        "possible": 1704300,
+        "correct": 1660153,
+        "threatens": [
+          "caller",
+          "callee"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"PHX0000191662\", \"switch\": \"msc-phx-1\", \"caller\": \"13032183963\", \"callee\": \"15034002199\", \"setup_time\": \"261101170023-0700\", \"connect_time\": \"261101170035-0700\", \"release_time\": \"261101170106-0700\", \"cause\": 16}"
+        },
+        "why": "A circuit switch stores a number as digits, country code first. The + is a convention of writing, not something a switch dials."
+      },
+      {
+        "key": "switch_stamp",
+        "label": "Times as YYMMDDhhmmss",
+        "rate_pct": 38.1,
+        "records": 284050,
+        "survived_pct": 97.4,
+        "possible": 1704300,
+        "correct": 1660153,
+        "threatens": [
+          "connected_at",
+          "talk_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"PHX0000191662\", \"switch\": \"msc-phx-1\", \"caller\": \"13032183963\", \"callee\": \"15034002199\", \"setup_time\": \"261101170023-0700\", \"connect_time\": \"261101170035-0700\", \"release_time\": \"261101170106-0700\", \"cause\": 16}"
+        },
+        "why": "Circuit switches write the compact timestamp of the mobile charging standards: 2 digits each for year, month, day, hour, minute and second in the switch's own zone, then the zone's offset."
+      },
+      {
+        "key": "key_order",
+        "label": "Key order changes",
+        "rate_pct": 30.0,
+        "records": 263262,
+        "survived_pct": 94.9,
+        "possible": 1579572,
+        "correct": 1498757,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"callee\": \"18576300556\", \"record_type\": \"MOC\", \"release_time\": \"2026-11-01T16:01:04-08:00\", \"setup_time\": \"2026-11-01T16:00:16-08:00\", \"cause\": \"NORMAL_CLEARING\", \"caller\": \"1 (503) 913-7711\", \"billmsec\": 30000, \"duration\": 48, \"call_id\": \"e9d6a07e-baa4-fd95\", \"switch\": \"sbc-sea-1\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:00:34Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"setup_time\": \"2026-11-02T00:00:18Z\", \"call_id\": \"880e1a38-39ef-79aa\", \"callee\": \"+16789123739\", \"cause\": 41, \"caller\": \"+16172321051\", \"switch\": \"sbc-chi-2\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:00:33Z\", \"collected_at\": \"2026-11-02T00:09:39Z\"}"
+        },
+        "why": "JSON objects are unordered, and mediation builds them from a map. Key order carries no meaning and should never be relied on."
+      },
+      {
+        "key": "extra_fields",
+        "label": "Mediation bookkeeping fields",
+        "rate_pct": 10.0,
+        "records": 91584,
+        "survived_pct": 94.9,
+        "possible": 549504,
+        "correct": 521441,
+        "threatens": [],
+        "example": {
+          "got": "missed",
+          "raw": "{\"duration\": 19, \"caller\": \"(786) 633-5392\", \"switch\": \"sbc-sea-1\", \"call_id\": \"b4240251-8bd8-faff\", \"cause\": \"NORMAL_TEMPORARY_FAILURE\", \"setup_time\": \"2026-11-01T16:02:26-08:00\", \"release_time\": \"2026-11-01T16:02:45-08:00\", \"billsec\": 0, \"record_type\": \"MOC\", \"callee\": \"1 (702) 223-3293\", \"_seq\": 2613624, \"rating_group\": 1}",
+          "field": "outcome",
+          "expected": "failed"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"setup_time\": \"2026-11-02T00:00:18Z\", \"call_id\": \"880e1a38-39ef-79aa\", \"callee\": \"+16789123739\", \"cause\": 41, \"caller\": \"+16172321051\", \"switch\": \"sbc-chi-2\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:00:33Z\", \"collected_at\": \"2026-11-02T00:09:39Z\"}"
+        },
+        "why": "Mediation adds its own collection time, file name and sequence markers. They describe how the record travelled, not the call, and do not belong in the table."
+      },
+      {
+        "key": "duplicates",
+        "label": "The same record twice",
+        "rate_pct": 3.0,
+        "records": 27430,
+        "survived_pct": 94.8,
+        "possible": 164580,
+        "correct": 156039,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"a06ccc54-f749-0960\", \"switch\": \"sbc-sea-1\", \"caller\": \"503-473-5841\", \"callee\": \"1-412-810-7861 x1081\", \"setup_time\": \"2026-11-01T16:03:22-08:00\", \"billsec\": 50, \"duration\": 58, \"release_time\": \"2026-11-01T16:04:20-08:00\", \"cause\": \"NORMAL_CLEARING\", \"collected_at\": \"2026-11-02T01:00:58Z\", \"file\": \"sbc-sea-1_20261102_0100.cdr\"}",
+          "field": "connected_at",
+          "expected": "2026-11-02T00:03:30Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "{\"record_type\": \"MOC\", \"call_id\": \"d0ac66b9-9731-39af\", \"switch\": \"sbc-nyc-1\", \"caller\": \"+16154414885 x766\", \"callee\": \"+1 (440) 779-6466\", \"setup_time\": \"2026-11-02T00:01:50Z\", \"connect_time\": null, \"release_time\": \"2026-11-02T00:02:09Z\", \"cause\": 17, \"collected_at\": \"2026-11-02T00:03:22Z\", \"_seq\": 2717859}"
+        },
+        "why": "A switch that restarts sends its last files again, and mediation collects them again. A part of a long call can come twice too, and counted twice it adds 15 minutes that nobody talked."
+      },
+      {
+        "key": "other_records",
+        "label": "Other record types",
+        "rate_pct": 3.5,
+        "records": 0,
+        "survived_pct": 100.0,
+        "possible": 0,
+        "correct": 0,
+        "threatens": [],
+        "example": null,
+        "handled": false,
+        "win": null,
+        "why": "A switch writes a record for everything it handles: the inbound side of a call (MTC), texts (SMS-MO, SMS-MT), the far leg of a bridged call. They share the feed and most of the fields with the calls customers placed, and only the record type tells them apart."
+      }
+    ],
+    "runs": [],
+    "runs_total": null,
+    "tune": null,
+    "scored_at": "2026-11-29T16:07:34.753267Z",
+    "concepts": [
+      "pyArithmetic",
+      "pyBooleanOps",
+      "pyBreakContinue",
+      "pyClassBasic",
+      "pyCollections",
+      "pyCsvJson",
+      "pyDataTypes",
+      "pyDictCreate",
+      "pyDictIterate",
+      "pyDictMerge",
+      "pyDictMethods",
+      "pyDunderMethods",
+      "pyFStrings",
+      "pyForBasic",
+      "pyFuncDef",
+      "pyGuardClauses",
+      "pyIfElse",
+      "pyJsonHandling",
+      "pyListCreate",
+      "pyListModify",
+      "pyMathOps",
+      "pyModules",
+      "pyNestedLoops",
+      "pyRecursion",
+      "pyRegex",
+      "pySetOperations",
+      "pySets",
+      "pySlicing",
+      "pyStackQueue",
+      "pyStringBasic",
+      "pyStringIndex",
+      "pyStringMethods",
+      "pyStringSplitJoin",
+      "pyTernary",
+      "pyTryExcept",
+      "pyTuples",
+      "pyTypeConversion",
+      "pyTypeHints",
+      "pyUnpacking",
+      "pyVariables",
+      "pyWhileLoops"
+    ]
+  },
+  "draft": null
+}

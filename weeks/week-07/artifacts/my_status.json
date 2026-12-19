@@ -1,0 +1,2555 @@
+{
+  "week_id": "week-7",
+  "submitted": true,
+  "submissions": [
+    {
+      "submission_id": 235,
+      "submitted_at": "2026-10-29T00:48:09.415422Z",
+      "statements": 3,
+      "sanity_status": "ok",
+      "sanity": {
+        "status": "ok",
+        "records_in": 50000,
+        "rows_out": 20158,
+        "crashed_at_record": null,
+        "error": null,
+        "runtime_s": 50.815,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full schedule at this pace",
+            "value": 296.2,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "memory",
+            "label": "Full schedule memory at this rate",
+            "value": 120.4,
+            "limit": 512.0,
+            "unit": "MB"
+          },
+          {
+            "key": "tasks",
+            "label": "Tasks built in the last run",
+            "value": 3.0,
+            "limit": 3.0,
+            "unit": "tasks"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 20158.0,
+            "limit": 20158.0,
+            "unit": "rows"
+          },
+          {
+            "key": "keys",
+            "label": "Rows with an unrepeated key",
+            "value": 20158.0,
+            "limit": 20158.0,
+            "unit": "rows"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [
+          {
+            "i": 0,
+            "ts": "2026-10-03 13:00:00",
+            "ds": "2026-10-02",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 1466
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 798
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "ts": "2026-10-04 13:00:00",
+            "ds": "2026-10-03",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 1907
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1014
+              }
+            ]
+          },
+          {
+            "i": 2,
+            "ts": "2026-10-05 13:00:00",
+            "ds": "2026-10-04",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 2130
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1126
+              }
+            ]
+          },
+          {
+            "i": 3,
+            "ts": "2026-10-06 13:00:00",
+            "ds": "2026-10-05",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 3613
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1939
+              }
+            ]
+          },
+          {
+            "i": 4,
+            "ts": "2026-10-07 13:00:00",
+            "ds": "2026-10-06",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 5321
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 2847
+              }
+            ]
+          },
+          {
+            "i": 5,
+            "ts": "2026-10-08 13:00:00",
+            "ds": "2026-10-07",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 7034
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 3761
+              }
+            ]
+          },
+          {
+            "i": 6,
+            "ts": "2026-10-09 13:00:00",
+            "ds": "2026-10-08",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 8746
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 4670
+              }
+            ]
+          },
+          {
+            "i": 7,
+            "ts": "2026-10-10 13:00:00",
+            "ds": "2026-10-09",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 10450
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 5584
+              }
+            ]
+          },
+          {
+            "i": 8,
+            "ts": "2026-10-11 13:00:00",
+            "ds": "2026-10-10",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 10892
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 5801
+              }
+            ]
+          },
+          {
+            "i": 9,
+            "ts": "2026-10-12 13:00:00",
+            "ds": "2026-10-11",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 11104
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 5913
+              }
+            ]
+          },
+          {
+            "i": 10,
+            "ts": "2026-10-13 13:00:00",
+            "ds": "2026-10-12",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 12582
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 6720
+              }
+            ]
+          },
+          {
+            "i": 11,
+            "ts": "2026-10-14 13:00:00",
+            "ds": "2026-10-13",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 14308
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 7638
+              }
+            ]
+          },
+          {
+            "i": 12,
+            "ts": "2026-10-15 13:00:00",
+            "ds": "2026-10-14",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 16010
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 8543
+              }
+            ]
+          },
+          {
+            "i": 13,
+            "ts": "2026-10-16 13:00:00",
+            "ds": "2026-10-15",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 17752
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 9459
+              }
+            ]
+          },
+          {
+            "i": 14,
+            "ts": "2026-10-17 13:00:00",
+            "ds": "2026-10-16",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 19462
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 10369
+              }
+            ]
+          },
+          {
+            "i": 15,
+            "ts": "2026-10-18 13:00:00",
+            "ds": "2026-10-17",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 19462
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 10369
+              }
+            ]
+          },
+          {
+            "i": 16,
+            "ts": "2026-10-19 13:00:00",
+            "ds": "2026-10-18",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 19899
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 10587
+              }
+            ]
+          },
+          {
+            "i": 17,
+            "ts": "2026-10-20 13:00:00",
+            "ds": "2026-10-19",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 21606
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 11515
+              }
+            ]
+          },
+          {
+            "i": 18,
+            "ts": "2026-10-21 13:00:00",
+            "ds": "2026-10-20",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 23304
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 12421
+              }
+            ]
+          },
+          {
+            "i": 19,
+            "ts": "2026-10-22 13:00:00",
+            "ds": "2026-10-21",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 23304
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 12421
+              }
+            ]
+          },
+          {
+            "i": 20,
+            "ts": "2026-10-23 13:00:00",
+            "ds": "2026-10-22",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 26734
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 4284
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 14242
+              }
+            ]
+          },
+          {
+            "i": 21,
+            "ts": "2026-10-24 13:00:00",
+            "ds": "2026-10-23",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 28450
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 15156
+              }
+            ]
+          },
+          {
+            "i": 22,
+            "ts": "2026-10-25 13:00:00",
+            "ds": "2026-10-24",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 28450
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 15156
+              }
+            ]
+          },
+          {
+            "i": 23,
+            "ts": "2026-10-26 13:00:00",
+            "ds": "2026-10-25",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 29100
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 15484
+              }
+            ]
+          },
+          {
+            "i": 24,
+            "ts": "2026-10-27 13:00:00",
+            "ds": "2026-10-26",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 30585
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 16292
+              }
+            ]
+          },
+          {
+            "i": 25,
+            "ts": "2026-10-28 13:00:00",
+            "ds": "2026-10-27",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 32304
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 17204
+              }
+            ]
+          },
+          {
+            "i": 26,
+            "ts": "2026-10-29 13:00:00",
+            "ds": "2026-10-28",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 32304
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 17204
+              }
+            ]
+          },
+          {
+            "i": 27,
+            "ts": "2026-10-30 13:00:00",
+            "ds": "2026-10-29",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 34016
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 5712
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 18119
+              }
+            ]
+          },
+          {
+            "i": 28,
+            "ts": "2026-10-31 13:00:00",
+            "ds": "2026-10-30",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 37436
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 7140
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 19941
+              }
+            ]
+          },
+          {
+            "i": 29,
+            "ts": "2026-11-01 13:00:00",
+            "ds": "2026-10-31",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 37868
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 7140
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 20158
+              }
+            ]
+          }
+        ],
+        "runs_total": 30
+      },
+      "counts_for_run": true,
+      "code": "/* dag.yml\ndag: the_timetable\nschedule: nightly\ntasks:\n  trip_updates_history:\n    materialized: incremental\n    incremental_strategy: merge\n    unique_key: [update_id]\n    depends_on: [trip_updates]\n  trips_history:\n    materialized: incremental\n    incremental_strategy: merge\n    unique_key: [trip_id, feed_version, feed_start_date, _batch_id, _loaded_at]\n    depends_on: [trips]\n  trip_actuals:\n    materialized: table\n    depends_on: [trip_updates_history, trips_history]\n*/\n\n-- task: trip_updates_history\nSELECT DISTINCT update_id, trip_id, start_date, route_id, vehicle_id, event_type,\n       schedule_relationship, event_time, feed, _batch_id, _loaded_at\nFROM trip_updates\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  AND (_loaded_at IS NULL OR _loaded_at >= coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trips_history\nSELECT DISTINCT trip_id, route_id, service_id, direction_id, trip_headsign, first_departure,\n       feed_version, feed_start_date, _batch_id, _loaded_at\nFROM trips\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  AND (_loaded_at IS NULL OR _loaded_at >= coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trip_actuals\nWITH RECURSIVE\ntu0 AS (\n  SELECT update_id, _loaded_at,\n         trim(trip_id) AS tid,\n         replace(replace(replace(replace(trim(coalesce(start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS sd8,\n         trim(coalesce(event_time, '')) AS et,\n         lower(trim(coalesce(event_type, ''))) AS ety,\n         upper(trim(coalesce(schedule_relationship, ''))) AS rel,\n         trim(coalesce(vehicle_id, '')) AS veh,\n         trim(coalesce(route_id, '')) AS rte\n  FROM trip_updates_history\n),\ntu1 AS (\n  SELECT update_id, _loaded_at, veh,\n    CASE WHEN tid LIKE '%.0' THEN substr(tid, 1, length(tid) - 2) ELSE tid END AS tid,\n    CASE WHEN sd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'\n          AND date(substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2))\n              = substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2)\n         THEN substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2) END AS sd,\n    CASE\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) >= 12 THEN CAST(et AS INTEGER) / 1000\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) BETWEEN 9 AND 11 THEN CAST(et AS INTEGER)\n      WHEN et GLOB '[0-9]*.[0-9]*' AND NOT et GLOB '*[^0-9.]*'\n        THEN CASE WHEN CAST(et AS REAL) >= 100000000000.0 THEN CAST(CAST(et AS REAL) / 1000 AS INTEGER) ELSE CAST(CAST(et AS REAL) AS INTEGER) END\n      WHEN et GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN CAST(strftime('%s', replace(et, 'T', ' ')) AS INTEGER)\n    END AS et_s,\n    CASE\n      WHEN ety IN ('start','started','starting','starts','depart','departed','departing','departure','dep','dpt','begin','began','begun','begins','trip_start','tripstart','start_trip','trip-start','trip started','in_progress','in-progress','inprogress','running','underway','en_route','enroute','abfahrt','salida','départ','partenza','vertrek','s','st','str') THEN 'started'\n      WHEN ety IN ('end','ended','ending','ends','finish','finished','finishes','complete','completed','completes','arrive','arrived','arriving','arrival','arr','trip_end','tripend','end_trip','trip-end','trip ended','trip_complete','tripcomplete','done','terminated','terminate','terminus','ankunft','llegada','arrivée','arrivee','arrivo','aankomst','fin','fine','e','en','cmp') THEN 'completed'\n      WHEN ety IN ('cancel','canceled','cancelled','cancellation','cancelation','cancels','canc','cncl','cxl','cx','cnl','trip_cancel','tripcancel','trip_canceled','trip_cancelled','trip-cancel','abort','aborted','skipped','skip','no_show','noshow','no-show','dropped','withdrawn','ausfall','entfällt','entfaellt','entfallen','storniert','abgesagt','annulé','annule','annulation','annulée','annulee','cancelado','cancelada','cancelación','cancelacion','annullato','annullata','geannuleerd','c','can') OR rel IN ('CANCELED','CANCELLED','CANCEL') THEN 'cancelled'\n    END AS st,\n    CASE WHEN lower(rte) IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-', 'unknown') THEN NULL ELSE rte END AS rte\n  FROM tu0\n  WHERE tid <> '' AND lower(tid) NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\nvraw AS (\n  SELECT DISTINCT CASE WHEN veh LIKE '%.0' THEN substr(veh, 1, length(veh) - 2) ELSE veh END AS veh FROM tu1 WHERE veh <> ''\n),\nvfast AS (\n  SELECT veh, veh AS vclean FROM vraw WHERE veh GLOB '[0-9]*' AND NOT veh GLOB '*[^0-9]*'\n),\nvstrip(veh, rest, outp) AS (\n  SELECT veh, substr(veh, 1, 48), '' FROM vraw WHERE NOT (veh GLOB '[0-9]*' AND NOT veh GLOB '*[^0-9]*')\n  UNION ALL\n  SELECT veh, substr(rest, 2), outp || CASE WHEN substr(rest, 1, 1) GLOB '[0-9]' THEN substr(rest, 1, 1) ELSE '' END\n  FROM vstrip WHERE rest <> ''\n),\nvmap AS (\n  SELECT veh, vclean FROM vfast\n  UNION ALL\n  SELECT veh, nullif(outp, '') FROM vstrip WHERE rest = ''\n),\ntu2 AS (\n  SELECT tu1.*, v.vclean FROM tu1\n  LEFT JOIN vmap v ON v.veh = CASE WHEN tu1.veh LIKE '%.0' THEN substr(tu1.veh, 1, length(tu1.veh) - 2) ELSE tu1.veh END\n),\ntt_raw AS (\n  SELECT\n    CASE WHEN tid0 LIKE '%.0' THEN substr(tid0, 1, length(tid0) - 2) ELSE tid0 END AS tid,\n    CASE WHEN rte0 IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-') THEN NULL ELSE rtex END AS rte,\n    CASE WHEN fsd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' THEN substr(fsd8,1,4) || '-' || substr(fsd8,5,2) || '-' || substr(fsd8,7,2) END AS fsd,\n    coalesce(_loaded_at, '') || '|' || coalesce(_batch_id, '') AS fkey,\n    _batch_id, _loaded_at,\n    CASE WHEN uf LIKE '%PM%' OR uf LIKE '%P.M.%' THEN 1 ELSE 0 END AS pm,\n    CASE WHEN (uf LIKE '%AM%' OR uf LIKE '%A.M.%') AND uf NOT LIKE '%PM%' AND uf NOT LIKE '%P.M.%' THEN 1 ELSE 0 END AS am,\n    trim(replace(replace(replace(replace(uf, 'P.M.', ''), 'A.M.', ''), 'PM', ''), 'AM', '')) AS core,\n    CASE WHEN fd GLOB '1899-12-31*' OR fd GLOB '1900-01-01*' THEN 86400 WHEN fd GLOB '1900-01-02*' THEN 172800 ELSE 0 END AS dayoff\n  FROM (\n    SELECT trim(trip_id) AS tid0, lower(trim(coalesce(route_id, ''))) AS rte0, trim(coalesce(route_id, '')) AS rtex,\n           trim(coalesce(first_departure, '')) AS fd,\n           upper(CASE WHEN trim(coalesce(first_departure, '')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN trim(substr(trim(first_departure), 12)) ELSE trim(coalesce(first_departure, '')) END) AS uf,\n           replace(replace(replace(replace(trim(coalesce(feed_start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS fsd8,\n           _batch_id, _loaded_at\n    FROM trips_history\n  )\n  WHERE tid0 <> '' AND tid0 NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\ntt AS (\n  SELECT tid, rte, fsd, fkey, _batch_id, _loaded_at,\n    CASE\n      WHEN core GLOB '[0-9]*:[0-9][0-9]:[0-9][0-9]*' THEN\n        dayoff + (CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER)\n          + CASE WHEN pm = 1 AND CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER) < 12 THEN 12\n                 WHEN am = 1 AND CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER) = 12 THEN -12 ELSE 0 END) * 3600\n        + CAST(substr(core, instr(core, ':') + 1, 2) AS INTEGER) * 60\n        + CAST(substr(core, instr(core, ':') + 4, 2) AS INTEGER)\n      WHEN core GLOB '[0-9][0-9][0-9][0-9][0-9][0-9]'\n        THEN CAST(substr(core, 1, 2) AS INTEGER) * 3600 + CAST(substr(core, 3, 2) AS INTEGER) * 60 + CAST(substr(core, 5, 2) AS INTEGER)\n    END AS dep_secs\n  FROM tt_raw\n),\ntt_d AS (SELECT tid, fkey, max(dep_secs) AS dep_secs, max(rte) AS rte FROM tt GROUP BY tid, fkey),\nfiles AS (SELECT fkey, coalesce(max(fsd), max(_batch_id)) AS fsd, max(_loaded_at) AS la, max(_batch_id) AS bid FROM tt GROUP BY fkey),\nin_force AS (SELECT fsd, fkey FROM (SELECT fsd, fkey, row_number() OVER (PARTITION BY fsd ORDER BY la DESC, bid DESC) AS rn FROM files) WHERE rn = 1 AND fsd IS NOT NULL),\nlate AS (SELECT tid, max(dep_secs) AS mx FROM tt GROUP BY tid),\nev AS (\n  SELECT tid, et_s, st, rte, vclean, _loaded_at, update_id, sd AS svc FROM tu2 WHERE sd IS NOT NULL\n  UNION ALL\n  SELECT u.tid, u.et_s, u.st, u.rte, u.vclean, u._loaded_at, u.update_id,\n    CASE WHEN u.et_s IS NULL THEN NULL\n         WHEN ((u.et_s - 25200) % 86400) < 14400 AND coalesce(l.mx, 0) >= 86400 THEN date(u.et_s - 25200 - 86400, 'unixepoch')\n         ELSE date(u.et_s - 25200, 'unixepoch') END\n  FROM tu2 u LEFT JOIN late l ON l.tid = u.tid WHERE u.sd IS NULL\n),\nagg AS (\n  SELECT tid, svc,\n    CAST(strftime('%s', svc) AS INTEGER) + 25200 AS day0,\n    min(CASE WHEN st = 'started' AND et_s >= CAST(strftime('%s', svc) AS INTEGER) + 25200 THEN et_s END) AS first_valid_start,\n    min(CASE WHEN st = 'started' THEN et_s END) AS first_any_start,\n    max(printf('%012d', coalesce(et_s, -1)) || coalesce(_loaded_at, '') || update_id || '|' || coalesce(st, '')) AS lastkey,\n    min(CASE WHEN st = 'started' THEN printf('%d%d%012d', CASE WHEN et_s IS NULL OR et_s < CAST(strftime('%s', svc) AS INTEGER) + 25200 THEN 1 ELSE 0 END, CASE WHEN vclean IS NULL THEN 1 ELSE 0 END, coalesce(et_s, 0)) || '|' || coalesce(vclean, '') END) AS vehkey,\n    min(CASE WHEN rte IS NOT NULL THEN printf('%012d', coalesce(et_s, 0)) || '|' || rte END) AS rkey\n  FROM ev WHERE svc IS NOT NULL GROUP BY tid, svc\n),\ngrp AS (\n  SELECT tid, svc, day0, first_valid_start, first_any_start,\n         nullif(substr(lastkey, instr(lastkey, '|') + 1), '') AS status,\n         nullif(substr(vehkey, instr(vehkey, '|') + 1), '') AS vehicle_id,\n         substr(rkey, instr(rkey, '|') + 1) AS feed_rte\n  FROM agg\n),\nvers AS (SELECT fsd, fkey, lead(fsd) OVER (ORDER BY fsd) AS nfsd FROM in_force),\nbase AS (\n  SELECT g.tid, g.svc, g.day0, g.first_valid_start, g.first_any_start, g.status, g.vehicle_id, g.feed_rte, v.fkey\n  FROM grp g LEFT JOIN vers v ON v.fsd <= g.svc AND (v.nfsd IS NULL OR g.svc < v.nfsd)\n),\njoined AS (\n  SELECT b.*, t.rte AS tt_rte, t.dep_secs, (t.tid IS NOT NULL) AS listed\n  FROM base b LEFT JOIN tt_d t ON t.tid = b.tid AND t.fkey = b.fkey\n),\ncalc AS (\n  SELECT j.tid,\n    CASE WHEN j.listed THEN j.svc ELSE coalesce(date(j.first_any_start - 25200, 'unixepoch'), j.svc) END AS service_date,\n    CASE WHEN j.listed THEN coalesce(j.tt_rte, j.feed_rte) ELSE j.feed_rte END AS route_id,\n    CASE WHEN j.listed AND j.dep_secs IS NOT NULL THEN j.day0 + j.dep_secs END AS sched0,\n    CASE WHEN j.listed THEN j.first_valid_start ELSE j.first_any_start END AS act_s,\n    j.status, j.vehicle_id,\n    CASE WHEN j.listed THEN 0 ELSE 1 END AS unscheduled\n  FROM joined j\n),\ncalc2 AS (\n  SELECT *, CASE WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 > 72000 THEN sched0 + 86400 WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 < -72000 THEN sched0 - 86400 ELSE sched0 END AS sched_s\n  FROM calc\n),\nfinal AS (\n  SELECT *, row_number() OVER (PARTITION BY tid, service_date ORDER BY (act_s IS NULL), (status IS NULL)) AS rn FROM calc2\n)\nSELECT CAST(tid AS TEXT) AS trip_id, CAST(service_date AS TEXT) AS service_date, CAST(route_id AS TEXT) AS route_id,\n       strftime('%Y-%m-%dT%H:%M:%SZ', sched_s, 'unixepoch') AS scheduled_start,\n       strftime('%Y-%m-%dT%H:%M:%SZ', act_s, 'unixepoch') AS actual_start,\n       CAST(act_s - sched_s AS INTEGER) AS delay_s, status, vehicle_id, unscheduled\nFROM final WHERE rn = 1 AND service_date IS NOT NULL;\n"
+    },
+    {
+      "submission_id": 234,
+      "submitted_at": "2026-10-28T23:24:24.805184Z",
+      "statements": 3,
+      "sanity_status": "timeout",
+      "sanity": {
+        "status": "timeout",
+        "records_in": 50000,
+        "rows_out": 0,
+        "crashed_at_record": 3,
+        "error": null,
+        "runtime_s": 57.007,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full schedule at this pace",
+            "value": 337.6,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "tasks",
+            "label": "Tasks built in the last run",
+            "value": 3.0,
+            "limit": 3.0,
+            "unit": "tasks"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 0.0,
+            "limit": 0.0,
+            "unit": "rows"
+          },
+          {
+            "key": "keys",
+            "label": "Rows with an unrepeated key",
+            "value": 0.0,
+            "limit": 0.0,
+            "unit": "rows"
+          }
+        ],
+        "failed_task": "trip_actuals",
+        "tune": null,
+        "runs": [
+          {
+            "i": 0,
+            "ts": "2026-10-03 13:00:00",
+            "ds": "2026-10-02",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 1668
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 798
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "ts": "2026-10-04 13:00:00",
+            "ds": "2026-10-03",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 3825
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1014
+              }
+            ]
+          },
+          {
+            "i": 2,
+            "ts": "2026-10-05 13:00:00",
+            "ds": "2026-10-04",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 4559
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1126
+              }
+            ]
+          },
+          {
+            "i": 3,
+            "ts": "2026-10-06 13:00:00",
+            "ds": "2026-10-05",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 6516
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 1939
+              }
+            ]
+          },
+          {
+            "i": 4,
+            "ts": "2026-10-07 13:00:00",
+            "ds": "2026-10-06",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 10156
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 2847
+              }
+            ]
+          },
+          {
+            "i": 5,
+            "ts": "2026-10-08 13:00:00",
+            "ds": "2026-10-07",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 14040
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 3761
+              }
+            ]
+          },
+          {
+            "i": 6,
+            "ts": "2026-10-09 13:00:00",
+            "ds": "2026-10-08",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 17938
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 1428
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 4670
+              }
+            ]
+          },
+          {
+            "i": 7,
+            "ts": "2026-10-10 13:00:00",
+            "ds": "2026-10-09",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 21807
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 5584
+              }
+            ]
+          },
+          {
+            "i": 8,
+            "ts": "2026-10-11 13:00:00",
+            "ds": "2026-10-10",
+            "state": "success",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 24232
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": 5801
+              }
+            ]
+          },
+          {
+            "i": 9,
+            "ts": "2026-10-12 13:00:00",
+            "ds": "2026-10-11",
+            "state": "failed",
+            "tasks": [
+              {
+                "name": "trip_updates_history",
+                "state": "success",
+                "rows": 24968
+              },
+              {
+                "name": "trips_history",
+                "state": "success",
+                "rows": 2856
+              },
+              {
+                "name": "trip_actuals",
+                "state": "success",
+                "rows": null
+              }
+            ]
+          }
+        ],
+        "runs_total": 10
+      },
+      "counts_for_run": true,
+      "code": "/* dag.yml\ndag: the_timetable\nschedule: nightly\ntasks:\n  trip_updates_history:\n    materialized: incremental\n    depends_on: [trip_updates]\n  trips_history:\n    materialized: incremental\n    depends_on: [trips]\n  trip_actuals:\n    materialized: table\n    depends_on: [trip_updates_history, trips_history]\n*/\n\n-- task: trip_updates_history\n-- The landing keeps 5 nights. Bus and rail files of one export run share a _loaded_at\n-- stamp but the rail file lands last, so a run can see bus(X) without rail(X).\n-- Filtering with >= re-reads the newest stamp and catches the late half; the\n-- duplicates that creates are harmless downstream (min / max / last-by-time).\nSELECT update_id, trip_id, start_date, route_id, vehicle_id, event_type,\n       schedule_relationship, event_time, feed, _batch_id, _loaded_at\nFROM trip_updates\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  -- coalesce: a first run that saw an empty landing leaves max() NULL, and NULL >= x is never true\n  AND (_loaded_at IS NULL OR _loaded_at >= coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trips_history\n-- Whole timetable per version, kept 7 nights. One file per export, so > is enough.\nSELECT trip_id, route_id, service_id, direction_id, trip_headsign, first_departure,\n       feed_version, feed_start_date, _batch_id, _loaded_at\nFROM trips\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  AND (_loaded_at IS NULL OR _loaded_at > coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trip_actuals\nWITH RECURSIVE\n-- ---------- realtime events: trim and type ----------\ntu0 AS (\n  SELECT update_id, _loaded_at,\n         trim(trip_id) AS tid,\n         replace(replace(replace(replace(trim(coalesce(start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS sd8,\n         trim(coalesce(event_time, '')) AS et,\n         lower(trim(coalesce(event_type, ''))) AS ety,\n         upper(trim(coalesce(schedule_relationship, ''))) AS rel,\n         trim(coalesce(vehicle_id, '')) AS veh,\n         trim(coalesce(route_id, '')) AS rte\n  FROM trip_updates_history\n),\ntu1 AS (\n  SELECT update_id, _loaded_at, veh,\n    CASE WHEN tid LIKE '%.0' THEN substr(tid, 1, length(tid) - 2) ELSE tid END AS tid,\n    CASE WHEN sd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'\n          AND date(substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2))\n              = substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2)\n         THEN substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2) END AS sd,\n    CASE\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) >= 12\n        THEN CAST(et AS INTEGER) / 1000                                   -- epoch millis\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) BETWEEN 9 AND 11\n        THEN CAST(et AS INTEGER)                                          -- epoch seconds\n      WHEN et GLOB '[0-9]*.[0-9]*' AND NOT et GLOB '*[^0-9.]*'\n        THEN CASE WHEN CAST(et AS REAL) >= 100000000000.0\n                  THEN CAST(CAST(et AS REAL) / 1000 AS INTEGER)\n                  ELSE CAST(CAST(et AS REAL) AS INTEGER) END               -- float epoch\n      WHEN et GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*'\n        THEN CAST(strftime('%s', replace(et, 'T', ' ')) AS INTEGER)       -- ISO text\n    END AS et_s,\n    CASE\n      WHEN ety IN ('start','started','starting','starts','depart','departed','departing','departure','dep','dpt',\n                   'begin','began','begun','begins','trip_start','tripstart','start_trip','trip-start','trip started',\n                   'in_progress','in-progress','inprogress','running','underway','en_route','enroute',\n                   'abfahrt','salida','départ','partenza','vertrek','s','st','str') THEN 'started'\n      WHEN ety IN ('end','ended','ending','ends','finish','finished','finishes','complete','completed','completes',\n                   'arrive','arrived','arriving','arrival','arr','trip_end','tripend','end_trip','trip-end','trip ended',\n                   'trip_complete','tripcomplete','done','terminated','terminate','terminus',\n                   'ankunft','llegada','arrivée','arrivee','arrivo','aankomst','fin','fine','e','en','cmp') THEN 'completed'\n      WHEN ety IN ('cancel','canceled','cancelled','cancellation','cancelation','cancels','canc','cncl','cxl','cx','cnl',\n                   'trip_cancel','tripcancel','trip_canceled','trip_cancelled','trip-cancel',\n                   'abort','aborted','skipped','skip','no_show','noshow','no-show','dropped','withdrawn',\n                   'ausfall','entfällt','entfaellt','entfallen','storniert','abgesagt',\n                   'annulé','annule','annulation','annulée','annulee','cancelado','cancelada','cancelación','cancelacion',\n                   'annullato','annullata','geannuleerd','c','can')\n        OR rel IN ('CANCELED', 'CANCELLED', 'CANCEL') THEN 'cancelled'\n    END AS st,\n    CASE WHEN lower(rte) IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-', 'unknown') THEN NULL ELSE rte END AS rte\n  FROM tu0\n  WHERE tid <> '' AND lower(tid) NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\n-- ---------- vehicle: digits only (recursive strip over distinct values) ----------\nvraw AS (SELECT DISTINCT veh FROM tu1 WHERE veh <> ''),\nvstrip(veh, rest, outp) AS (\n  SELECT veh, CASE WHEN veh LIKE '%.0' THEN substr(veh, 1, length(veh) - 2) ELSE veh END, '' FROM vraw\n  UNION ALL\n  SELECT veh, substr(rest, 2),\n         outp || CASE WHEN substr(rest, 1, 1) GLOB '[0-9]' THEN substr(rest, 1, 1) ELSE '' END\n  FROM vstrip WHERE rest <> ''\n),\nvmap AS (SELECT veh, nullif(outp, '') AS vclean FROM vstrip WHERE rest = ''),\n-- ---------- timetable: trim, parse first_departure, identify files ----------\ntt0 AS (\n  SELECT trim(trip_id) AS tid,\n         trim(coalesce(route_id, '')) AS rte,\n         trim(coalesce(first_departure, '')) AS fd,\n         replace(replace(replace(replace(trim(coalesce(feed_start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS fsd8,\n         _batch_id, _loaded_at,\n         coalesce(_loaded_at, '') || '|' || coalesce(_batch_id, '') AS fkey\n  FROM trips_history\n),\ntt1 AS (\n  SELECT _batch_id, _loaded_at, fkey,\n    CASE WHEN tid LIKE '%.0' THEN substr(tid, 1, length(tid) - 2) ELSE tid END AS tid,\n    CASE WHEN lower(rte) IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-') THEN NULL ELSE rte END AS rte,\n    CASE WHEN fsd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'\n         THEN substr(fsd8,1,4) || '-' || substr(fsd8,5,2) || '-' || substr(fsd8,7,2) END AS fsd,\n    -- a spreadsheet may have turned the time into a 1899/1900 datetime: keep the time, remember the day\n    CASE WHEN fd GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][ T][0-9]*' THEN trim(substr(fd, 12)) ELSE fd END AS ftime,\n    CASE WHEN fd GLOB '1899-12-31*' OR fd GLOB '1900-01-01*' THEN 86400\n         WHEN fd GLOB '1900-01-02*' THEN 172800\n         ELSE 0 END AS dayoff\n  FROM tt0\n  WHERE tid <> '' AND lower(tid) NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\ntt2 AS (\n  SELECT *,\n    CASE WHEN upper(ftime) LIKE '%PM' OR upper(ftime) LIKE '%P.M.' THEN 1 ELSE 0 END AS pm,\n    CASE WHEN upper(ftime) LIKE '%AM' OR upper(ftime) LIKE '%A.M.' THEN 1 ELSE 0 END AS am,\n    trim(replace(replace(replace(replace(upper(ftime), 'P.M.', ''), 'A.M.', ''), 'PM', ''), 'AM', '')) AS core\n  FROM tt1\n),\ntt3 AS (\n  SELECT *,\n    CASE WHEN instr(core, ':') > 0 THEN substr(core, 1, instr(core, ':') - 1) END AS hh,\n    CASE WHEN instr(core, ':') > 0 THEN substr(core, instr(core, ':') + 1) END AS r1\n  FROM tt2\n),\ntt4 AS (\n  SELECT *,\n    CASE WHEN r1 IS NULL THEN NULL WHEN instr(r1, ':') > 0 THEN substr(r1, 1, instr(r1, ':') - 1) ELSE r1 END AS mm,\n    CASE WHEN r1 IS NULL THEN NULL WHEN instr(r1, ':') > 0 THEN substr(r1, instr(r1, ':') + 1) ELSE '0' END AS ss0\n  FROM tt3\n),\ntt5 AS (\n  SELECT *,\n    CASE WHEN ss0 IS NULL THEN NULL WHEN instr(ss0, '.') > 0 THEN substr(ss0, 1, instr(ss0, '.') - 1) ELSE ss0 END AS ss\n  FROM tt4\n),\ntt AS (\n  SELECT tid, rte, fsd, fkey, _batch_id, _loaded_at,\n    CASE\n      WHEN hh IS NOT NULL AND hh <> '' AND NOT hh GLOB '*[^0-9]*' AND length(hh) <= 3\n       AND mm IS NOT NULL AND mm <> '' AND NOT mm GLOB '*[^0-9]*' AND length(mm) <= 2\n       AND ss IS NOT NULL AND ss <> '' AND NOT ss GLOB '*[^0-9]*' AND length(ss) <= 2\n       AND CAST(mm AS INTEGER) < 60 AND CAST(ss AS INTEGER) < 60\n        THEN dayoff\n           + (CASE WHEN pm = 1 AND CAST(hh AS INTEGER) < 12 THEN CAST(hh AS INTEGER) + 12\n                   WHEN am = 1 AND CAST(hh AS INTEGER) = 12 THEN 0\n                   ELSE CAST(hh AS INTEGER) END) * 3600\n           + CAST(mm AS INTEGER) * 60 + CAST(ss AS INTEGER)\n      WHEN core GLOB '[0-9][0-9][0-9][0-9][0-9][0-9]'                       -- HHMMSS\n        THEN CAST(substr(core,1,2) AS INTEGER) * 3600 + CAST(substr(core,3,2) AS INTEGER) * 60 + CAST(substr(core,5,2) AS INTEGER)\n      WHEN core GLOB '[0-9].[0-9]*' AND NOT core GLOB '*[^0-9.]*' AND CAST(core AS REAL) < 3.0\n        THEN CAST(round(CAST(core AS REAL) * 86400) AS INTEGER)              -- fraction of a day\n    END AS dep_secs\n  FROM tt5\n),\n-- one row per trip per file\ntt_d AS (\n  SELECT tid, rte, dep_secs, fkey FROM (\n    SELECT tid, rte, dep_secs, fkey,\n           row_number() OVER (PARTITION BY tid, fkey ORDER BY (dep_secs IS NULL), (rte IS NULL)) AS rn\n    FROM tt\n  ) WHERE rn = 1\n),\n-- a file's start date is the date its rows carry (fallback: the day it was published)\nfiles AS (\n  SELECT fkey, coalesce(max(fsd), max(_batch_id)) AS fsd, max(_loaded_at) AS la, max(_batch_id) AS bid\n  FROM tt GROUP BY fkey\n),\n-- several files for one start date: the latest sent is the one in force (resend with fixes)\nin_force AS (\n  SELECT fsd, fkey FROM (\n    SELECT fsd, fkey, row_number() OVER (PARTITION BY fsd ORDER BY la DESC, bid DESC) AS rn FROM files\n  ) WHERE rn = 1 AND fsd IS NOT NULL\n),\nlate AS (SELECT tid, max(dep_secs) AS mxdep FROM tt GROUP BY tid),\n-- ---------- events with a service day ----------\nev AS (\n  SELECT u.update_id, u._loaded_at, u.tid, u.et_s, u.st, u.rte, v.vclean,\n    coalesce(u.sd,\n      CASE WHEN u.et_s IS NULL THEN NULL\n           WHEN ((u.et_s - 25200) % 86400) < 14400 AND coalesce(l.mxdep, 0) >= 86400\n             THEN date(u.et_s - 25200 - 86400, 'unixepoch')   -- early-morning report of a past-midnight trip\n           ELSE date(u.et_s - 25200, 'unixepoch') END) AS svc\n  FROM tu1 u\n  LEFT JOIN vmap v ON v.veh = u.veh\n  LEFT JOIN late l ON l.tid = u.tid\n),\nevs AS (SELECT * FROM ev WHERE svc IS NOT NULL),\ngrp AS (\n  SELECT tid, svc,\n    min(CASE WHEN st = 'started' AND et_s >= CAST(strftime('%s', svc) AS INTEGER) + 25200 THEN et_s END) AS first_valid_start,\n    min(CASE WHEN st = 'started' THEN et_s END) AS first_any_start\n  FROM evs GROUP BY tid, svc\n),\nlast_ev AS (\n  SELECT tid, svc, st FROM (\n    SELECT tid, svc, st,\n           row_number() OVER (PARTITION BY tid, svc ORDER BY (et_s IS NULL), et_s DESC, _loaded_at DESC, update_id DESC) AS rn\n    FROM evs\n  ) WHERE rn = 1\n),\nfirst_veh AS (\n  SELECT tid, svc, vclean FROM (\n    SELECT tid, svc, vclean,\n           row_number() OVER (PARTITION BY tid, svc\n             ORDER BY (et_s IS NULL OR et_s < CAST(strftime('%s', svc) AS INTEGER) + 25200), (vclean IS NULL), (et_s IS NULL), et_s) AS rn\n    FROM evs WHERE st = 'started'\n  ) WHERE rn = 1\n),\nfeed_route AS (\n  SELECT tid, svc, rte FROM (\n    SELECT tid, svc, rte, row_number() OVER (PARTITION BY tid, svc ORDER BY (et_s IS NULL), et_s) AS rn\n    FROM evs WHERE rte IS NOT NULL\n  ) WHERE rn = 1\n),\n-- ---------- the timetable in force on the service day ----------\nbase AS (\n  SELECT g.tid, g.svc, g.first_valid_start, g.first_any_start,\n         (SELECT f.fkey FROM in_force f WHERE f.fsd <= g.svc ORDER BY f.fsd DESC LIMIT 1) AS fkey\n  FROM grp g\n),\njoined AS (\n  SELECT b.*, t.rte AS tt_rte, t.dep_secs, (t.tid IS NOT NULL) AS listed\n  FROM base b LEFT JOIN tt_d t ON t.tid = b.tid AND t.fkey = b.fkey\n),\ncalc AS (\n  SELECT j.tid,\n    CASE WHEN j.listed THEN j.svc ELSE coalesce(date(j.first_any_start - 25200, 'unixepoch'), j.svc) END AS service_date,\n    CASE WHEN j.listed THEN coalesce(j.tt_rte, fr.rte) ELSE fr.rte END AS route_id,\n    CASE WHEN j.listed AND j.dep_secs IS NOT NULL THEN CAST(strftime('%s', j.svc) AS INTEGER) + j.dep_secs + 25200 END AS sched0,\n    CASE WHEN j.listed THEN j.first_valid_start ELSE j.first_any_start END AS act_s,\n    le.st AS status,\n    fv.vclean AS vehicle_id,\n    CASE WHEN j.listed THEN 0 ELSE 1 END AS unscheduled\n  FROM joined j\n  LEFT JOIN last_ev le ON le.tid = j.tid AND le.svc = j.svc\n  LEFT JOIN first_veh fv ON fv.tid = j.tid AND fv.svc = j.svc\n  LEFT JOIN feed_route fr ON fr.tid = j.tid AND fr.svc = j.svc\n),\n-- a departure a day off its timetable time is a time that lost its 24h (spreadsheet), not a day-late bus\ncalc2 AS (\n  SELECT *,\n    CASE WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 > 72000 THEN sched0 + 86400\n         WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 < -72000 THEN sched0 - 86400\n         ELSE sched0 END AS sched_s\n  FROM calc\n),\nfinal AS (\n  SELECT *, row_number() OVER (PARTITION BY tid, service_date ORDER BY (act_s IS NULL), (status IS NULL)) AS rn\n  FROM calc2\n)\nSELECT CAST(tid AS TEXT) AS trip_id,\n       CAST(service_date AS TEXT) AS service_date,\n       CAST(route_id AS TEXT) AS route_id,\n       strftime('%Y-%m-%dT%H:%M:%SZ', sched_s, 'unixepoch') AS scheduled_start,\n       strftime('%Y-%m-%dT%H:%M:%SZ', act_s, 'unixepoch') AS actual_start,\n       CAST(act_s - sched_s AS INTEGER) AS delay_s,\n       status,\n       vehicle_id,\n       unscheduled\nFROM final\nWHERE rn = 1 AND service_date IS NOT NULL;\n"
+    }
+  ],
+  "latest_code": "/* dag.yml\ndag: the_timetable\nschedule: nightly\ntasks:\n  trip_updates_history:\n    materialized: incremental\n    incremental_strategy: merge\n    unique_key: [update_id]\n    depends_on: [trip_updates]\n  trips_history:\n    materialized: incremental\n    incremental_strategy: merge\n    unique_key: [trip_id, feed_version, feed_start_date, _batch_id, _loaded_at]\n    depends_on: [trips]\n  trip_actuals:\n    materialized: table\n    depends_on: [trip_updates_history, trips_history]\n*/\n\n-- task: trip_updates_history\nSELECT DISTINCT update_id, trip_id, start_date, route_id, vehicle_id, event_type,\n       schedule_relationship, event_time, feed, _batch_id, _loaded_at\nFROM trip_updates\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  AND (_loaded_at IS NULL OR _loaded_at >= coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trips_history\nSELECT DISTINCT trip_id, route_id, service_id, direction_id, trip_headsign, first_departure,\n       feed_version, feed_start_date, _batch_id, _loaded_at\nFROM trips\nWHERE trip_id IS NOT NULL\n{% if is_incremental() %}\n  AND (_loaded_at IS NULL OR _loaded_at >= coalesce((SELECT max(_loaded_at) FROM {{ this }}), ''))\n{% endif %}\n;\n\n-- task: trip_actuals\nWITH RECURSIVE\ntu0 AS (\n  SELECT update_id, _loaded_at,\n         trim(trip_id) AS tid,\n         replace(replace(replace(replace(trim(coalesce(start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS sd8,\n         trim(coalesce(event_time, '')) AS et,\n         lower(trim(coalesce(event_type, ''))) AS ety,\n         upper(trim(coalesce(schedule_relationship, ''))) AS rel,\n         trim(coalesce(vehicle_id, '')) AS veh,\n         trim(coalesce(route_id, '')) AS rte\n  FROM trip_updates_history\n),\ntu1 AS (\n  SELECT update_id, _loaded_at, veh,\n    CASE WHEN tid LIKE '%.0' THEN substr(tid, 1, length(tid) - 2) ELSE tid END AS tid,\n    CASE WHEN sd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'\n          AND date(substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2))\n              = substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2)\n         THEN substr(sd8,1,4) || '-' || substr(sd8,5,2) || '-' || substr(sd8,7,2) END AS sd,\n    CASE\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) >= 12 THEN CAST(et AS INTEGER) / 1000\n      WHEN et GLOB '[0-9]*' AND NOT et GLOB '*[^0-9]*' AND length(et) BETWEEN 9 AND 11 THEN CAST(et AS INTEGER)\n      WHEN et GLOB '[0-9]*.[0-9]*' AND NOT et GLOB '*[^0-9.]*'\n        THEN CASE WHEN CAST(et AS REAL) >= 100000000000.0 THEN CAST(CAST(et AS REAL) / 1000 AS INTEGER) ELSE CAST(CAST(et AS REAL) AS INTEGER) END\n      WHEN et GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN CAST(strftime('%s', replace(et, 'T', ' ')) AS INTEGER)\n    END AS et_s,\n    CASE\n      WHEN ety IN ('start','started','starting','starts','depart','departed','departing','departure','dep','dpt','begin','began','begun','begins','trip_start','tripstart','start_trip','trip-start','trip started','in_progress','in-progress','inprogress','running','underway','en_route','enroute','abfahrt','salida','départ','partenza','vertrek','s','st','str') THEN 'started'\n      WHEN ety IN ('end','ended','ending','ends','finish','finished','finishes','complete','completed','completes','arrive','arrived','arriving','arrival','arr','trip_end','tripend','end_trip','trip-end','trip ended','trip_complete','tripcomplete','done','terminated','terminate','terminus','ankunft','llegada','arrivée','arrivee','arrivo','aankomst','fin','fine','e','en','cmp') THEN 'completed'\n      WHEN ety IN ('cancel','canceled','cancelled','cancellation','cancelation','cancels','canc','cncl','cxl','cx','cnl','trip_cancel','tripcancel','trip_canceled','trip_cancelled','trip-cancel','abort','aborted','skipped','skip','no_show','noshow','no-show','dropped','withdrawn','ausfall','entfällt','entfaellt','entfallen','storniert','abgesagt','annulé','annule','annulation','annulée','annulee','cancelado','cancelada','cancelación','cancelacion','annullato','annullata','geannuleerd','c','can') OR rel IN ('CANCELED','CANCELLED','CANCEL') THEN 'cancelled'\n    END AS st,\n    CASE WHEN lower(rte) IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-', 'unknown') THEN NULL ELSE rte END AS rte\n  FROM tu0\n  WHERE tid <> '' AND lower(tid) NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\nvraw AS (\n  SELECT DISTINCT CASE WHEN veh LIKE '%.0' THEN substr(veh, 1, length(veh) - 2) ELSE veh END AS veh FROM tu1 WHERE veh <> ''\n),\nvfast AS (\n  SELECT veh, veh AS vclean FROM vraw WHERE veh GLOB '[0-9]*' AND NOT veh GLOB '*[^0-9]*'\n),\nvstrip(veh, rest, outp) AS (\n  SELECT veh, substr(veh, 1, 48), '' FROM vraw WHERE NOT (veh GLOB '[0-9]*' AND NOT veh GLOB '*[^0-9]*')\n  UNION ALL\n  SELECT veh, substr(rest, 2), outp || CASE WHEN substr(rest, 1, 1) GLOB '[0-9]' THEN substr(rest, 1, 1) ELSE '' END\n  FROM vstrip WHERE rest <> ''\n),\nvmap AS (\n  SELECT veh, vclean FROM vfast\n  UNION ALL\n  SELECT veh, nullif(outp, '') FROM vstrip WHERE rest = ''\n),\ntu2 AS (\n  SELECT tu1.*, v.vclean FROM tu1\n  LEFT JOIN vmap v ON v.veh = CASE WHEN tu1.veh LIKE '%.0' THEN substr(tu1.veh, 1, length(tu1.veh) - 2) ELSE tu1.veh END\n),\ntt_raw AS (\n  SELECT\n    CASE WHEN tid0 LIKE '%.0' THEN substr(tid0, 1, length(tid0) - 2) ELSE tid0 END AS tid,\n    CASE WHEN rte0 IN ('', '\\N', 'null', 'none', 'n/a', 'na', 'nan', '-') THEN NULL ELSE rtex END AS rte,\n    CASE WHEN fsd8 GLOB '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' THEN substr(fsd8,1,4) || '-' || substr(fsd8,5,2) || '-' || substr(fsd8,7,2) END AS fsd,\n    coalesce(_loaded_at, '') || '|' || coalesce(_batch_id, '') AS fkey,\n    _batch_id, _loaded_at,\n    CASE WHEN uf LIKE '%PM%' OR uf LIKE '%P.M.%' THEN 1 ELSE 0 END AS pm,\n    CASE WHEN (uf LIKE '%AM%' OR uf LIKE '%A.M.%') AND uf NOT LIKE '%PM%' AND uf NOT LIKE '%P.M.%' THEN 1 ELSE 0 END AS am,\n    trim(replace(replace(replace(replace(uf, 'P.M.', ''), 'A.M.', ''), 'PM', ''), 'AM', '')) AS core,\n    CASE WHEN fd GLOB '1899-12-31*' OR fd GLOB '1900-01-01*' THEN 86400 WHEN fd GLOB '1900-01-02*' THEN 172800 ELSE 0 END AS dayoff\n  FROM (\n    SELECT trim(trip_id) AS tid0, lower(trim(coalesce(route_id, ''))) AS rte0, trim(coalesce(route_id, '')) AS rtex,\n           trim(coalesce(first_departure, '')) AS fd,\n           upper(CASE WHEN trim(coalesce(first_departure, '')) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' THEN trim(substr(trim(first_departure), 12)) ELSE trim(coalesce(first_departure, '')) END) AS uf,\n           replace(replace(replace(replace(trim(coalesce(feed_start_date, '')), '-', ''), '/', ''), '.', ''), ' ', '') AS fsd8,\n           _batch_id, _loaded_at\n    FROM trips_history\n  )\n  WHERE tid0 <> '' AND tid0 NOT IN ('\\N', 'null', 'none', 'n/a', 'na', 'nan', 'trip_id')\n),\ntt AS (\n  SELECT tid, rte, fsd, fkey, _batch_id, _loaded_at,\n    CASE\n      WHEN core GLOB '[0-9]*:[0-9][0-9]:[0-9][0-9]*' THEN\n        dayoff + (CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER)\n          + CASE WHEN pm = 1 AND CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER) < 12 THEN 12\n                 WHEN am = 1 AND CAST(substr(core, 1, instr(core, ':') - 1) AS INTEGER) = 12 THEN -12 ELSE 0 END) * 3600\n        + CAST(substr(core, instr(core, ':') + 1, 2) AS INTEGER) * 60\n        + CAST(substr(core, instr(core, ':') + 4, 2) AS INTEGER)\n      WHEN core GLOB '[0-9][0-9][0-9][0-9][0-9][0-9]'\n        THEN CAST(substr(core, 1, 2) AS INTEGER) * 3600 + CAST(substr(core, 3, 2) AS INTEGER) * 60 + CAST(substr(core, 5, 2) AS INTEGER)\n    END AS dep_secs\n  FROM tt_raw\n),\ntt_d AS (SELECT tid, fkey, max(dep_secs) AS dep_secs, max(rte) AS rte FROM tt GROUP BY tid, fkey),\nfiles AS (SELECT fkey, coalesce(max(fsd), max(_batch_id)) AS fsd, max(_loaded_at) AS la, max(_batch_id) AS bid FROM tt GROUP BY fkey),\nin_force AS (SELECT fsd, fkey FROM (SELECT fsd, fkey, row_number() OVER (PARTITION BY fsd ORDER BY la DESC, bid DESC) AS rn FROM files) WHERE rn = 1 AND fsd IS NOT NULL),\nlate AS (SELECT tid, max(dep_secs) AS mx FROM tt GROUP BY tid),\nev AS (\n  SELECT tid, et_s, st, rte, vclean, _loaded_at, update_id, sd AS svc FROM tu2 WHERE sd IS NOT NULL\n  UNION ALL\n  SELECT u.tid, u.et_s, u.st, u.rte, u.vclean, u._loaded_at, u.update_id,\n    CASE WHEN u.et_s IS NULL THEN NULL\n         WHEN ((u.et_s - 25200) % 86400) < 14400 AND coalesce(l.mx, 0) >= 86400 THEN date(u.et_s - 25200 - 86400, 'unixepoch')\n         ELSE date(u.et_s - 25200, 'unixepoch') END\n  FROM tu2 u LEFT JOIN late l ON l.tid = u.tid WHERE u.sd IS NULL\n),\nagg AS (\n  SELECT tid, svc,\n    CAST(strftime('%s', svc) AS INTEGER) + 25200 AS day0,\n    min(CASE WHEN st = 'started' AND et_s >= CAST(strftime('%s', svc) AS INTEGER) + 25200 THEN et_s END) AS first_valid_start,\n    min(CASE WHEN st = 'started' THEN et_s END) AS first_any_start,\n    max(printf('%012d', coalesce(et_s, -1)) || coalesce(_loaded_at, '') || update_id || '|' || coalesce(st, '')) AS lastkey,\n    min(CASE WHEN st = 'started' THEN printf('%d%d%012d', CASE WHEN et_s IS NULL OR et_s < CAST(strftime('%s', svc) AS INTEGER) + 25200 THEN 1 ELSE 0 END, CASE WHEN vclean IS NULL THEN 1 ELSE 0 END, coalesce(et_s, 0)) || '|' || coalesce(vclean, '') END) AS vehkey,\n    min(CASE WHEN rte IS NOT NULL THEN printf('%012d', coalesce(et_s, 0)) || '|' || rte END) AS rkey\n  FROM ev WHERE svc IS NOT NULL GROUP BY tid, svc\n),\ngrp AS (\n  SELECT tid, svc, day0, first_valid_start, first_any_start,\n         nullif(substr(lastkey, instr(lastkey, '|') + 1), '') AS status,\n         nullif(substr(vehkey, instr(vehkey, '|') + 1), '') AS vehicle_id,\n         substr(rkey, instr(rkey, '|') + 1) AS feed_rte\n  FROM agg\n),\nvers AS (SELECT fsd, fkey, lead(fsd) OVER (ORDER BY fsd) AS nfsd FROM in_force),\nbase AS (\n  SELECT g.tid, g.svc, g.day0, g.first_valid_start, g.first_any_start, g.status, g.vehicle_id, g.feed_rte, v.fkey\n  FROM grp g LEFT JOIN vers v ON v.fsd <= g.svc AND (v.nfsd IS NULL OR g.svc < v.nfsd)\n),\njoined AS (\n  SELECT b.*, t.rte AS tt_rte, t.dep_secs, (t.tid IS NOT NULL) AS listed\n  FROM base b LEFT JOIN tt_d t ON t.tid = b.tid AND t.fkey = b.fkey\n),\ncalc AS (\n  SELECT j.tid,\n    CASE WHEN j.listed THEN j.svc ELSE coalesce(date(j.first_any_start - 25200, 'unixepoch'), j.svc) END AS service_date,\n    CASE WHEN j.listed THEN coalesce(j.tt_rte, j.feed_rte) ELSE j.feed_rte END AS route_id,\n    CASE WHEN j.listed AND j.dep_secs IS NOT NULL THEN j.day0 + j.dep_secs END AS sched0,\n    CASE WHEN j.listed THEN j.first_valid_start ELSE j.first_any_start END AS act_s,\n    j.status, j.vehicle_id,\n    CASE WHEN j.listed THEN 0 ELSE 1 END AS unscheduled\n  FROM joined j\n),\ncalc2 AS (\n  SELECT *, CASE WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 > 72000 THEN sched0 + 86400 WHEN sched0 IS NOT NULL AND act_s IS NOT NULL AND act_s - sched0 < -72000 THEN sched0 - 86400 ELSE sched0 END AS sched_s\n  FROM calc\n),\nfinal AS (\n  SELECT *, row_number() OVER (PARTITION BY tid, service_date ORDER BY (act_s IS NULL), (status IS NULL)) AS rn FROM calc2\n)\nSELECT CAST(tid AS TEXT) AS trip_id, CAST(service_date AS TEXT) AS service_date, CAST(route_id AS TEXT) AS route_id,\n       strftime('%Y-%m-%dT%H:%M:%SZ', sched_s, 'unixepoch') AS scheduled_start,\n       strftime('%Y-%m-%dT%H:%M:%SZ', act_s, 'unixepoch') AS actual_start,\n       CAST(act_s - sched_s AS INTEGER) AS delay_s, status, vehicle_id, unscheduled\nFROM final WHERE rn = 1 AND service_date IS NOT NULL;\n",
+  "result": {
+    "status": "scored",
+    "run_status": "ok",
+    "score": 0.9446,
+    "accuracy": 0.9446,
+    "work": "1.2x median",
+    "points": 917871,
+    "possible": 971685,
+    "keys_matched": 107853,
+    "keys_total": 107965,
+    "rows_emitted": 108159,
+    "rows_spurious": 306,
+    "rows_duplicate": 0,
+    "penalty_points": 612,
+    "crashed_at_record": null,
+    "failed_task": null,
+    "runtime_s": 280.966,
+    "error": null,
+    "traceback": null,
+    "statements": 3,
+    "rank": 3,
+    "participants": 9,
+    "percentile": 33.3,
+    "finish_points": 120,
+    "is_host": false,
+    "fields": [
+      {
+        "name": "trip_id",
+        "possible": 107965,
+        "correct": 107853,
+        "wrong": 0,
+        "missed": 112
+      },
+      {
+        "name": "service_date",
+        "possible": 107965,
+        "correct": 107853,
+        "wrong": 0,
+        "missed": 112
+      },
+      {
+        "name": "route_id",
+        "possible": 107965,
+        "correct": 107853,
+        "wrong": 0,
+        "missed": 112
+      },
+      {
+        "name": "scheduled_start",
+        "possible": 107965,
+        "correct": 84350,
+        "wrong": 47,
+        "missed": 23568
+      },
+      {
+        "name": "actual_start",
+        "possible": 107965,
+        "correct": 107660,
+        "wrong": 176,
+        "missed": 129
+      },
+      {
+        "name": "delay_s",
+        "possible": 107965,
+        "correct": 85889,
+        "wrong": 128,
+        "missed": 21948
+      },
+      {
+        "name": "status",
+        "possible": 107965,
+        "correct": 107138,
+        "wrong": 715,
+        "missed": 112
+      },
+      {
+        "name": "vehicle_id",
+        "possible": 107965,
+        "correct": 105468,
+        "wrong": 2368,
+        "missed": 129
+      },
+      {
+        "name": "unscheduled",
+        "possible": 107965,
+        "correct": 107853,
+        "wrong": 0,
+        "missed": 112
+      }
+    ],
+    "hazards": [
+      {
+        "key": "clock_reset",
+        "label": "A unit clock not yet set",
+        "rate_pct": 2.5,
+        "records": 2495,
+        "survived_pct": 93.8,
+        "possible": 22455,
+        "correct": 21071,
+        "threatens": [
+          "actual_start",
+          "delay_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  event_time=1487  vehicle_id=1846"
+        },
+        "why": "A unit that boots at the depot reports its first trip before its GPS has set the clock, so the start is stamped 1970 or 1980. The report is real and the vehicle is right; the time is no time, and a delay computed from it is 56 years."
+      },
+      {
+        "key": "date_omitted",
+        "label": "The day left off the row",
+        "rate_pct": 25.0,
+        "records": 7642,
+        "survived_pct": 92.8,
+        "possible": 68778,
+        "correct": 63841,
+        "threatens": [
+          "service_date",
+          "trip_id",
+          "status",
+          "actual_start",
+          "delay_s",
+          "route_id"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nstart_date=20261022  event_type=start  event_time=2026-10-23T01:07:26Z\nstart_date=NULL  event_type=end  event_time=2026-10-23T01:54:41Z"
+        },
+        "why": "The service day is optional in GTFS-RT. The rail units fill it from an operating-day register that is blank after midnight until the unit restarts at the depot, so the reports after midnight are the ones without it, and those are exactly the reports whose calendar day is not their service day. The day has to be worked out from the timetable: the candidate day whose departure is nearest the report."
+      },
+      {
+        "key": "date_forms",
+        "label": "Dates with dashes in them",
+        "rate_pct": 12.0,
+        "records": 12667,
+        "survived_pct": 95.1,
+        "possible": 114003,
+        "correct": 108440,
+        "threatens": [
+          "service_date",
+          "trip_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nstart_date=20261028  event_type=start\nstart_date=2026-10-28  event_type=start\nstart_date=2026-10-28  event_type=end",
+          "field": "scheduled_start",
+          "expected": "2026-10-28T13:00:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nstart_date=2026-10-21  event_type=start\nstart_date=2026-10-21  event_type=end"
+        },
+        "why": "GTFS-RT writes a service day as 8 digits, and the ingest's newer build writes it with dashes. Both name the same day; as text they are 2 keys, so 1 trip lands in the table twice."
+      },
+      {
+        "key": "epoch_forms",
+        "label": "Times as millis or ISO text",
+        "rate_pct": 18.0,
+        "records": 19355,
+        "survived_pct": 94.8,
+        "possible": 174195,
+        "correct": 165114,
+        "threatens": [
+          "actual_start",
+          "delay_s",
+          "status",
+          "vehicle_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=start  event_time=1793007274288\nevent_type=end  event_time=1793008802130",
+          "field": "scheduled_start",
+          "expected": "2026-10-26T09:28:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  event_time=1791205627\nevent_type=end  event_time=1791208313291"
+        },
+        "why": "The bus units count seconds since 1970; the rail units count milliseconds, and 1 build of their firmware writes ISO text, some of it in the agency's local time with its offset. As text the forms sort in no useful order, so the last report and the first start are picked wrong."
+      },
+      {
+        "key": "event_words",
+        "label": "Start and end, in other words",
+        "rate_pct": 14.0,
+        "records": 15181,
+        "survived_pct": 94.9,
+        "possible": 136629,
+        "correct": 129689,
+        "threatens": [
+          "status",
+          "actual_start",
+          "vehicle_id",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=departure  event_time=1793352807\nevent_type=ARRIVED  event_time=1793355076",
+          "field": "scheduled_start",
+          "expected": "2026-10-30T09:28:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=Departed  event_time=1791249409\nevent_type=ARRIVED  event_time=1791252180"
+        },
+        "why": "The 2 suppliers' units name the same report their own way: DEPARTED or departure for a start, ARRIVED or arrival for an end, CANCELLED or canceled for a cancellation. The column is free text and nobody mapped one vocabulary onto the other."
+      },
+      {
+        "key": "vehicle_forms",
+        "label": "Fleet numbers in other forms",
+        "rate_pct": 14.0,
+        "records": 13477,
+        "survived_pct": 93.2,
+        "possible": 121293,
+        "correct": 113100,
+        "threatens": [
+          "vehicle_id"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  vehicle_id=RAIL3158\nevent_type=end  vehicle_id=NULL"
+        },
+        "why": "The fleet number is painted on the vehicle and typed into each unit at installation: with leading zeros, with blanks, or with BUS or RAIL in front. The number is the same; the text is not."
+      },
+      {
+        "key": "null_tokens",
+        "label": "NULL written as text",
+        "rate_pct": 25.0,
+        "records": 25930,
+        "survived_pct": 94.7,
+        "possible": 233370,
+        "correct": 221025,
+        "threatens": [
+          "vehicle_id",
+          "route_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=start  vehicle_id=2323  route_id=\\N\nevent_type=end  vehicle_id=\\N  route_id=\\N",
+          "field": "scheduled_start",
+          "expected": "2026-10-27T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  vehicle_id=2726  route_id=\\N\nevent_type=end  vehicle_id=2726  route_id=\\N"
+        },
+        "why": "A text export has to write NULL somehow, and each tool picks its own marker. Loaded into a text column the marker is a value like any other, so a trip with no vehicle looks like it had one named NULL."
+      },
+      {
+        "key": "trip_padding",
+        "label": "Trip ids with blanks",
+        "rate_pct": 5.0,
+        "records": 5502,
+        "survived_pct": 94.9,
+        "possible": 49518,
+        "correct": 47005,
+        "threatens": [
+          "trip_id",
+          "service_date",
+          "route_id",
+          "scheduled_start"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=2167984   event_type=start\ntrip_id=2167984   event_type=end",
+          "field": "scheduled_start",
+          "expected": "2026-10-29T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id= 2167984   event_type=start\ntrip_id= 2167984   event_type=end"
+        },
+        "why": "The rail units send the trip id inside a fixed-width field, and the ingest keeps the blanks. The id no longer equals the timetable's, so the trip looks like one the timetable does not list."
+      },
+      {
+        "key": "rt_route_stale",
+        "label": "A route id the poller cached",
+        "rate_pct": 10.0,
+        "records": 10253,
+        "survived_pct": 94.5,
+        "possible": 92277,
+        "correct": 87232,
+        "threatens": [
+          "route_id"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=7885502  route_id=44  event_type=start\ntrip_id=7885502  route_id=44  event_type=end"
+        },
+        "why": "The ingest fills the route on a report from a cache keyed by trip id, loaded when the ingest started. When the timetable moves a trip to another route the cache still names the old one, so the feed's route is right only for a trip the timetable has no row for."
+      },
+      {
+        "key": "stale_rt",
+        "label": "Old rows sent in a newer file",
+        "rate_pct": 8.0,
+        "records": 8523,
+        "survived_pct": 95.0,
+        "possible": 76707,
+        "correct": 72850,
+        "threatens": [
+          "status",
+          "service_date"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nupdate_id=tu0654929608  event_type=start  _batch_id=2026-10-13  _loaded_at=2026-10-14 12:11:37+00\nupdate_id=tu3309365369  event_type=start  _batch_id=2026-10-13  _loaded_at=2026-10-14 12:11:37+00\nupdate_id=tu5963801130  event_type=end  _batch_id=2026-10-13  _loaded_at=2026-10-14 12:11:37+00\nupdate_id=tu3309365369  event_type=start  _batch_id=2026-10-13  _loaded_at=2026-10-14 12:11:37+00\nupdate_id=tu5963801130  event_type=end  _batch_id=2026-10-13  _loaded_at=2026-10-14 12:11:37+00\nupdate_id=tu5963801130  event_type=end  _batch_id=2026-10-19  _loaded_at=2026-10-20 12:25:18+00"
+        },
+        "why": "When a day's export is run again by hand it re-exports every report the ingest still holds, under the day it ran. The same report then sits in 2 files, and the file's day says nothing about the trip's."
+      },
+      {
+        "key": "relanded",
+        "label": "The same row twice in a file",
+        "rate_pct": 20.0,
+        "records": 21538,
+        "survived_pct": 94.8,
+        "possible": 193842,
+        "correct": 183706,
+        "threatens": [
+          "status",
+          "vehicle_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nupdate_id=tu0422707016  event_type=start  _batch_id=2026-10-29  _loaded_at=2026-10-30 12:13:33+00\nupdate_id=tu3077142777  event_type=end  _batch_id=2026-10-29  _loaded_at=2026-10-30 12:13:33+00\nupdate_id=tu3077142777  event_type=end  _batch_id=2026-10-29  _loaded_at=2026-10-30 12:13:33+00",
+          "field": "scheduled_start",
+          "expected": "2026-10-30T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nupdate_id=tu3706458264  event_type=start  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nupdate_id=tu6360894025  event_type=end  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nupdate_id=tu6360894025  event_type=end  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nupdate_id=tu3706458264  event_type=start  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00"
+        },
+        "why": "The ingest polls the feed every 30 seconds and stores what it gets; a poll that overlaps the last one stores the same report again, under the same id and the same stamp."
+      },
+      {
+        "key": "two_nights",
+        "label": "Reported across 2 files",
+        "rate_pct": 10.8,
+        "records": 11593,
+        "survived_pct": 95.7,
+        "possible": 104337,
+        "correct": 99856,
+        "threatens": [
+          "status",
+          "actual_start",
+          "vehicle_id"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=Departed  event_time=1791249409  vehicle_id=1610  _batch_id=2026-10-05\nevent_type=ARRIVED  event_time=1791252180  vehicle_id=NULL  _batch_id=2026-10-07"
+        },
+        "why": "A file is cut at midnight on the agency's clock, and a trip that is running at midnight has its start in one day's file and its end in the next. The table is a log of reports; the row the planners want is the trip, settled across its files."
+      },
+      {
+        "key": "past_midnight",
+        "label": "A trip past 24:00:00",
+        "rate_pct": 11.1,
+        "records": 12435,
+        "survived_pct": 94.8,
+        "possible": 111915,
+        "correct": 106127,
+        "threatens": [
+          "service_date",
+          "scheduled_start",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=7885502  start_date=20261025  event_type=start  event_time=1793007274288  _batch_id=2026-10-26\ntrip_id=7885502  start_date=20261025  event_type=end  event_time=1793008802130  _batch_id=2026-10-26",
+          "field": "scheduled_start",
+          "expected": "2026-10-26T09:28:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=7885502  start_date=20261004  event_type=start  event_time=1791192561  _batch_id=2026-10-05\ntrip_id=7885502  start_date=20261004  event_type=end  event_time=1791193828  _batch_id=2026-10-05"
+        },
+        "why": "A GTFS timetable counts a service day past 24 hours: a 25:10:00 departure runs at 01:10 the next calendar day and belongs to the day before. Its reports are in the next day's file, and a function that reads 25:10:00 as a time of day reads nothing."
+      },
+      {
+        "key": "late_landing",
+        "label": "Exported after the run began",
+        "rate_pct": 23.8,
+        "records": 23202,
+        "survived_pct": 94.7,
+        "possible": 208818,
+        "correct": 197841,
+        "threatens": [
+          "status",
+          "actual_start",
+          "vehicle_id",
+          "route_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=start  _batch_id=2026-10-27  _loaded_at=2026-10-28 16:00:59+00\nevent_type=end  _batch_id=2026-10-27  _loaded_at=2026-10-28 16:00:59+00",
+          "field": "scheduled_start",
+          "expected": "2026-10-28T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  _batch_id=2026-10-06  _loaded_at=2026-10-08 16:06:29+00\nevent_type=end  _batch_id=2026-10-06  _loaded_at=2026-10-08 16:06:29+00"
+        },
+        "why": "The export runs after the last trip of the day ends, and on some nights it starts hours late; once it ran the next afternoon. That day's reports are first seen by the run after, under the earlier day's file. A pipeline that takes only the night's file never sees them."
+      },
+      {
+        "key": "cancelled",
+        "label": "A cancelled trip",
+        "rate_pct": 4.5,
+        "records": 4867,
+        "survived_pct": 97.5,
+        "possible": 43803,
+        "correct": 42712,
+        "threatens": [
+          "status",
+          "vehicle_id",
+          "actual_start"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=Cancelled  event_time=1793130720  vehicle_id=NULL  _batch_id=2026-10-27",
+          "field": "scheduled_start",
+          "expected": "2026-10-27T21:33:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=cancel  event_time=1791135540  vehicle_id=NULL  _batch_id=2026-10-04"
+        },
+        "why": "The dispatcher cancels a trip in the feed, and no vehicle ever reports it. The trip has a row all the same: its status is the cancellation, and nothing of a departure is known."
+      },
+      {
+        "key": "rail_late",
+        "label": "Rail rows after the run began",
+        "rate_pct": 15.1,
+        "records": 13412,
+        "survived_pct": 98.4,
+        "possible": 120708,
+        "correct": 118791,
+        "threatens": [
+          "status",
+          "actual_start",
+          "vehicle_id",
+          "delay_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nfeed=rail  event_type=start  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nfeed=rail  event_type=end  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nfeed=rail  event_type=end  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00\nfeed=rail  event_type=start  _batch_id=2026-10-05  _loaded_at=2026-10-06 12:17:50+00"
+        },
+        "why": "The nightly export stamps every file it writes with the time the run began, and the loader takes the files in turn, the rail file last. On a night the run began late enough, the rail rows arrive after the morning run with a stamp the run already read past: a watermark that takes only stamps newer than the last it saw never comes back for them, and only a lookback, a merge over the whole window, or a sensor that waits for both feeds holds them."
+      },
+      {
+        "key": "added_trip",
+        "label": "An unplanned extra trip",
+        "rate_pct": 5.0,
+        "records": 5567,
+        "survived_pct": 98.9,
+        "possible": 50103,
+        "correct": 49533,
+        "threatens": [
+          "route_id",
+          "scheduled_start",
+          "unscheduled",
+          "delay_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=X307283  route_id=L23  schedule_relationship=ADDED  event_type=start\ntrip_id=X307283  route_id=L23  schedule_relationship=ADDED  event_type=end"
+        },
+        "why": "The dispatcher puts an extra vehicle on a busy route, and the feed reports it as a trip the timetable does not list. It has no row in the schedule, so its route is the feed's own and it has no scheduled departure to be late against."
+      },
+      {
+        "key": "cancel_reversed",
+        "label": "Withdrawn, then it ran",
+        "rate_pct": 2.1,
+        "records": 2178,
+        "survived_pct": 95.1,
+        "possible": 19602,
+        "correct": 18636,
+        "threatens": [
+          "status",
+          "vehicle_id",
+          "actual_start"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=cancel  event_time=1793090880  vehicle_id=\\N  _batch_id=2026-10-27\nevent_type=start  event_time=1793092405  vehicle_id=3086  _batch_id=2026-10-27\nevent_type=end  event_time=1793095882  vehicle_id=3086  _batch_id=2026-10-27\nevent_type=start  event_time=1793092405  vehicle_id=3086  _batch_id=2026-10-28\nevent_type=end  event_time=1793095882  vehicle_id=3086  _batch_id=2026-10-28\nevent_type=cancel  event_time=1793090880  vehicle_id=\\N  _batch_id=2026-10-28",
+          "field": "scheduled_start",
+          "expected": "2026-10-27T09:08:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=cancel  event_time=1792738020  vehicle_id=NULL  _batch_id=2026-10-22\nevent_type=start  event_time=1792748052  vehicle_id=2146  _batch_id=2026-10-23\nevent_type=end  event_time=1792750335  vehicle_id=2146  _batch_id=2026-10-23"
+        },
+        "why": "A trip cancelled for lack of a driver is covered after all, and the vehicle reports it as usual. The cancellation and the reports are all in the log, and the last of them is what happened."
+      },
+      {
+        "key": "late_end",
+        "label": "Its end came in days later",
+        "rate_pct": 7.9,
+        "records": 8296,
+        "survived_pct": 97.0,
+        "possible": 74664,
+        "correct": 72453,
+        "threatens": [
+          "status"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=Departed  event_time=1791249409  vehicle_id=1610  _batch_id=2026-10-05\nevent_type=ARRIVED  event_time=1791252180  vehicle_id=NULL  _batch_id=2026-10-07"
+        },
+        "why": "A unit that loses its link holds its reports and sends them when it reconnects, days later for a vehicle parked at the depot. A run already wrote the trip as started; the end arrives under a later day's file, and only a pipeline that revisits the trip changes the row."
+      },
+      {
+        "key": "changeover",
+        "label": "A relief bus took over",
+        "rate_pct": 4.7,
+        "records": 5123,
+        "survived_pct": 94.3,
+        "possible": 46107,
+        "correct": 43482,
+        "threatens": [
+          "vehicle_id",
+          "actual_start",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=start  event_time=1793192722  vehicle_id=3192  _batch_id=2026-10-28\nevent_type=start  event_time=1793193802  vehicle_id=3015  _batch_id=2026-10-28\nevent_type=end  event_time=1793195988  vehicle_id=3192  _batch_id=2026-10-28",
+          "field": "scheduled_start",
+          "expected": "2026-10-28T13:00:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  event_time=1791940163  vehicle_id=2558  _batch_id=2026-10-13\nevent_type=start  event_time=1791940883  vehicle_id=1320  _batch_id=2026-10-13\nevent_type=end  event_time=1791942461  vehicle_id=2558  _batch_id=2026-10-13\nevent_type=end  event_time=1791942461  vehicle_id=2558  _batch_id=2026-10-19"
+        },
+        "why": "A vehicle is swapped at a relief point, and the second one reports a start of its own. The trip started once, with the first vehicle; taking the latest start, or the last vehicle, names the wrong one."
+      },
+      {
+        "key": "sparse_vehicle",
+        "label": "End rows with no fleet number",
+        "rate_pct": 21.6,
+        "records": 23472,
+        "survived_pct": 95.0,
+        "possible": 211248,
+        "correct": 200620,
+        "threatens": [
+          "vehicle_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\nevent_type=start  event_time=1793063756  vehicle_id=2323  _batch_id=2026-10-26\nevent_type=end  event_time=1793066718  vehicle_id=\\N  _batch_id=2026-10-26",
+          "field": "scheduled_start",
+          "expected": "2026-10-27T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\nevent_type=start  event_time=1791205627  vehicle_id=RAIL3158  _batch_id=2026-10-05\nevent_type=end  event_time=1791208313291  vehicle_id=NULL  _batch_id=2026-10-05"
+        },
+        "why": "The arrival message carries the stop and the time and leaves the vehicle field empty. The vehicle is known from the start; taking the newest row whole loses it."
+      },
+      {
+        "key": "early_departure",
+        "label": "Left ahead of its time",
+        "rate_pct": 9.5,
+        "records": 10357,
+        "survived_pct": 94.7,
+        "possible": 93213,
+        "correct": 88252,
+        "threatens": [
+          "delay_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=2167984  start_date=20261022  event_type=start  event_time=2026-10-23T01:07:26Z\ntrip_id=2167984  start_date=NULL  event_type=end  event_time=2026-10-23T01:54:41Z"
+        },
+        "why": "A bus leaves a timepoint early, which the planners count as a fault: the delay is negative, not zero and not its absolute value."
+      },
+      {
+        "key": "retimed",
+        "label": "A trip retimed in a later file",
+        "rate_pct": 17.2,
+        "records": 18296,
+        "survived_pct": 92.5,
+        "possible": 164664,
+        "correct": 152242,
+        "threatens": [
+          "scheduled_start",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=1882787  start_date=20261026  event_type=start  event_time=1793019733  vehicle_id=3133  _batch_id=2026-10-26\ntrip_id=1882787  start_date=20261026  event_type=end  event_time=1793022919  vehicle_id=3133  _batch_id=2026-10-26",
+          "field": "scheduled_start",
+          "expected": "2026-10-26T13:00:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=7960902  start_date=2026-10-18  event_type=start  event_time=1792350250  vehicle_id=2144  _batch_id=2026-10-18\ntrip_id=7960902  start_date=2026-10-18  event_type=end  event_time=1792354013  vehicle_id=2144  _batch_id=2026-10-18"
+        },
+        "why": "The planners move a trip's departure in a new version of the timetable. The version in force on the service day decides the scheduled time; the first file's time, or the newest file's, is wrong for the days in between."
+      },
+      {
+        "key": "rerouted",
+        "label": "A trip moved to a new route",
+        "rate_pct": 1.3,
+        "records": 1391,
+        "survived_pct": 94.7,
+        "possible": 12519,
+        "correct": 11852,
+        "threatens": [
+          "route_id"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=2464777  start_date=20261016  event_type=start  event_time=1792184115  vehicle_id=3102  _batch_id=2026-10-16\ntrip_id=2464777  start_date=20261016  event_type=end  event_time=1792186264  vehicle_id=NULL  _batch_id=2026-10-16"
+        },
+        "why": "A trip is moved to a neighbouring route in a new version. The route is the version's in force on the day, and the feed's cached route id, where it sends one, still says the old route."
+      },
+      {
+        "key": "version_ahead",
+        "label": "Announced ahead of its day",
+        "rate_pct": 5.3,
+        "records": 3954,
+        "survived_pct": 92.2,
+        "possible": 35586,
+        "correct": 32828,
+        "threatens": [
+          "scheduled_start",
+          "delay_s",
+          "route_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=2167984  start_date=20261030  event_type=start  event_time=1793409088  vehicle_id=2715  _batch_id=2026-10-30\ntrip_id=2167984  start_date=20261030  event_type=end  event_time=1793412073  vehicle_id=NULL  _batch_id=2026-10-30",
+          "field": "scheduled_start",
+          "expected": "2026-10-31T01:09:00Z"
+        },
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=1882787  start_date=NULL  event_type=cancel  event_time=1792752480  vehicle_id=  _batch_id=2026-10-23"
+        },
+        "why": "A timetable file is published a few days before it takes effect, with its start date in it. Until that day the earlier version is in force, so applying the newest file the night it lands retimes the days in between."
+      },
+      {
+        "key": "version_restated",
+        "label": "A file sent again, amended",
+        "rate_pct": 1.1,
+        "records": 1108,
+        "survived_pct": 99.6,
+        "possible": 9972,
+        "correct": 9930,
+        "threatens": [
+          "scheduled_start",
+          "delay_s"
+        ],
+        "example": null,
+        "handled": true,
+        "win": {
+          "raw": "trip_updates\ntrip_id=2167984  start_date=20261016  event_type=Departed  event_time=1792199627  vehicle_id=2558  _batch_id=2026-10-16\ntrip_id=2167984  start_date=20261016  event_type=ARRIVED  event_time=1792201918  vehicle_id=2558  _batch_id=2026-10-16"
+        },
+        "why": "A timetable file goes out with wrong times for a few trips and is sent again the next day for the same start date. Both land; the later publication is the one the agency ran, and a history keyed on the version alone keeps whichever came first."
+      },
+      {
+        "key": "feed_late",
+        "label": "Trips file after the run began",
+        "rate_pct": 8.1,
+        "records": 9071,
+        "survived_pct": 89.0,
+        "possible": 81639,
+        "correct": 72641,
+        "threatens": [
+          "route_id",
+          "scheduled_start",
+          "delay_s",
+          "unscheduled"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=2167984  start_date=20261030  event_type=start  event_time=1793409088  vehicle_id=2715  _batch_id=2026-10-30\ntrip_id=2167984  start_date=20261030  event_type=end  event_time=1793412073  vehicle_id=NULL  _batch_id=2026-10-30",
+          "field": "scheduled_start",
+          "expected": "2026-10-31T01:09:00Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "trip_updates\ntrip_id=2167984  start_date=20261016  event_type=Departed  event_time=1792199627  vehicle_id=2558  _batch_id=2026-10-16\ntrip_id=2167984  start_date=20261016  event_type=ARRIVED  event_time=1792201918  vehicle_id=2558  _batch_id=2026-10-16"
+        },
+        "why": "The timetable file for the new version landed after the morning run on a night the old one had already dropped out of the table. A run that reads the table as it stands finds no timetable at all and writes every trip of the day as one the schedule does not list; a sensor waits, a kept history carries the versions it has, and the next run revisits the day."
+      },
+      {
+        "key": "decimal_ids",
+        "label": "Trip ids with .0 on the end",
+        "rate_pct": 6.6,
+        "records": 6779,
+        "survived_pct": 90.0,
+        "possible": 61011,
+        "correct": 54899,
+        "threatens": [
+          "route_id",
+          "scheduled_start",
+          "unscheduled",
+          "delay_s"
+        ],
+        "example": null,
+        "handled": false,
+        "win": {
+          "raw": "trip_updates\ntrip_id=1091000  start_date=2026-10-16  event_type=start  event_time=1792192267  vehicle_id=3149  _batch_id=2026-10-16\ntrip_id=1091000  start_date=2026-10-16  event_type=end  event_time=1792195432  vehicle_id=3149  _batch_id=2026-10-16"
+        },
+        "why": "A planner opens the trips file in a spreadsheet before it goes out, and the tool saves every numeric id as a decimal. 7041203.0 is not 7041203 to a join, so the trip looks like one the timetable does not list."
+      },
+      {
+        "key": "time_forms",
+        "label": "Times in 3 forms in the files",
+        "rate_pct": 38.4,
+        "records": 43362,
+        "survived_pct": 88.0,
+        "possible": 390258,
+        "correct": 343383,
+        "threatens": [
+          "scheduled_start",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=7885502  start_date=20261025  event_type=start  event_time=1793007274288  vehicle_id=1780  _batch_id=2026-10-26\ntrip_id=7885502  start_date=20261025  event_type=end  event_time=1793008802130  vehicle_id=1780  _batch_id=2026-10-26",
+          "field": "scheduled_start",
+          "expected": "2026-10-26T09:28:00Z"
+        },
+        "handled": false,
+        "win": {
+          "raw": "trip_updates\ntrip_id=7885502  start_date=20261011  event_type=start  event_time=1791797963  vehicle_id=2096  _batch_id=2026-10-12\ntrip_id=7885502  start_date=20261011  event_type=end  event_time=1791799553  vehicle_id=2096  _batch_id=2026-10-12"
+        },
+        "why": "GTFS allows a departure with 1 digit of hours, and the planners' tool drops the seconds in another version. A fixed-position read of HH:MM:SS takes 7:05:00 as 7 hours and 5 seconds."
+      },
+      {
+        "key": "static_dates",
+        "label": "Start dates with dashes",
+        "rate_pct": 20.6,
+        "records": 23469,
+        "survived_pct": 78.2,
+        "possible": 211221,
+        "correct": 165117,
+        "threatens": [
+          "scheduled_start",
+          "route_id",
+          "delay_s"
+        ],
+        "example": {
+          "got": null,
+          "raw": "trip_updates\ntrip_id=7885502  start_date=20261025  event_type=start  event_time=1793007274288  vehicle_id=1780  _batch_id=2026-10-26\ntrip_id=7885502  start_date=20261025  event_type=end  event_time=1793008802130  vehicle_id=1780  _batch_id=2026-10-26",
+          "field": "scheduled_start",
+          "expected": "2026-10-26T09:28:00Z"
+        },
+        "handled": false,
+        "win": null,
+        "why": "One version's file writes the start date as 2026-10-23 where the others write 20261023. Compared as text against a date, it never sorts where it belongs."
+      },
+      {
+        "key": "header_rows",
+        "label": "A heading row kept as data",
+        "rate_pct": 0.0,
+        "records": 0,
+        "survived_pct": 100.0,
+        "possible": 0,
+        "correct": 0,
+        "threatens": [],
+        "example": null,
+        "handled": false,
+        "win": null,
+        "why": "A trips file starts with its column names, and on some publications the load did not skip that line. It lands as a row whose every column holds the column's own name, its stamp included."
+      }
+    ],
+    "runs": [
+      {
+        "i": 0,
+        "ts": "2026-10-03 13:00:00",
+        "ds": "2026-10-02",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 4865
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 2672
+          }
+        ]
+      },
+      {
+        "i": 1,
+        "ts": "2026-10-04 13:00:00",
+        "ds": "2026-10-03",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 8012
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 4387
+          }
+        ]
+      },
+      {
+        "i": 2,
+        "ts": "2026-10-05 13:00:00",
+        "ds": "2026-10-04",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 11610
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 6170
+          }
+        ]
+      },
+      {
+        "i": 3,
+        "ts": "2026-10-06 13:00:00",
+        "ds": "2026-10-05",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 17250
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 9203
+          }
+        ]
+      },
+      {
+        "i": 4,
+        "ts": "2026-10-07 13:00:00",
+        "ds": "2026-10-06",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 20432
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 10938
+          }
+        ]
+      },
+      {
+        "i": 5,
+        "ts": "2026-10-08 13:00:00",
+        "ds": "2026-10-07",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 26255
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 14055
+          }
+        ]
+      },
+      {
+        "i": 6,
+        "ts": "2026-10-09 13:00:00",
+        "ds": "2026-10-08",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 48967
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 8571
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 25839
+          }
+        ]
+      },
+      {
+        "i": 7,
+        "ts": "2026-10-10 13:00:00",
+        "ds": "2026-10-09",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 48789
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 25839
+          }
+        ]
+      },
+      {
+        "i": 8,
+        "ts": "2026-10-11 13:00:00",
+        "ds": "2026-10-10",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 61562
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 32088
+          }
+        ]
+      },
+      {
+        "i": 9,
+        "ts": "2026-10-12 13:00:00",
+        "ds": "2026-10-11",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 62504
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 32551
+          }
+        ]
+      },
+      {
+        "i": 10,
+        "ts": "2026-10-13 13:00:00",
+        "ds": "2026-10-12",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 71593
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 37241
+          }
+        ]
+      },
+      {
+        "i": 11,
+        "ts": "2026-10-14 13:00:00",
+        "ds": "2026-10-13",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 80946
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 42094
+          }
+        ]
+      },
+      {
+        "i": 12,
+        "ts": "2026-10-15 13:00:00",
+        "ds": "2026-10-14",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 86545
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 45042
+          }
+        ]
+      },
+      {
+        "i": 13,
+        "ts": "2026-10-16 13:00:00",
+        "ds": "2026-10-15",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 99540
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 51818
+          }
+        ]
+      },
+      {
+        "i": 14,
+        "ts": "2026-10-17 13:00:00",
+        "ds": "2026-10-16",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 108774
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 17151
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 56615
+          }
+        ]
+      },
+      {
+        "i": 15,
+        "ts": "2026-10-18 13:00:00",
+        "ds": "2026-10-17",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 111622
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 57891
+          }
+        ]
+      },
+      {
+        "i": 16,
+        "ts": "2026-10-19 13:00:00",
+        "ds": "2026-10-18",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 113422
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 58637
+          }
+        ]
+      },
+      {
+        "i": 17,
+        "ts": "2026-10-20 13:00:00",
+        "ds": "2026-10-19",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 118382
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 61245
+          }
+        ]
+      },
+      {
+        "i": 18,
+        "ts": "2026-10-21 13:00:00",
+        "ds": "2026-10-20",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 130778
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 67711
+          }
+        ]
+      },
+      {
+        "i": 19,
+        "ts": "2026-10-22 13:00:00",
+        "ds": "2026-10-21",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 139928
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 72490
+          }
+        ]
+      },
+      {
+        "i": 20,
+        "ts": "2026-10-23 13:00:00",
+        "ds": "2026-10-22",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 139866
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 34325
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 72490
+          }
+        ]
+      },
+      {
+        "i": 21,
+        "ts": "2026-10-24 13:00:00",
+        "ds": "2026-10-23",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 154740
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 80169
+          }
+        ]
+      },
+      {
+        "i": 22,
+        "ts": "2026-10-25 13:00:00",
+        "ds": "2026-10-24",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 159965
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 82789
+          }
+        ]
+      },
+      {
+        "i": 23,
+        "ts": "2026-10-26 13:00:00",
+        "ds": "2026-10-25",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 161045
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 83288
+          }
+        ]
+      },
+      {
+        "i": 24,
+        "ts": "2026-10-27 13:00:00",
+        "ds": "2026-10-26",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 170930
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 88244
+          }
+        ]
+      },
+      {
+        "i": 25,
+        "ts": "2026-10-28 13:00:00",
+        "ds": "2026-10-27",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 170883
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 88244
+          }
+        ]
+      },
+      {
+        "i": 26,
+        "ts": "2026-10-29 13:00:00",
+        "ds": "2026-10-28",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 188962
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 97579
+          }
+        ]
+      },
+      {
+        "i": 27,
+        "ts": "2026-10-30 13:00:00",
+        "ds": "2026-10-29",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 197799
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 102230
+          }
+        ]
+      },
+      {
+        "i": 28,
+        "ts": "2026-10-31 13:00:00",
+        "ds": "2026-10-30",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 206870
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 42898
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 106908
+          }
+        ]
+      },
+      {
+        "i": 29,
+        "ts": "2026-11-01 13:00:00",
+        "ds": "2026-10-31",
+        "state": "success",
+        "tasks": [
+          {
+            "name": "trip_updates_history",
+            "state": "success",
+            "rows": 209939
+          },
+          {
+            "name": "trips_history",
+            "state": "success",
+            "rows": 51490
+          },
+          {
+            "name": "trip_actuals",
+            "state": "success",
+            "rows": 108159
+          }
+        ]
+      }
+    ],
+    "runs_total": 30,
+    "tune": null,
+    "scored_at": "2026-11-01T16:06:04.998410Z",
+    "concepts": [
+      "sqlBasicTypes",
+      "sqlBetween",
+      "sqlCaseWhen",
+      "sqlCast",
+      "sqlCoalesce",
+      "sqlConcat",
+      "sqlCte",
+      "sqlDateFormat",
+      "sqlDateTrunc",
+      "sqlDateVsTimestamp",
+      "sqlDistinct",
+      "sqlExtract",
+      "sqlGroupBy",
+      "sqlInList",
+      "sqlIsNull",
+      "sqlLagLead",
+      "sqlLeftJoin",
+      "sqlLength",
+      "sqlLike",
+      "sqlLimit",
+      "sqlLowerUpper",
+      "sqlMinMax",
+      "sqlMultipleJoins",
+      "sqlMultipleWindows",
+      "sqlNullif",
+      "sqlOperatorPrecedence",
+      "sqlPartitionBy",
+      "sqlRecursiveCte",
+      "sqlReplace",
+      "sqlRowNumber",
+      "sqlSelectFrom",
+      "sqlSelfJoin",
+      "sqlStringBuilding",
+      "sqlSubqueryScalar",
+      "sqlSubstring",
+      "sqlTimestampType",
+      "sqlTrim",
+      "sqlUnion",
+      "sqlWhere",
+      "sqlWindowDedup"
+    ]
+  },
+  "draft": null
+}

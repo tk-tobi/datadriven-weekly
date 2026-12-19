@@ -1,0 +1,2399 @@
+{
+  "week_id": "week-6",
+  "status": "revealed",
+  "brief": {
+    "notes": [
+      "Visits of a test line are not billed: leave them out.",
+      "The terminal's day runs 06:00 to 06:00 local time (UTC+8).",
+      "A rate applies from its effective day until the next one starts.",
+      "A rate sent again for the same day replaces the earlier one.",
+      "The gate app logs remarks as a line of at most 40 characters."
+    ],
+    "shape": "batch",
+    "story": "You're a data engineer at a port's container terminal. The terminal charges each shipping line for every day a container sits in its yard, and billing needs one clean row per visit, a container's stay from ship to gate. Each night, a job copies 3 raw tables out of 2 source systems. The yard system provides unit_visit, a change log with a row for every visit that changed or was charged that night, and line_operator, a nightly snapshot of the shipping lines. Billing's tariff feed provides tariff_rate, a rate table that arrives in full on the first night; after that, only the rows that changed arrive. Write the DAG that builds billing's storage charges for the period ending 2026-10-19, from the nightly loads between 2026-09-25 and 2026-10-24.",
+    "title": "The Dwell",
+    "sample": [],
+    "tagline": "A container terminal bills shipping lines for every day a container sits in its yard. The raw tables keep only a few nights.",
+    "warning": "3 systems write to the yard database, each on its own clock, each filling in only the columns it owns. A hold or a waiver settled late makes billing send that day again. A night's copy that fails is run again by hand, days later. A copy can still be running at the morning run, or come back empty. A new shipping line starts out as a test carrier. Each export tool writes NULL its own way.",
+    "schedule": {
+      "end": "2026-10-25 03:00:00",
+      "cron": "0 3 * * *",
+      "runs": [
+        "2026-09-25",
+        "2026-09-26",
+        "2026-09-27",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30",
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-03",
+        "2026-10-04",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-10",
+        "2026-10-11",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-17",
+        "2026-10-18",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-24"
+      ],
+      "start": "2026-09-25 03:00:00",
+      "nights": [
+        "2026-09-25",
+        "2026-09-26",
+        "2026-09-27",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30",
+        "2026-10-01",
+        "2026-10-02",
+        "2026-10-03",
+        "2026-10-04",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
+        "2026-10-10",
+        "2026-10-11",
+        "2026-10-12",
+        "2026-10-13",
+        "2026-10-14",
+        "2026-10-15",
+        "2026-10-16",
+        "2026-10-17",
+        "2026-10-18",
+        "2026-10-19",
+        "2026-10-20",
+        "2026-10-21",
+        "2026-10-22",
+        "2026-10-23",
+        "2026-10-24"
+      ],
+      "cadence": "nightly",
+      "run_time": "03:00 UTC"
+    },
+    "stage_dag": {
+      "order": [
+        "unit_visit_history",
+        "tariff_rate_history",
+        "line_operator_history",
+        "storage_charges"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 17,
+          "name": "unit_visit_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "unit_visit"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "unit_visit"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "unit_visit"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "unit_visit"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 20,
+          "name": "tariff_rate_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "tariff_rate"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "tariff_rate"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "tariff_rate"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "tariff_rate"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 23,
+          "name": "line_operator_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "line_operator"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "line_operator"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "line_operator"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "line_operator"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 26,
+          "name": "storage_charges",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "task",
+              "name": "unit_visit_history"
+            }
+          ],
+          "reads": [
+            "unit_visit_history",
+            "tariff_rate_history",
+            "line_operator_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "line_operator_history",
+            "tariff_rate_history",
+            "unit_visit_history"
+          ],
+          "depends_on": [
+            "unit_visit_history",
+            "tariff_rate_history",
+            "line_operator_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "storage_charges",
+      "sources": [
+        "unit_visit",
+        "tariff_rate",
+        "line_operator"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": null,
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": null,
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "sample_note": "Every row is a real row.",
+    "starter_dag": {
+      "order": [
+        "unit_visit_history",
+        "tariff_rate_history",
+        "line_operator_history",
+        "storage_charges"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 21,
+          "name": "unit_visit_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "unit_visit"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "unit_visit"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "unit_visit"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "unit_visit"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 24,
+          "name": "tariff_rate_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "tariff_rate"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "tariff_rate"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "tariff_rate"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "tariff_rate"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 27,
+          "name": "line_operator_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "line_operator"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "line_operator"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "line_operator"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "line_operator"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 30,
+          "name": "storage_charges",
+          "refs": [
+            {
+              "at": 242,
+              "kind": "task",
+              "name": "unit_visit_history"
+            }
+          ],
+          "reads": [
+            "unit_visit_history",
+            "tariff_rate_history",
+            "line_operator_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "unit_visit_history"
+          ],
+          "depends_on": [
+            "unit_visit_history",
+            "tariff_rate_history",
+            "line_operator_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "storage_charges",
+      "sources": [
+        "unit_visit",
+        "tariff_rate",
+        "line_operator"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": "the_dwell",
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": "nightly",
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "input_schema": [],
+    "input_tables": [
+      {
+        "name": "unit_visit",
+        "rows": [
+          [
+            "97139043",
+            "ZBRU0093353",
+            "FALU",
+            "discharged",
+            "DRY40",
+            "0",
+            "2026-09-27 17:24:32+08",
+            null,
+            "2026-09-27 17:24:32+08",
+            "{\"seal\": \"S5232124\", \"hazmat\": false, \"booking_ref\": \"BK-0509534\"}",
+            "2026-09-27",
+            null,
+            "2026-09-28 02:09:36+00"
+          ],
+          [
+            "52781433",
+            "KSTU5842206",
+            "GLNA",
+            "discharged",
+            "DRY40",
+            "0",
+            "2026-09-28 02:16:13+08",
+            null,
+            "2026-09-28 02:16:13+08",
+            "{\"seal\": \"S8171545\", \"hazmat\": false}",
+            "2026-09-27",
+            null,
+            "2026-09-28 02:26:41+00"
+          ],
+          [
+            "10880307",
+            "WLDU6047023",
+            "GLNA",
+            "discharged",
+            "HC40",
+            "0",
+            "2026-09-28 04:59:38+08",
+            null,
+            "2026-09-28 04:59:38+08",
+            "{\"seal\": \"S1767151\", \"hazmat\": false, \"booking_ref\": \"BK-3470806\"}",
+            "2026-09-27",
+            null,
+            "2026-09-28 02:28:04+00"
+          ],
+          [
+            "12099687",
+            "MRDU-468649-5",
+            "FALU",
+            "discharged",
+            "DRY40",
+            "0",
+            "2026-09-28 14:49:40+08",
+            "\\N",
+            "2026-09-28 14:49:40+08",
+            "{\"seal\": \"S9922198\", \"hazmat\": false, \"booking_ref\": \"BK-7857006\"}",
+            "2026-09-28",
+            null,
+            "2026-09-29 02:22:52+00"
+          ],
+          [
+            "94025754",
+            "MRDU8828427",
+            "HANB",
+            "discharged",
+            "DRY40",
+            "0",
+            "2026-09-29 00:44:13+08",
+            null,
+            "2026-09-29 00:44:13+08",
+            "{\"seal\": \"S3776103\", \"hazmat\": false, \"booking_ref\": \"BK-8289088\"}",
+            "2026-09-28",
+            null,
+            "2026-09-29 02:40:01+00"
+          ],
+          [
+            "81277157",
+            "ORXU5768141",
+            "FALU",
+            "discharged ",
+            "DRY40",
+            "0",
+            "2026-09-29 12:40:29+08",
+            null,
+            "2026-09-29 12:40:29+08",
+            "{\"seal\": \"S5795809\", \"hazmat\": false}",
+            "2026-09-29",
+            null,
+            "2026-09-30 05:21:18+00"
+          ],
+          [
+            "12099687",
+            "MRDU-468649-5",
+            "FALU",
+            "gated_out",
+            "DRY40",
+            "0",
+            "2026-09-28 14:49:40+08",
+            "2026-09-30 12:17:39+08",
+            "2026-09-30 12:17:39+08",
+            "{\"seal\": \"S9922198\", \"hazmat\": false, \"booking_ref\": \"BK-7857006\"}",
+            "2026-09-30",
+            null,
+            "2026-10-01 02:09:34+00"
+          ],
+          [
+            "33350664",
+            "CRVU 466100 0",
+            "FALU",
+            "discharged",
+            "DRY40",
+            "0",
+            "2026-09-30 20:58:18+08",
+            null,
+            "2026-09-30 20:58:18+08",
+            "{\"seal\": \"S8276156\", \"hazmat\": true, \"booking_ref\": \"BK-9709503\"}",
+            "2026-09-30",
+            null,
+            "2026-10-01 02:16:31+00"
+          ],
+          [
+            "10880307",
+            "WLDU6047023",
+            "GLNA",
+            "gated_out",
+            "HC40",
+            "0",
+            "2026-09-28 04:59:38+08",
+            "2026-10-01 18:03:19+08",
+            "2026-10-01 18:03:19+08",
+            "{\"seal\": \"S1767151\", \"hazmat\": false, \"booking_ref\": \"BK-3470806\"}",
+            "2026-10-01",
+            null,
+            "2026-10-02 02:08:24+00"
+          ],
+          [
+            "94025754",
+            "MRDU8828427",
+            "HANB",
+            "gated_out",
+            "DRY40",
+            "0",
+            "2026-09-29 00:44:13+08",
+            "2026-10-02 03:13:12+08",
+            "2026-10-02 03:13:12+08",
+            "{\"seal\": \"S3776103\", \"hazmat\": false, \"booking_ref\": \"BK-8289088\"}",
+            "2026-10-01",
+            null,
+            "2026-10-02 02:15:19+00"
+          ],
+          [
+            "52781433",
+            "KSTU 584220 6",
+            "GLNA",
+            "discharged",
+            "DRY40",
+            "1",
+            "2026-09-28 02:16:13+08",
+            null,
+            "2026-09-28 02:16:13+08",
+            "{\"seal\": \"S8171545\", \"hazmat\": false}",
+            "2026-10-02",
+            null,
+            "2026-10-03 02:26:51+00"
+          ],
+          [
+            "97139043",
+            "ZBRU0093353",
+            "FALU",
+            "discharged",
+            "DRY40",
+            "1",
+            "2026-09-27 17:24:32+08",
+            null,
+            "2026-09-27 17:24:32+08",
+            "{\"seal\": \"S5232124\", \"hazmat\": false, \"booking_ref\": \"BK-0509534\"}",
+            "2026-10-02",
+            null,
+            "2026-10-03 02:29:54+00"
+          ],
+          [
+            "52781433",
+            "KSTU 584220 6",
+            "GLNA",
+            "discharged",
+            "DRY40",
+            "1",
+            "2026-09-28 02:16:13+08",
+            null,
+            "2026-09-28 02:16:13+08",
+            "{\"seal\": \"S8171545\", \"hazmat\": false}",
+            "2026-10-03",
+            null,
+            "2026-10-04 02:20:49+00"
+          ],
+          [
+            "81277157",
+            "ORXU5768141",
+            "FALU",
+            "gated_out ",
+            "DRY40",
+            "0",
+            "2026-09-29 12:40:29+08",
+            "2026-10-03 13:19:40+08",
+            "2026-10-03 13:19:40+08",
+            "{\"seal\": \"S5795809\", \"hazmat\": false}",
+            "2026-10-03",
+            null,
+            "2026-10-04 02:27:31+00"
+          ],
+          [
+            "97139043",
+            "ZBRU0093353",
+            "FALU",
+            "gated_out",
+            "DRY40",
+            "1",
+            "2026-09-27 17:24:32+08",
+            "2026-10-03 21:42:21+08",
+            "2026-10-03 21:42:21+08",
+            "{\"seal\": \"S5232124\", \"hazmat\": false, \"booking_ref\": \"BK-0509534\"}",
+            "2026-10-03",
+            null,
+            "2026-10-04 02:31:11+00"
+          ],
+          [
+            "52781433",
+            "KSTU 584220 6",
+            "GLNA",
+            "gated_out",
+            "DRY40",
+            "-1",
+            "2026-09-28 02:16:13+08",
+            "2026-10-04 21:46:06+08",
+            "2026-10-04 21:46:06+08",
+            "{\"seal\": \"S8171545\", \"hazmat\": false}",
+            "2026-10-04",
+            null,
+            "2026-10-05 02:10:41+00"
+          ],
+          [
+            "33350664",
+            "CRVU 466100 0",
+            "FALU",
+            "transshipped",
+            "DRY40",
+            "0",
+            "2026-09-30 20:58:18+08",
+            null,
+            "2026-10-05 03:49:18+08",
+            "{\"seal\": \"S8276156\", \"hazmat\": true, \"booking_ref\": \"BK-9709503\"}",
+            "2026-10-04",
+            null,
+            "2026-10-05 02:40:48+00"
+          ]
+        ],
+        "notes": [
+          "The change log: a row for every visit that changed or was charged that night.",
+          "Only the last 7 nights are kept."
+        ],
+        "landed": [
+          2,
+          2,
+          2,
+          3,
+          3,
+          5,
+          5,
+          5,
+          6,
+          6,
+          7,
+          7,
+          8,
+          8,
+          8,
+          9,
+          9
+        ],
+        "columns": [
+          {
+            "name": "visit_gkey",
+            "type": "TEXT",
+            "notes": [
+              "the visit's key in the yard system, a number"
+            ]
+          },
+          {
+            "name": "unit_nbr",
+            "type": "TEXT",
+            "notes": [
+              "the container number, ISO 6346"
+            ]
+          },
+          {
+            "name": "line_scac",
+            "type": "TEXT",
+            "notes": [
+              "the shipping line's 4-letter code"
+            ]
+          },
+          {
+            "name": "visit_state",
+            "type": "TEXT",
+            "notes": [
+              "discharged, held, gated_out, transshipped"
+            ]
+          },
+          {
+            "name": "tariff_cd",
+            "type": "TEXT",
+            "notes": [
+              "the storage tariff the visit is charged under"
+            ]
+          },
+          {
+            "name": "days_chg",
+            "type": "TEXT",
+            "notes": [
+              "days charged that night"
+            ]
+          },
+          {
+            "name": "dsch_time",
+            "type": "TEXT",
+            "notes": [
+              "when it came off the ship, terminal time"
+            ]
+          },
+          {
+            "name": "gate_out_time",
+            "type": "TEXT",
+            "notes": [
+              "when it left through the gate, terminal time; NULL until then"
+            ]
+          },
+          {
+            "name": "last_upd_time",
+            "type": "TEXT",
+            "notes": [
+              "set by the yard system on every change"
+            ]
+          },
+          {
+            "name": "remarks",
+            "type": "TEXT",
+            "notes": [
+              "JSON"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": [
+              "the terminal day the batch copied"
+            ]
+          },
+          {
+            "name": "_restated_day",
+            "type": "TEXT",
+            "notes": [
+              "the day this row restates"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the batch was loaded, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-09-28 02:09:36",
+          "2026-09-28 02:26:41",
+          "2026-09-28 02:28:04",
+          "2026-09-29 02:22:52",
+          "2026-09-29 02:40:01",
+          "2026-09-30 05:21:18",
+          "2026-10-01 02:09:34",
+          "2026-10-01 02:16:31",
+          "2026-10-02 02:08:24",
+          "2026-10-02 02:15:19",
+          "2026-10-03 02:26:51",
+          "2026-10-03 02:29:54",
+          "2026-10-04 02:20:49",
+          "2026-10-04 02:27:31",
+          "2026-10-04 02:31:11",
+          "2026-10-05 02:10:41",
+          "2026-10-05 02:40:48"
+        ],
+        "row_count": 290765,
+        "keep_nights": 7
+      },
+      {
+        "name": "tariff_rate",
+        "rows": [
+          [
+            "DRY40",
+            "2026-09-19",
+            "22.00",
+            "2026-09-25",
+            "2026-09-26 02:05:52+00"
+          ],
+          [
+            "HC40",
+            "2026-09-19",
+            "24.00",
+            "2026-09-25",
+            "2026-09-26 02:10:05+00"
+          ]
+        ],
+        "notes": [
+          "The rate table, copied whole on the first night.",
+          "After that, only the rates that changed, on the night they change.",
+          "Only the last 2 nights are kept."
+        ],
+        "landed": [
+          0,
+          0
+        ],
+        "columns": [
+          {
+            "name": "tariff_cd",
+            "type": "TEXT",
+            "notes": []
+          },
+          {
+            "name": "eff_date",
+            "type": "TEXT",
+            "notes": [
+              "the first day the rate applies"
+            ]
+          },
+          {
+            "name": "rate_usd",
+            "type": "TEXT",
+            "notes": [
+              "USD per charged day"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": []
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": []
+          }
+        ],
+        "landed_at": [
+          "2026-09-26 02:05:52",
+          "2026-09-26 02:10:05"
+        ],
+        "row_count": 24,
+        "keep_nights": 2
+      },
+      {
+        "name": "line_operator",
+        "rows": [
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-25",
+            "2026-09-26 02:24:28+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-25",
+            "2026-09-26 02:09:35+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-25",
+            "2026-09-26 02:16:10+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-26",
+            "2026-09-27 02:15:50+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-26",
+            "2026-09-27 02:21:14+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-26",
+            "2026-09-27 02:06:28+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-27",
+            "2026-09-28 02:38:37+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-27",
+            "2026-09-28 02:31:46+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-27",
+            "2026-09-28 02:19:25+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-28",
+            "2026-09-29 02:25:19+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-28",
+            "2026-09-29 02:05:22+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-28",
+            "2026-09-29 02:05:36+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-29",
+            "2026-09-30 04:40:05+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-29",
+            "2026-09-30 06:21:39+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-29",
+            "2026-09-30 05:32:22+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-09-30",
+            "2026-10-01 02:39:35+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-09-30",
+            "2026-10-01 02:10:05+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-09-30",
+            "2026-10-01 02:21:52+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-10-01",
+            "2026-10-02 02:03:03+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-10-01",
+            "2026-10-02 02:36:25+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-10-01",
+            "2026-10-02 02:03:58+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-10-02",
+            "2026-10-03 02:06:09+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-10-02",
+            "2026-10-03 02:10:15+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-10-02",
+            "2026-10-03 02:38:48+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-10-03",
+            "2026-10-04 02:14:56+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-10-03",
+            "2026-10-04 02:26:25+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-10-03",
+            "2026-10-04 02:26:21+00"
+          ],
+          [
+            "GLNA",
+            "Coral Container Line",
+            "P83229",
+            "N",
+            "2026-10-04",
+            "2026-10-05 02:12:13+00"
+          ],
+          [
+            "HANB",
+            "Tidal Navigation",
+            "P10547",
+            "Y",
+            "2026-10-04",
+            "2026-10-05 02:38:05+00"
+          ],
+          [
+            "falu",
+            "Atlas Navigation",
+            "P42528",
+            "N",
+            "2026-10-04",
+            "2026-10-05 02:27:08+00"
+          ]
+        ],
+        "notes": [
+          "A nightly snapshot of the whole shipping lines table.",
+          "Only the latest copy is kept."
+        ],
+        "landed": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          3,
+          3,
+          3,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          6,
+          6,
+          6,
+          7,
+          7,
+          7,
+          8,
+          8,
+          8,
+          9,
+          9,
+          9
+        ],
+        "columns": [
+          {
+            "name": "line_scac",
+            "type": "TEXT",
+            "notes": [
+              "the line's 4-letter code"
+            ]
+          },
+          {
+            "name": "line_name",
+            "type": "TEXT",
+            "notes": []
+          },
+          {
+            "name": "bill_to",
+            "type": "TEXT",
+            "notes": [
+              "the code of the party invoiced for the line"
+            ]
+          },
+          {
+            "name": "test_flag",
+            "type": "TEXT",
+            "notes": [
+              "Y or N"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": []
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": []
+          }
+        ],
+        "landed_at": [
+          "2026-09-26 02:24:28",
+          "2026-09-26 02:09:35",
+          "2026-09-26 02:16:10",
+          "2026-09-27 02:15:50",
+          "2026-09-27 02:21:14",
+          "2026-09-27 02:06:28",
+          "2026-09-28 02:38:37",
+          "2026-09-28 02:31:46",
+          "2026-09-28 02:19:25",
+          "2026-09-29 02:25:19",
+          "2026-09-29 02:05:22",
+          "2026-09-29 02:05:36",
+          "2026-09-30 04:40:05",
+          "2026-09-30 06:21:39",
+          "2026-09-30 05:32:22",
+          "2026-10-01 02:39:35",
+          "2026-10-01 02:10:05",
+          "2026-10-01 02:21:52",
+          "2026-10-02 02:03:03",
+          "2026-10-02 02:36:25",
+          "2026-10-02 02:03:58",
+          "2026-10-03 02:06:09",
+          "2026-10-03 02:10:15",
+          "2026-10-03 02:38:48",
+          "2026-10-04 02:14:56",
+          "2026-10-04 02:26:25",
+          "2026-10-04 02:26:21",
+          "2026-10-05 02:12:13",
+          "2026-10-05 02:38:05",
+          "2026-10-05 02:27:08"
+        ],
+        "row_count": 9213,
+        "keep_nights": 1
+      }
+    ],
+    "output_table": "storage_charges",
+    "starter_code": "/* dag.yml\ndag: the_dwell\nschedule: nightly           # 03:00 UTC\ntasks:                      # depends_on = the edges; materialized: table | incremental | snapshot | view | test | sensor\n  unit_visit_history:\n    materialized: incremental\n    depends_on: [unit_visit]\n  tariff_rate_history:\n    materialized: incremental\n    depends_on: [tariff_rate]\n  line_operator_history:\n    materialized: incremental\n    depends_on: [line_operator]\n  storage_charges:\n    materialized: table\n    depends_on: [unit_visit_history, tariff_rate_history, line_operator_history]\n*/\n\n-- each file is 1 SELECT, built into a table of the file's name; dag.yml says what it runs after\n\n-- task: unit_visit_history\nSELECT * FROM unit_visit;\n\n-- task: tariff_rate_history\nSELECT * FROM tariff_rate;\n\n-- task: line_operator_history\nSELECT * FROM line_operator;\n\n-- task: storage_charges\nSELECT visit_gkey,\n       unit_nbr,\n       visit_state,\n       gate_out_time,\n       json_extract(remarks, '$.booking_ref') AS booking_ref,\n       days_chg AS storage_usd,\n       days_chg AS storage_in_period_usd,\n       NULL AS bill_to\nFROM unit_visit_history;   -- 1 row per key: a second row for the same key costs 2\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "visit_gkey",
+        "type": "text",
+        "notes": [],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "TEXT. A number in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "unit_nbr",
+        "type": "text",
+        "notes": [
+          "The container number in ISO 6346 form: upper case, no spaces."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The container number in ISO 6346 form: upper case, no spaces.",
+          "TEXT. A number in this column is wrong.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": [
+          "discharged",
+          "held",
+          "gated_out",
+          "transshipped"
+        ],
+        "name": "visit_state",
+        "type": "enum",
+        "notes": [
+          "The visit's latest state in the source.",
+          "The yard system and the gate app each name a state their own way."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The visit's latest state in the source.",
+          "The yard system and the gate app each name a state their own way.",
+          "One of: discharged, held, gated_out, transshipped. Anything else is null.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "gate_out_time",
+        "type": "timestamp",
+        "notes": [
+          "When the container left through the gate; null if it has not.",
+          "A time with no zone is terminal time (UTC+8)."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "When the container left through the gate; null if it has not.",
+          "A time with no zone is terminal time (UTC+8).",
+          "TEXT, ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "booking_ref",
+        "type": "text",
+        "notes": [
+          "booking_ref from the remarks JSON: the last value seen, as text."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "booking_ref from the remarks JSON: the last value seen, as text.",
+          "TEXT. A number in this column is wrong.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "storage_usd",
+        "type": "numeric",
+        "notes": [
+          "The days charged added up, each at the rate in force that day."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "The days charged added up, each at the rate in force that day.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "storage_in_period_usd",
+        "type": "numeric",
+        "notes": [
+          "The part of storage_usd charged on days up to the close."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "The part of storage_usd charged on days up to the close.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "bill_to",
+        "type": "text",
+        "notes": [
+          "bill_to of the container's line on the terminal day it came off.",
+          "Upper case."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "bill_to of the container's line on the terminal day it came off.",
+          "Upper case.",
+          "TEXT. A number in this column is wrong.",
+          "NULL when the source has no usable value. A right NULL scores +1; a wrong value scores -1."
+        ]
+      }
+    ],
+    "starter_notes": [
+      "The starter keeps the raw tables; its target reads the visits.",
+      "It runs on the sample; the full tables will show what it re-adds."
+    ],
+    "upstream_name": "the yard team",
+    "hazard_classes": 36,
+    "downstream_name": "billing",
+    "sample_expected": [
+      {
+        "bill_to": "P42528",
+        "unit_nbr": "ZBRU0093353",
+        "visit_gkey": "97139043",
+        "booking_ref": "BK-0509534",
+        "storage_usd": "44.00",
+        "visit_state": "gated_out",
+        "gate_out_time": "2026-10-03T13:42:21Z",
+        "storage_in_period_usd": "44.00"
+      },
+      {
+        "bill_to": "P83229",
+        "unit_nbr": "KSTU5842206",
+        "visit_gkey": "52781433",
+        "booking_ref": null,
+        "storage_usd": "22.00",
+        "visit_state": "gated_out",
+        "gate_out_time": "2026-10-04T13:46:06Z",
+        "storage_in_period_usd": "22.00"
+      },
+      {
+        "bill_to": "P83229",
+        "unit_nbr": "WLDU6047023",
+        "visit_gkey": "10880307",
+        "booking_ref": "BK-3470806",
+        "storage_usd": "0.00",
+        "visit_state": "gated_out",
+        "gate_out_time": "2026-10-01T10:03:19Z",
+        "storage_in_period_usd": "0.00"
+      },
+      {
+        "bill_to": "P42528",
+        "unit_nbr": "MRDU4686495",
+        "visit_gkey": "12099687",
+        "booking_ref": "BK-7857006",
+        "storage_usd": "0.00",
+        "visit_state": "gated_out",
+        "gate_out_time": "2026-09-30T04:17:39Z",
+        "storage_in_period_usd": "0.00"
+      },
+      {
+        "bill_to": "P42528",
+        "unit_nbr": "ORXU5768141",
+        "visit_gkey": "81277157",
+        "booking_ref": null,
+        "storage_usd": "0.00",
+        "visit_state": "gated_out",
+        "gate_out_time": "2026-10-03T05:19:40Z",
+        "storage_in_period_usd": "0.00"
+      },
+      {
+        "bill_to": "P42528",
+        "unit_nbr": "CRVU4661000",
+        "visit_gkey": "33350664",
+        "booking_ref": "BK-9709503",
+        "storage_usd": "0.00",
+        "visit_state": "transshipped",
+        "gate_out_time": null,
+        "storage_in_period_usd": "0.00"
+      }
+    ]
+  },
+  "contract": {
+    "shape": "batch",
+    "engine": {
+      "name": "SQL",
+      "notes": [
+        "Window functions, CTEs, JSON functions, date functions are built in",
+        "No function is added and none can be: what you write runs as written",
+        "Values are compared as stored: TEXT sorts as text until you cast it"
+      ],
+      "version": ""
+    },
+    "labels": {
+      "how": "How it works",
+      "run": "How the scheduler runs it",
+      "mess": "The mess",
+      "runs": "Runs",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Raw tables",
+      "notes": "Notes from billing",
+      "story": "The challenge",
+      "tasks": "Tasks",
+      "weeks": "The weeks",
+      "landed": "Landed on",
+      "output": "Target table",
+      "podium": "Winners",
+      "sample": "Sample rows of the raw tables",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows of the target table those sample rows should produce",
+      "function": "Your DAG",
+      "previous": "Last week",
+      "schedule": "The schedule",
+      "settings": "DAG settings",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "definition": "dag.yml",
+      "resilience": "Code structure advisory",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "sketch": "/* dag.yml\ntasks:\n  unit_visit_history:\n    materialized: incremental\n    depends_on: [unit_visit]\n  tariff_rate_history:\n    materialized: incremental\n    depends_on: [tariff_rate]\n  line_operator_history:\n    materialized: incremental\n    depends_on: [line_operator]\n  storage_charges:\n    materialized: table\n    depends_on: [unit_visit_history, tariff_rate_history, line_operator_history]\n*/\n\n-- task: unit_visit_history\nSELECT ... FROM unit_visit\n\n-- task: tariff_rate_history\nSELECT ... FROM tariff_rate\n\n-- task: line_operator_history\nSELECT ... FROM line_operator\n\n-- task: storage_charges\nSELECT ... FROM unit_visit_history ... tariff_rate_history ... line_operator_history\n",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "3 systems write to the yard database, each on its own clock, each filling in only the columns it owns. A hold or a waiver settled late makes billing send that day again. A night's copy that fails is run again by hand, days later. A copy can still be running at the morning run, or come back empty. A new shipping line starts out as a test carrier. Each export tool writes NULL its own way.",
+    "calendar": "Drops Mon 19 Oct 16:00 UTC · freezes Sun 25 Oct 16:00 UTC · results post at the freeze · next drop Mon 26 Oct 16:00 UTC. Submit as often as you like; the last one counts.",
+    "run_rules": [
+      "About 300,000 raw rows across 3 raw tables, landed night by night",
+      "30 nights of landings; schedule: nightly runs the DAG 30 times, once a night at 03:00 UTC, oldest first; any cron inside those nights is yours to set",
+      "A run sees each raw table as the landing held it at the run time: unit_visit keeps the last 7 nights; tariff_rate keeps the last 2 nights; line_operator holds the latest night's copy only",
+      "512 MB of memory for the whole schedule; a run that needs more is stopped like an error",
+      "10-minute cap for the whole schedule, a gate rather than a score"
+    ],
+    "signature": "/* dag.yml\ntasks:\n  <name>:\n    materialized: table | incremental | snapshot | view | test | sensor\n    depends_on: [<raw table>, <name>]\n  storage_charges:\n    depends_on: [<name>]\n*/\n\n-- task: <name>\nSELECT ...\n\n-- task: storage_charges\nSELECT ...",
+    "work_rule": {
+      "body": "When 2 DAGs have the same score, the one whose runs do less work per raw row over the whole schedule ranks higher. Being fast never beats being right. No task or size limit.",
+      "headline": "Your score is accuracy on the target table after the last run."
+    },
+    "input_rule": "3 raw tables, landed by a nightly copy job. Each column carries the type the yard team documented for it.",
+    "invocation": "for run in schedule(dag.yml):          # every instant the cron names, oldest first (nightly: 03:00 UTC)\n    bind each raw table as the landing held it at run.ts\n    for task in run_order(tasks):      # after what it depends on\n        if not due(task, run) or not trigger_rule(task, states): skip\n        build <task> as dag.yml says   # table | incremental | snapshot | view | test | sensor\n        run its tests\n\nrows = SELECT * FROM storage_charges   # after the last run, every cell scored",
+    "output_rule": "The target table has exactly these columns.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The full tables hold whatever years of production and nightly loads put there.",
+    "sanity_note": "",
+    "dag_settings": [
+      {
+        "key": "dag: <name>",
+        "meaning": "A name for the DAG, shown above its picture."
+      },
+      {
+        "key": "schedule: nightly  (nightly | hourly | weekly | \"0 */6 * * *\")",
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds. nightly: The week's own clock: 1 run a night at the run time, every night of the calendar (the default). hourly: Every hour on the hour: 24 runs a night. weekly: Once a week on the week's clock, on the weekday of the first run. \"0 */6 * * *\": Any 5-field cron, in quotes: minute, hour, day of month, month, weekday."
+      },
+      {
+        "key": "start_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls before this day are left out."
+      },
+      {
+        "key": "end_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls after this day are left out."
+      },
+      {
+        "key": "catchup: true  (true | false)",
+        "meaning": "Whether the schedule is run over the whole calendar. true: Every run the calendar holds, oldest first (the default). false: The schedule's last instant only, as Airflow starts a DAG with no backfill."
+      },
+      {
+        "key": "default_args: {<setting>: <value>}  (materialized | incremental_strategy | trigger_rule | depends_on_past | timeout | retries | retry_delay | soft_fail)",
+        "meaning": "A task setting every task takes unless its own entry says otherwise."
+      },
+      {
+        "key": "tasks:",
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default."
+      },
+      {
+        "key": "materialized: table  (table | incremental | snapshot | view | test | sensor)",
+        "meaning": "How the table is built and kept across the runs, the dbt way. table: Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default). incremental: Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself. snapshot: Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version. view: Not stored: a task that reads it runs its SELECT. test: Builds no table; fails the run its SELECT returns a row. sensor: Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for."
+      },
+      {
+        "key": "depends_on: [<raw table>, <task>]",
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same."
+      },
+      {
+        "key": "incremental_strategy: merge  (append | merge | delete+insert | insert_overwrite)",
+        "meaning": "Incremental only: how a run's rows are folded into the table. append: Adds them (the default without a unique_key). merge: First removes the rows whose unique_key the new rows carry (the default with one). delete+insert: The same as merge. insert_overwrite: First removes every row whose partition_by value the new rows carry."
+      },
+      {
+        "key": "unique_key: [<column>]",
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by."
+      },
+      {
+        "key": "partition_by: [<column>]",
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of."
+      },
+      {
+        "key": "strategy: check  (timestamp | check)",
+        "meaning": "Snapshot only: what opens a new version of a row. timestamp: A row whose updated_at moved past the current version's. check: A row whose check_cols differ from the current version's."
+      },
+      {
+        "key": "updated_at: <column>",
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change."
+      },
+      {
+        "key": "check_cols: [<column>]  ([<column>, ...] | all)",
+        "meaning": "Snapshot, strategy check: the columns compared. [<column>, ...]: These columns. all: Every column."
+      },
+      {
+        "key": "invalidate_hard_deletes: true",
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed."
+      },
+      {
+        "key": "trigger_rule: all_success  (all_success | all_failed | all_done | one_success | one_failed | none_failed | none_failed_min_one_success | none_skipped | always)",
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing. all_success: Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default). all_failed: Every task it follows failed. all_done: Every task it follows finished, whatever happened; it reads the tables as they stand. one_success: At least 1 succeeded. one_failed: At least 1 failed. none_failed: None failed; skipped ones are fine. none_failed_min_one_success: None failed and at least 1 succeeded. none_skipped: None was skipped. always: Runs on every run."
+      },
+      {
+        "key": "depends_on_past: true",
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run."
+      },
+      {
+        "key": "schedule: weekly",
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest."
+      },
+      {
+        "key": "timeout: 4h",
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting."
+      },
+      {
+        "key": "retries: 2",
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded."
+      },
+      {
+        "key": "retry_delay: 1h",
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d)."
+      },
+      {
+        "key": "soft_fail: true",
+        "meaning": "Sensor only: one that times out is skipped, not failed."
+      },
+      {
+        "key": "tests: [unique: <column>]  (unique: <column> | not_null: <column> | accepted_values: {column: <column>, values: [a, b]} | relationships: {column: <column>, to: <task>, field: <column>} | severity: warn)",
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task. unique: <column>: No value twice. not_null: <column>: No NULL. accepted_values: {column: <column>, values: [a, b]}: Nothing outside the list. relationships: {column: <column>, to: <task>, field: <column>}: Every value exists in another task's column. severity: warn: On any test: a hit is reported and the task succeeds."
+      },
+      {
+        "key": "-- task: <name>",
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH, or VALUES), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them."
+      },
+      {
+        "key": "SELECT ... '{{ ds }}'  ({{ ds }} | {{ prev_ds }} | {{ ts }} | {{ data_interval_start }} | {{ data_interval_end }} | {{ this }} | {% if is_incremental() %} ... {% endif %})",
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them. {{ ds }}: The run's logical date: the day its data interval starts, YYYY-MM-DD. {{ prev_ds }}: The run before's logical date. {{ ts }}: The run's own instant. {{ data_interval_start }}: Where the run's data interval starts. {{ data_interval_end }}: Where it ends: the run's instant. {{ this }}: The task's own table from the run before (incremental and snapshot only). {% if is_incremental() %} ... {% endif %}: Kept from the second run on, dropped on the first."
+      }
+    ],
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. This week is a batch job: a production database is copied into raw tables night after night, and you build 1 clean table from them with a scheduled DAG of SQL. You write it against the sample; your last submission before the freeze is scheduled over the full hidden tables, and every cell of your table after the last run is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: the raw tables as the source team describes them and how many nights of each are kept, the table downstream will load, a few real rows of each raw table with the target rows they should produce, the calendar the loads landed on, and a starter. The sample is honest and small; the full tables hold whatever years of production and nightly loads put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A DAG: dag.yml and 1 SQL file per table. A file's name is its table's name, and each file is 1 SELECT. dag.yml wires the files (what each depends on) and says how each table is kept; a file may read only what it depends on. 1 file carries the target table's name, and that table is what is scored. Every setting is below, with what it means to a run.",
+        "title": "What you write"
+      },
+      {
+        "key": "schedule",
+        "body": "The way Airflow and dbt would, over the calendar of the nightly loads: every instant your schedule names is a run (nightly by default, or hourly, weekly, any cron), a run sees each raw table as it stood at that instant, and each table is built as its entry says: rebuilt, grown by a key, kept as a snapshot, a view, a test, or a sensor that waits for data to land. A task that fails leaves its table as the run before left it and stops what depends on it unless its trigger rule says otherwise; the next run happens regardless. The whole calendar runs in seconds, and the target after the last run is scored.",
+        "title": "How the scheduler runs it"
+      },
+      {
+        "key": "starter",
+        "body": "The starter is the brief's picture as a DAG that runs: 1 history per raw table, kept across the runs, and the target reading the first. It copies rows and settles nothing, so it holds what the last run could see and scores nothing. Grow it in this order.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Both buttons are yours as often as you like. A sample run also brings a code structure advisory: it reads your DAG for the patterns that fail a run or bend a table at scale, which the sample cannot show.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close. Each member's last one is scheduled over the full raw tables in a sandbox, every run in order, under 1 runtime cap and 1 memory budget for the whole schedule. A target no run built has nothing to score.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the tables and the nights held, and which ones beat you. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check, the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "This is the table billing gets: exactly these columns, 1 row per key.",
+      "After the DAG's last run, every cell is compared with the correct value.",
+      "Open the sample rows under the table to see what the sample input should produce."
+    ],
+    "sanity_cap_s": 60,
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: TEXT where an INTEGER belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample schedules your DAG over the sample rows, every night of the calendar, and checks every cell of the target table after the last run against the rows it should hold. The grid shows each night's run and what each task did in it. The sample does not show every way the full tables are messy. As often as you like.",
+      "Submit stores your DAG for the freeze and schedules a short sanity check on a larger practice set. Your last submission before the code freeze is scheduled over the full tables."
+    ],
+    "dag_reference": [
+      {
+        "key": "dag",
+        "line": "dag: <name>",
+        "level": "dag",
+        "under": [],
+        "meaning": "A name for the DAG, shown above its picture.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: nightly",
+        "level": "dag",
+        "under": [],
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds.",
+        "options": [
+          {
+            "value": "nightly",
+            "meaning": "The week's own clock: 1 run a night at the run time, every night of the calendar (the default)"
+          },
+          {
+            "value": "hourly",
+            "meaning": "Every hour on the hour: 24 runs a night"
+          },
+          {
+            "value": "weekly",
+            "meaning": "Once a week on the week's clock, on the weekday of the first run"
+          },
+          {
+            "value": "\"0 */6 * * *\"",
+            "meaning": "Any 5-field cron, in quotes: minute, hour, day of month, month, weekday"
+          }
+        ]
+      },
+      {
+        "key": "start_date",
+        "line": "start_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls before this day are left out.",
+        "options": []
+      },
+      {
+        "key": "end_date",
+        "line": "end_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls after this day are left out.",
+        "options": []
+      },
+      {
+        "key": "catchup",
+        "line": "catchup: true",
+        "level": "dag",
+        "under": [],
+        "meaning": "Whether the schedule is run over the whole calendar.",
+        "options": [
+          {
+            "value": "true",
+            "meaning": "Every run the calendar holds, oldest first (the default)"
+          },
+          {
+            "value": "false",
+            "meaning": "The schedule's last instant only, as Airflow starts a DAG with no backfill"
+          }
+        ]
+      },
+      {
+        "key": "default_args",
+        "line": "default_args: {<setting>: <value>}",
+        "level": "dag",
+        "under": [],
+        "meaning": "A task setting every task takes unless its own entry says otherwise.",
+        "options": [
+          {
+            "value": "materialized",
+            "meaning": ""
+          },
+          {
+            "value": "incremental_strategy",
+            "meaning": ""
+          },
+          {
+            "value": "trigger_rule",
+            "meaning": ""
+          },
+          {
+            "value": "depends_on_past",
+            "meaning": ""
+          },
+          {
+            "value": "timeout",
+            "meaning": ""
+          },
+          {
+            "value": "retries",
+            "meaning": ""
+          },
+          {
+            "value": "retry_delay",
+            "meaning": ""
+          },
+          {
+            "value": "soft_fail",
+            "meaning": ""
+          }
+        ]
+      },
+      {
+        "key": "tasks",
+        "line": "tasks:",
+        "level": "dag",
+        "under": [],
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default.",
+        "options": []
+      },
+      {
+        "key": "name",
+        "line": "<name>:",
+        "level": "name",
+        "under": [],
+        "meaning": "The file this entry is for: its name is the file's and the table's.",
+        "options": []
+      },
+      {
+        "key": "materialized",
+        "line": "materialized: table",
+        "level": "task",
+        "under": [],
+        "meaning": "How the table is built and kept across the runs, the dbt way.",
+        "options": [
+          {
+            "value": "table",
+            "meaning": "Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default)"
+          },
+          {
+            "value": "incremental",
+            "meaning": "Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself"
+          },
+          {
+            "value": "snapshot",
+            "meaning": "Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version"
+          },
+          {
+            "value": "view",
+            "meaning": "Not stored: a task that reads it runs its SELECT"
+          },
+          {
+            "value": "test",
+            "meaning": "Builds no table; fails the run its SELECT returns a row"
+          },
+          {
+            "value": "sensor",
+            "meaning": "Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for"
+          }
+        ]
+      },
+      {
+        "key": "depends_on",
+        "line": "depends_on: [<raw table>, <task>]",
+        "level": "task",
+        "under": [],
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same.",
+        "options": []
+      },
+      {
+        "key": "incremental_strategy",
+        "line": "incremental_strategy: merge",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "Incremental only: how a run's rows are folded into the table.",
+        "options": [
+          {
+            "value": "append",
+            "meaning": "Adds them (the default without a unique_key)"
+          },
+          {
+            "value": "merge",
+            "meaning": "First removes the rows whose unique_key the new rows carry (the default with one)"
+          },
+          {
+            "value": "delete+insert",
+            "meaning": "The same as merge"
+          },
+          {
+            "value": "insert_overwrite",
+            "meaning": "First removes every row whose partition_by value the new rows carry"
+          }
+        ]
+      },
+      {
+        "key": "unique_key",
+        "line": "unique_key: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental",
+          "snapshot"
+        ],
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by.",
+        "options": []
+      },
+      {
+        "key": "partition_by",
+        "line": "partition_by: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of.",
+        "options": []
+      },
+      {
+        "key": "strategy",
+        "line": "strategy: check",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: what opens a new version of a row.",
+        "options": [
+          {
+            "value": "timestamp",
+            "meaning": "A row whose updated_at moved past the current version's"
+          },
+          {
+            "value": "check",
+            "meaning": "A row whose check_cols differ from the current version's"
+          }
+        ]
+      },
+      {
+        "key": "updated_at",
+        "line": "updated_at: <column>",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change.",
+        "options": []
+      },
+      {
+        "key": "check_cols",
+        "line": "check_cols: [<column>]",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy check: the columns compared.",
+        "options": [
+          {
+            "value": "[<column>, ...]",
+            "meaning": "These columns"
+          },
+          {
+            "value": "all",
+            "meaning": "Every column"
+          }
+        ]
+      },
+      {
+        "key": "invalidate_hard_deletes",
+        "line": "invalidate_hard_deletes: true",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed.",
+        "options": []
+      },
+      {
+        "key": "trigger_rule",
+        "line": "trigger_rule: all_success",
+        "level": "task",
+        "under": [],
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing.",
+        "options": [
+          {
+            "value": "all_success",
+            "meaning": "Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default)"
+          },
+          {
+            "value": "all_failed",
+            "meaning": "Every task it follows failed"
+          },
+          {
+            "value": "all_done",
+            "meaning": "Every task it follows finished, whatever happened; it reads the tables as they stand"
+          },
+          {
+            "value": "one_success",
+            "meaning": "At least 1 succeeded"
+          },
+          {
+            "value": "one_failed",
+            "meaning": "At least 1 failed"
+          },
+          {
+            "value": "none_failed",
+            "meaning": "None failed; skipped ones are fine"
+          },
+          {
+            "value": "none_failed_min_one_success",
+            "meaning": "None failed and at least 1 succeeded"
+          },
+          {
+            "value": "none_skipped",
+            "meaning": "None was skipped"
+          },
+          {
+            "value": "always",
+            "meaning": "Runs on every run"
+          }
+        ]
+      },
+      {
+        "key": "depends_on_past",
+        "line": "depends_on_past: true",
+        "level": "task",
+        "under": [],
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: weekly",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest.",
+        "options": []
+      },
+      {
+        "key": "timeout",
+        "line": "timeout: 4h",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting.",
+        "options": []
+      },
+      {
+        "key": "retries",
+        "line": "retries: 2",
+        "level": "task",
+        "under": [],
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded.",
+        "options": []
+      },
+      {
+        "key": "retry_delay",
+        "line": "retry_delay: 1h",
+        "level": "task",
+        "under": [],
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d).",
+        "options": []
+      },
+      {
+        "key": "soft_fail",
+        "line": "soft_fail: true",
+        "level": "task",
+        "under": [
+          "sensor"
+        ],
+        "meaning": "Sensor only: one that times out is skipped, not failed.",
+        "options": []
+      },
+      {
+        "key": "tests",
+        "line": "tests: [unique: <column>]",
+        "level": "task",
+        "under": [],
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task.",
+        "options": [
+          {
+            "value": "unique: <column>",
+            "meaning": "No value twice"
+          },
+          {
+            "value": "not_null: <column>",
+            "meaning": "No NULL"
+          },
+          {
+            "value": "accepted_values: {column: <column>, values: [a, b]}",
+            "meaning": "Nothing outside the list"
+          },
+          {
+            "value": "relationships: {column: <column>, to: <task>, field: <column>}",
+            "meaning": "Every value exists in another task's column"
+          },
+          {
+            "value": "severity: warn",
+            "meaning": "On any test: a hit is reported and the task succeeds"
+          }
+        ]
+      },
+      {
+        "key": "task",
+        "line": "-- task: <name>",
+        "level": "file",
+        "under": [],
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH, or VALUES), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them.",
+        "options": []
+      },
+      {
+        "key": "templates",
+        "line": "SELECT ... '{{ ds }}'",
+        "level": "file",
+        "under": [],
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them.",
+        "options": [
+          {
+            "value": "{{ ds }}",
+            "meaning": "The run's logical date: the day its data interval starts, YYYY-MM-DD"
+          },
+          {
+            "value": "{{ prev_ds }}",
+            "meaning": "The run before's logical date"
+          },
+          {
+            "value": "{{ ts }}",
+            "meaning": "The run's own instant"
+          },
+          {
+            "value": "{{ data_interval_start }}",
+            "meaning": "Where the run's data interval starts"
+          },
+          {
+            "value": "{{ data_interval_end }}",
+            "meaning": "Where it ends: the run's instant"
+          },
+          {
+            "value": "{{ this }}",
+            "meaning": "The task's own table from the run before (incremental and snapshot only)"
+          },
+          {
+            "value": "{% if is_incremental() %} ... {% endif %}",
+            "meaning": "Kept from the second run on, dropped on the first"
+          }
+        ]
+      }
+    ],
+    "example_input": {
+      "tables": [
+        {
+          "name": "raw_orders",
+          "rows": [
+            [
+              " ORD-00812",
+              "placed",
+              "1299.00",
+              "2024-07-03 21:15:00",
+              "2024-07-03"
+            ],
+            [
+              "ORD-00812",
+              "Shipped ",
+              "1,299.00",
+              "2024-07-05 08:02:00",
+              "2024-07-05"
+            ],
+            [
+              "ORD-00813",
+              "placed",
+              "45.50",
+              "2024-07-05 11:40:00",
+              "2024-07-05"
+            ]
+          ],
+          "columns": [
+            {
+              "name": "order_id",
+              "type": "TEXT",
+              "notes": [
+                "ORD-#####"
+              ]
+            },
+            {
+              "name": "status",
+              "type": "TEXT",
+              "notes": [
+                "placed | shipped | returned"
+              ]
+            },
+            {
+              "name": "total",
+              "type": "TEXT",
+              "notes": [
+                "USD"
+              ]
+            },
+            {
+              "name": "updated_at",
+              "type": "TEXT",
+              "notes": [
+                "UTC"
+              ]
+            },
+            {
+              "name": "_batch_id",
+              "type": "TEXT",
+              "notes": [
+                "the night it was copied"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full schedule at this pace",
+      "tasks": "Tasks built in the last run",
+      "memory": "Full schedule memory at this rate",
+      "schema": "Rows matching schema"
+    },
+    "starter_moves": [
+      {
+        "move": "Keep what the landing forgets",
+        "idiom": "materialized: incremental, with {% if is_incremental() %} ... {% endif %} around the watermark",
+        "meaning": "Each history takes only the rows that landed since its last run, so the whole month stays in your tables after the landing has dropped it."
+      },
+      {
+        "move": "Settle each table to 1 row per key",
+        "idiom": "row_number() over (partition by <key> order by ...)",
+        "meaning": "Take the latest state of every key before any join reads it, so a join can never double a row."
+      },
+      {
+        "move": "Normalize every value to the contract",
+        "idiom": "trim, lower, CAST, NULL",
+        "meaning": "The identifier, the type and the units as the target states them, and NULL where the source has nothing usable."
+      },
+      {
+        "move": "Guard against a bad night",
+        "idiom": "tests:, materialized: test or sensor, trigger_rule",
+        "meaning": "A function that raises on 1 bad value fails the whole run; a test that finds rows stops what depends on it; a sensor waits for a copy that lands late."
+      }
+    ],
+    "example_output": {
+      "row": {
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "total_usd": "1299.00",
+        "updated_at": "2024-07-05T08:02:00Z"
+      },
+      "rows": [
+        {
+          "status": "shipped",
+          "order_id": "ORD-00812",
+          "total_usd": "1299.00",
+          "updated_at": "2024-07-05T08:02:00Z"
+        },
+        {
+          "status": "placed",
+          "order_id": "ORD-00813",
+          "total_usd": "45.50",
+          "updated_at": "2024-07-05T11:40:00Z"
+        }
+      ],
+      "table": "orders",
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "updated_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        }
+      ]
+    },
+    "allowed_modules": [],
+    "calendar_events": [
+      {
+        "at": "2026-10-19T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-10-25T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full tables.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-10-25T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-10-26T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "/* dag.yml\ntasks:\n  orders_history:\n    materialized: incremental        # grows every run; the landing forgets, this does not\n    depends_on: [raw_orders]\n  orders_latest:\n    depends_on: [orders_history]\n    tests:\n      - unique: order_id             # a night that breaks this stops what depends on it\n  orders:\n    depends_on: [orders_latest]      # the edges: what each file runs after\n*/\n\n-- task: orders_history\nSELECT * FROM raw_orders\n{% if is_incremental() %}\nWHERE _loaded_at > (SELECT max(_loaded_at) FROM {{ this }})   -- only what landed since the last run\n{% endif %}\n;\n\n-- task: orders_latest\nSELECT *\nFROM (\n  SELECT *, row_number() OVER (PARTITION BY order_id ORDER BY ...) AS rn\n  FROM orders_history\n)\nWHERE rn = 1                            -- 1 row per key, before any join\n;\n\n-- task: orders\nSELECT o.order_id, ...\nFROM orders_latest AS o\nLEFT JOIN ... ON ...                    -- 1 row per key: a second row for the same key costs 2\n"
+  },
+  "rules": {
+    "stream_rows": 300000,
+    "runtime_cap_s": 600
+  }
+}

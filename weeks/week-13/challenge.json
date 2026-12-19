@@ -1,0 +1,2242 @@
+{
+  "week_id": "week-13",
+  "status": "revealed",
+  "brief": {
+    "notes": [
+      "An OUT closes the IN right before it; a punch with no partner counts no hours.",
+      "A meal break is unpaid, and a rest break is paid.",
+      "A punch a manager adds counts like a swipe; one a manager deletes never was.",
+      "A week runs Sunday to Saturday, and a day is a UTC day.",
+      "The newest clocks have a button for the meal break and one for the rest break."
+    ],
+    "shape": "batch",
+    "story": "You're a data engineer at a company that runs warehouses. Hourly staff swipe a badge at a time clock when they start work, when they stop, and around their meal break. Payroll needs 1 clean row per employee per week: the days and hours worked, the overtime, the punches still waiting for a partner, and the hourly rate. The time clocks provide punches, a log with a row for every swipe. The timekeeping app provides timecard_edits, a log with a row each time a manager adds a punch someone forgot or deletes one made by mistake. The HR system provides staff, a nightly snapshot of everyone on the payroll with their badge and pay rate. Write the DAG that builds payroll's table for the 4 weeks from 2026-11-15 to 2026-12-12.",
+    "title": "The Timecard",
+    "sample": [],
+    "tagline": "Hourly staff swipe a badge at the door when they start work and when they stop. Payroll needs to know what each week came to.",
+    "warning": "The clocks are 3 models bought over 10 years, each with its own buttons and formats. A clock that loses its network sends its punches when it is back. People forget to punch or press the wrong button, and a manager fixes it days later. HR hands a returned badge out again. Raises are keyed in before or after the day they start. The copy job was patched under pressure more than once.",
+    "schedule": {
+      "end": "2026-12-13 06:00:00",
+      "cron": "0 6 * * *",
+      "runs": [
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12"
+      ],
+      "start": "2026-11-15 06:00:00",
+      "nights": [
+        "2026-11-15",
+        "2026-11-16",
+        "2026-11-17",
+        "2026-11-18",
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21",
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24",
+        "2026-11-25",
+        "2026-11-26",
+        "2026-11-27",
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09",
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12"
+      ],
+      "cadence": "nightly",
+      "run_time": "06:00 UTC"
+    },
+    "stage_dag": {
+      "order": [
+        "punches_history",
+        "timecard_edits_history",
+        "staff_history",
+        "timecards"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 17,
+          "name": "punches_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "punches"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "punches"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "punches"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "punches"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 20,
+          "name": "timecard_edits_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "timecard_edits"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "timecard_edits"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "timecard_edits"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "timecard_edits"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 23,
+          "name": "staff_history",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "raw",
+              "name": "staff"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "staff"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "staff"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "staff"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 26,
+          "name": "timecards",
+          "refs": [
+            {
+              "at": 16,
+              "kind": "task",
+              "name": "punches_history"
+            }
+          ],
+          "reads": [
+            "punches_history",
+            "timecard_edits_history",
+            "staff_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "punches_history",
+            "staff_history",
+            "timecard_edits_history"
+          ],
+          "depends_on": [
+            "punches_history",
+            "timecard_edits_history",
+            "staff_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "timecards",
+      "sources": [
+        "punches",
+        "timecard_edits",
+        "staff"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": null,
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": null,
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "sample_note": "Every row is a real row.",
+    "sql_reading": "site",
+    "starter_dag": {
+      "order": [
+        "punches_history",
+        "timecard_edits_history",
+        "staff_history",
+        "timecards"
+      ],
+      "tasks": [
+        {
+          "file": true,
+          "line": 21,
+          "name": "punches_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "punches"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "punches"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "punches"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "punches"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 24,
+          "name": "timecard_edits_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "timecard_edits"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "timecard_edits"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "timecard_edits"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "timecard_edits"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 27,
+          "name": "staff_history",
+          "refs": [
+            {
+              "at": 14,
+              "kind": "raw",
+              "name": "staff"
+            }
+          ],
+          "reads": [],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [
+            "staff"
+          ],
+          "sql_reads": [],
+          "depends_on": [
+            "staff"
+          ],
+          "materialized": "incremental",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [
+            "staff"
+          ],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        },
+        {
+          "file": true,
+          "line": 30,
+          "name": "timecards",
+          "refs": [
+            {
+              "at": 199,
+              "kind": "task",
+              "name": "punches_history"
+            }
+          ],
+          "reads": [
+            "punches_history",
+            "timecard_edits_history",
+            "staff_history"
+          ],
+          "tests": 0,
+          "schedule": "",
+          "raw_reads": [],
+          "sql_reads": [
+            "punches_history"
+          ],
+          "depends_on": [
+            "punches_history",
+            "timecard_edits_history",
+            "staff_history"
+          ],
+          "materialized": "table",
+          "trigger_rule": "all_success",
+          "sql_raw_reads": [],
+          "schedule_words": "",
+          "depends_on_past": false,
+          "incremental_block": false
+        }
+      ],
+      "target": "timecards",
+      "sources": [
+        "punches",
+        "timecard_edits",
+        "staff"
+      ],
+      "problems": [],
+      "definition": {
+        "dag": "the_timecard",
+        "cron": "0 3 * * *",
+        "runs": 0,
+        "catchup": true,
+        "present": true,
+        "end_date": null,
+        "schedule": "nightly",
+        "cron_words": "every day at 03:00",
+        "start_date": null
+      }
+    },
+    "input_schema": [],
+    "input_tables": [
+      {
+        "name": "punches",
+        "rows": [
+          [
+            "p326cfc6a8e",
+            "C-004",
+            "219372",
+            "IN",
+            "2026-11-15 22:09",
+            "2026-11-15",
+            "2026-11-16 10:02:33+00"
+          ],
+          [
+            "pad44afc747",
+            "C-002",
+            "118551",
+            "IN",
+            "11/16/2026 06:59 AM",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p1c419a3ca2",
+            "C-002",
+            "118551",
+            "OUT",
+            "11/16/2026 10:41 AM",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p87e053554c",
+            "C-002",
+            "118551",
+            "IN",
+            "11/16/2026 11:44 AM",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p86ca3a34ee",
+            "C-004",
+            "219372",
+            "OUT",
+            "2026-11-16 06:05",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p22ebdf7363",
+            "C-004",
+            "219372",
+            "IN",
+            "2026-11-16 22:08",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p7fb554d61a",
+            "C-005",
+            "228974",
+            "IN",
+            "2026-11-16 08:24",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "pa7cb72c479",
+            "C-005",
+            "228974",
+            "OUT",
+            "2026-11-16 16:51",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p07d9427dbd",
+            "C-013",
+            "569845",
+            "IN",
+            "2026-11-16 08:39",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "pbf58a417b5",
+            "C-013",
+            "569845",
+            "OUT",
+            "2026-11-16 14:19",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p2d517fe64d",
+            "C-025",
+            "137557",
+            "IN",
+            "2026-11-16 09:02",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p4c118b779c",
+            "C-025",
+            "118353",
+            "IN",
+            "2026-11-16 09:39",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p58f5dc5583",
+            "C-025",
+            "118353",
+            "OUT",
+            "2026-11-16 14:37",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "pd49b047814",
+            "C-025",
+            "137557",
+            "OUT",
+            "2026-11-16 17:57",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "pc4286a20ae",
+            "C-026",
+            "185567",
+            "IN",
+            "2026-11-16 08:23",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p02fe03a7b0",
+            "C-026",
+            "185567",
+            "OUT",
+            "2026-11-16 13:44",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ],
+          [
+            "p9cf654eda4",
+            "C-026",
+            "185567",
+            "OUT",
+            "2026-11-16 13:44",
+            "2026-11-16",
+            "2026-11-17 04:39:41+00"
+          ]
+        ],
+        "notes": [
+          "A log: a row for every swipe of a badge at a time clock.",
+          "1 file per day, copied the next morning.",
+          "Only the last 3 nights are kept."
+        ],
+        "landed": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "columns": [
+          {
+            "name": "punch_id",
+            "type": "TEXT",
+            "notes": [
+              "the clock's id for the swipe"
+            ]
+          },
+          {
+            "name": "clock_id",
+            "type": "TEXT",
+            "notes": [
+              "the clock, like C-014"
+            ]
+          },
+          {
+            "name": "badge",
+            "type": "TEXT",
+            "notes": [
+              "the badge that was swiped, as the clock's reader gives it"
+            ]
+          },
+          {
+            "name": "direction",
+            "type": "TEXT",
+            "notes": [
+              "IN or OUT; the newest clocks also log MEAL and BREAK punches"
+            ]
+          },
+          {
+            "name": "punched_at",
+            "type": "TEXT",
+            "notes": [
+              "when the badge was swiped, UTC"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": [
+              "the day of the punches in the file"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the copy job loaded the file, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-16 10:06:33",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41",
+          "2026-11-17 04:43:41"
+        ],
+        "row_count": 36657,
+        "keep_nights": 3
+      },
+      {
+        "name": "timecard_edits",
+        "rows": [
+          [
+            "e140e403db0",
+            "E315595",
+            "add",
+            "OUT",
+            "2026-11-16 15:32",
+            "2026-11-17 17:04:50",
+            "2026-11-17",
+            "2026-11-18 05:19:27+00"
+          ]
+        ],
+        "notes": [
+          "A log: a row each time a manager adds or deletes a punch on a timecard.",
+          "1 file per day, copied the next morning.",
+          "Only the last 3 nights are kept."
+        ],
+        "landed": [
+          2
+        ],
+        "columns": [
+          {
+            "name": "edit_id",
+            "type": "TEXT",
+            "notes": [
+              "the app's id for the edit"
+            ]
+          },
+          {
+            "name": "employee_id",
+            "type": "TEXT",
+            "notes": [
+              "whose timecard was edited"
+            ]
+          },
+          {
+            "name": "action",
+            "type": "TEXT",
+            "notes": [
+              "add or delete"
+            ]
+          },
+          {
+            "name": "direction",
+            "type": "TEXT",
+            "notes": [
+              "IN or OUT"
+            ]
+          },
+          {
+            "name": "punch_time",
+            "type": "TEXT",
+            "notes": [
+              "the time of the punch added or deleted, UTC"
+            ]
+          },
+          {
+            "name": "entered_at",
+            "type": "TEXT",
+            "notes": [
+              "when the manager made the edit, UTC"
+            ]
+          },
+          {
+            "name": "_batch_id",
+            "type": "TEXT",
+            "notes": [
+              "the day of the edits in the file"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the copy job loaded the file, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-18 05:23:27"
+        ],
+        "row_count": 960,
+        "keep_nights": 3
+      },
+      {
+        "name": "staff",
+        "rows": [
+          [
+            "E115233",
+            "118353",
+            "hourly",
+            "19.75",
+            "2026-03-08",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E146909",
+            "137557",
+            "hourly",
+            "23.50",
+            "2026-02-08",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E159981",
+            "569845",
+            "hourly",
+            "20.50",
+            "2026-05-10",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E226099",
+            "185567",
+            "hourly",
+            "28.00",
+            "2026-09-06",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E315595",
+            "118551",
+            "hourly",
+            "28.00",
+            "2026-08-23",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E481894",
+            "219372",
+            "hourly",
+            "20.50",
+            "2026-03-22",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E497732",
+            "228974",
+            "salaried",
+            null,
+            "2025-09-21",
+            "2026-11-15 03:44:32+00"
+          ],
+          [
+            "E115233",
+            "118353",
+            "hourly",
+            "19.75",
+            "2026-03-08",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E146909",
+            "137557",
+            "hourly",
+            "23.50",
+            "2026-02-08",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E159981",
+            "569845",
+            "hourly",
+            "20.50",
+            "2026-05-10",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E226099",
+            "185567",
+            "hourly",
+            "28.00",
+            "2026-09-06",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E315595",
+            "118551",
+            "hourly",
+            "28.00",
+            "2026-08-23",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E481894",
+            "219372",
+            "hourly",
+            "20.50",
+            "2026-03-22",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E497732",
+            "228974",
+            "salaried",
+            null,
+            "2025-09-21",
+            "2026-11-16 04:09:21+00"
+          ],
+          [
+            "E115233",
+            "118353",
+            "hourly",
+            "19.75",
+            "2026-03-08",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E146909",
+            "137557",
+            "hourly",
+            "23.50",
+            "2026-02-08",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E159981",
+            "569845",
+            "hourly",
+            "20.50",
+            "2026-05-10",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E226099",
+            "185567",
+            "hourly",
+            "28.00",
+            "2026-09-06",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E315595",
+            "118551",
+            "hourly",
+            "28.00",
+            "2026-08-23",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E481894",
+            "219372",
+            "hourly",
+            "20.50",
+            "2026-03-22",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E497732",
+            "228974",
+            "salaried",
+            null,
+            "2025-09-21",
+            "2026-11-17 03:30:08+00"
+          ],
+          [
+            "E115233",
+            "118353",
+            "hourly",
+            "19.75",
+            "2026-03-08",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E146909",
+            "137557",
+            "hourly",
+            "23.50",
+            "2026-02-08",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E159981",
+            "569845",
+            "hourly",
+            "20.50",
+            "2026-05-10",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E226099",
+            "185567",
+            "hourly",
+            "28.00",
+            "2026-09-06",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E315595",
+            "118551",
+            "hourly",
+            "28.00",
+            "2026-08-23",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E481894",
+            "219372",
+            "hourly",
+            "20.50",
+            "2026-03-22",
+            "2026-11-18 03:34:57+00"
+          ],
+          [
+            "E497732",
+            "228974",
+            "salaried",
+            null,
+            "2025-09-21",
+            "2026-11-18 03:34:57+00"
+          ]
+        ],
+        "notes": [
+          "A nightly snapshot of everyone on the payroll.",
+          "Only the latest copy is kept."
+        ],
+        "landed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "columns": [
+          {
+            "name": "employee_id",
+            "type": "TEXT",
+            "notes": [
+              "HR's id for the person: E and 6 digits"
+            ]
+          },
+          {
+            "name": "badge",
+            "type": "TEXT",
+            "notes": [
+              "the number of the badge they hold"
+            ]
+          },
+          {
+            "name": "pay_type",
+            "type": "TEXT",
+            "notes": [
+              "hourly or salaried"
+            ]
+          },
+          {
+            "name": "hourly_rate",
+            "type": "TEXT",
+            "notes": [
+              "dollars an hour; empty for salaried staff"
+            ]
+          },
+          {
+            "name": "rate_from",
+            "type": "TEXT",
+            "notes": [
+              "the date the rate takes effect"
+            ]
+          },
+          {
+            "name": "_loaded_at",
+            "type": "TEXT",
+            "notes": [
+              "when the snapshot was taken, UTC"
+            ]
+          }
+        ],
+        "landed_at": [
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-15 06:00:00",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-16 04:11:21",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-17 03:32:08",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57",
+          "2026-11-18 03:36:57"
+        ],
+        "row_count": 12400,
+        "keep_nights": 1
+      }
+    ],
+    "output_table": "timecards",
+    "starter_code": "/* dag.yml\ndag: the_timecard\nschedule: nightly           # 06:00 UTC\ntasks:                      # depends_on = the edges; materialized: table | incremental | snapshot | view | test | sensor\n  punches_history:\n    materialized: incremental\n    depends_on: [punches]\n  timecard_edits_history:\n    materialized: incremental\n    depends_on: [timecard_edits]\n  staff_history:\n    materialized: incremental\n    depends_on: [staff]\n  timecards:\n    materialized: table\n    depends_on: [punches_history, timecard_edits_history, staff_history]\n*/\n\n-- each file is 1 SELECT, built into a table of the file's name; dag.yml says what it runs after\n\n-- task: punches_history\nSELECT * FROM punches;\n\n-- task: timecard_edits_history\nSELECT * FROM timecard_edits;\n\n-- task: staff_history\nSELECT * FROM staff;\n\n-- task: timecards\nSELECT badge AS employee_id,\n       _batch_id AS week_start,\n       1 AS days_worked,\n       0 AS hours_worked,\n       0 AS overtime_hours,\n       0 AS unpaired_punches,\n       0 AS hourly_rate\nFROM punches_history;   -- 1 row per key: a second row for the same key costs 2\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "employee_id",
+        "type": "text",
+        "notes": [
+          "Whoever HR showed holding the badge when it was swiped.",
+          "Only hourly staff have rows; a badge HR never listed is nobody.",
+          "HR hands a leaver's badge to a later new hire."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "Whoever HR showed holding the badge when it was swiped.",
+          "Only hourly staff have rows; a badge HR never listed is nobody.",
+          "HR hands a leaver's badge to a later new hire.",
+          "TEXT. A number in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": true,
+        "enum": null,
+        "name": "week_start",
+        "type": "text",
+        "notes": [
+          "The Sunday the week starts on, like 2026-11-15.",
+          "A shift belongs to the day and the week it starts in.",
+          "An IN over 3 hours after the last OUT starts a new shift."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The Sunday the week starts on, like 2026-11-15.",
+          "A shift belongs to the day and the week it starts in.",
+          "An IN over 3 hours after the last OUT starts a new shift.",
+          "TEXT. A number in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "days_worked",
+        "type": "int",
+        "notes": [
+          "Days on which a shift with paid hours starts."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "Days on which a shift with paid hours starts.",
+          "INTEGER, not TEXT. '4' is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "hours_worked",
+        "type": "numeric",
+        "notes": [
+          "Time from each IN to the OUT that closes it, in hours to 2 decimals."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "Time from each IN to the OUT that closes it, in hours to 2 decimals.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "overtime_hours",
+        "type": "numeric",
+        "notes": [
+          "Hours worked over 40 in the week; 0 when there are none."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "Hours worked over 40 in the week; 0 when there are none.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "unpaired_punches",
+        "type": "int",
+        "notes": [
+          "Punches left with no partner once every correction is in.",
+          "Each belongs to the week it was punched in."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "INTEGER",
+        "requirements": [
+          "Punches left with no partner once every correction is in.",
+          "Each belongs to the week it was punched in.",
+          "INTEGER, not TEXT. '4' is wrong."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "hourly_rate",
+        "type": "numeric",
+        "notes": [
+          "The rate in effect on the week's first day.",
+          "A rate is in effect from its rate_from date, whenever it was keyed in."
+        ],
+        "scale": 2,
+        "nullable": false,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "The rate in effect on the week's first day.",
+          "A rate is in effect from its rate_from date, whenever it was keyed in.",
+          "A number read at 2 decimals, REAL or TEXT. 1 unit off in the last place is wrong."
+        ]
+      }
+    ],
+    "starter_notes": [
+      "The starter copies each raw table and reads the punches for its target.",
+      "It runs on the sample and re-adds every row on the full tables."
+    ],
+    "upstream_name": "the workforce systems team",
+    "hazard_classes": 24,
+    "downstream_name": "payroll",
+    "sample_expected": [
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E115233",
+        "hourly_rate": "19.75",
+        "hours_worked": "4.97",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 0
+      },
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E146909",
+        "hourly_rate": "23.50",
+        "hours_worked": "8.92",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 0
+      },
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E159981",
+        "hourly_rate": "20.50",
+        "hours_worked": "5.67",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 0
+      },
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E226099",
+        "hourly_rate": "28.00",
+        "hours_worked": "5.35",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 0
+      },
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E315595",
+        "hourly_rate": "28.00",
+        "hours_worked": "7.50",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 0
+      },
+      {
+        "week_start": "2026-11-15",
+        "days_worked": 1,
+        "employee_id": "E481894",
+        "hourly_rate": "20.50",
+        "hours_worked": "7.93",
+        "overtime_hours": "0.00",
+        "unpaired_punches": 1
+      }
+    ],
+    "translator_digest": "1c24545832e905ba"
+  },
+  "contract": {
+    "shape": "batch",
+    "engine": {
+      "meta": "read as the problem pages read it",
+      "name": "SQL",
+      "notes": [
+        "Write the SQL you know: every dialect the problem pages accept is read here the same way",
+        "Window functions, CTEs, JSON functions, date functions and the functions those dialects share are built in",
+        "Values are compared as stored: TEXT sorts as text until you cast it"
+      ],
+      "version": ""
+    },
+    "labels": {
+      "how": "How it works",
+      "run": "How the scheduler runs it",
+      "mess": "The mess",
+      "runs": "Runs",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Raw tables",
+      "notes": "Notes from payroll",
+      "steps": "Steps",
+      "story": "The challenge",
+      "tasks": "Tasks",
+      "weeks": "The weeks",
+      "landed": "Landed on",
+      "output": "Target table",
+      "podium": "Winners",
+      "sample": "Sample rows of the raw tables",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows of the target table those sample rows should produce",
+      "function": "Your DAG",
+      "previous": "Last week",
+      "schedule": "The schedule",
+      "settings": "DAG settings",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "definition": "dag.yml",
+      "resilience": "Code structure advisory",
+      "steps_hint": "What each CTE and each table of your DAG held after the last run, its first rows",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "sketch": "/* dag.yml\ntasks:\n  punches_history:\n    materialized: incremental\n    depends_on: [punches]\n  timecard_edits_history:\n    materialized: incremental\n    depends_on: [timecard_edits]\n  staff_history:\n    materialized: incremental\n    depends_on: [staff]\n  timecards:\n    materialized: table\n    depends_on: [punches_history, timecard_edits_history, staff_history]\n*/\n\n-- task: punches_history\nSELECT ... FROM punches\n\n-- task: timecard_edits_history\nSELECT ... FROM timecard_edits\n\n-- task: staff_history\nSELECT ... FROM staff\n\n-- task: timecards\nSELECT ... FROM punches_history ... timecard_edits_history ... staff_history\n",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "The clocks are 3 models bought over 10 years, each with its own buttons and formats. A clock that loses its network sends its punches when it is back. People forget to punch or press the wrong button, and a manager fixes it days later. HR hands a returned badge out again. Raises are keyed in before or after the day they start. The copy job was patched under pressure more than once.",
+    "calendar": "Drops Mon 07 Dec 16:00 UTC · freezes Sun 13 Dec 16:00 UTC · results post at the freeze · next drop Mon 14 Dec 16:00 UTC. Submit as often as you like; the last one counts.",
+    "run_rules": [
+      "About 50,000 raw rows across 3 raw tables, landed night by night",
+      "28 nights of landings; schedule: nightly runs the DAG 28 times, once a night at 06:00 UTC, oldest first; any cron inside those nights is yours to set",
+      "A run sees each raw table as the landing held it at the run time: punches and timecard_edits keep the last 3 nights; staff holds the latest night's copy only",
+      "512 MB of memory for the whole schedule; a run that needs more is stopped like an error",
+      "10-minute cap for the whole schedule, a gate rather than a score"
+    ],
+    "signature": "/* dag.yml\ntasks:\n  <name>:\n    materialized: table | incremental | snapshot | view | test | sensor\n    depends_on: [<raw table>, <name>]\n  timecards:\n    depends_on: [<name>]\n*/\n\n-- task: <name>\nSELECT ...\n\n-- task: timecards\nSELECT ...",
+    "work_rule": {
+      "body": "When 2 DAGs have the same score, the one whose runs do less work per raw row over the whole schedule ranks higher. Being fast never beats being right. No task or size limit.",
+      "headline": "Your score is accuracy on the target table after the last run."
+    },
+    "input_rule": "3 raw tables, landed by a nightly copy job. Each column carries the type the workforce systems team documented for it.",
+    "invocation": "for run in schedule(dag.yml):          # every instant the cron names, oldest first (nightly: 06:00 UTC)\n    bind each raw table as the landing held it at run.ts\n    for task in run_order(tasks):      # after what it depends on\n        if not due(task, run) or not trigger_rule(task, states): skip\n        build <task> as dag.yml says   # table | incremental | snapshot | view | test | sensor\n        run its tests\n\nrows = SELECT * FROM timecards   # after the last run, every cell scored",
+    "output_rule": "The target table has exactly these columns.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The full tables hold whatever years of production and nightly loads put there.",
+    "sanity_note": "",
+    "dag_settings": [
+      {
+        "key": "dag: <name>",
+        "meaning": "A name for the DAG, shown above its picture."
+      },
+      {
+        "key": "schedule: nightly  (nightly | hourly | weekly | \"0 */6 * * *\")",
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds. nightly: The week's own clock: 1 run a night at the run time, every night of the calendar (the default). hourly: Every hour on the hour: 24 runs a night. weekly: Once a week on the week's clock, on the weekday of the first run. \"0 */6 * * *\": Any 5-field cron, in quotes: minute, hour, day of month, month, weekday."
+      },
+      {
+        "key": "start_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls before this day are left out."
+      },
+      {
+        "key": "end_date: <YYYY-MM-DD>",
+        "meaning": "Optional. Runs whose logical date falls after this day are left out."
+      },
+      {
+        "key": "catchup: true  (true | false)",
+        "meaning": "Whether the schedule is run over the whole calendar. true: Every run the calendar holds, oldest first (the default). false: The schedule's last instant only, as Airflow starts a DAG with no backfill."
+      },
+      {
+        "key": "default_args: {<setting>: <value>}  (materialized | incremental_strategy | trigger_rule | depends_on_past | timeout | retries | retry_delay | soft_fail)",
+        "meaning": "A task setting every task takes unless its own entry says otherwise."
+      },
+      {
+        "key": "tasks:",
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default."
+      },
+      {
+        "key": "materialized: table  (table | incremental | snapshot | view | test | sensor)",
+        "meaning": "How the table is built and kept across the runs, the dbt way. table: Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default). incremental: Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself. snapshot: Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version. view: Not stored: a task that reads it runs its SELECT. test: Builds no table; fails the run its SELECT returns a row. sensor: Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for."
+      },
+      {
+        "key": "depends_on: [<raw table>, <task>]",
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same."
+      },
+      {
+        "key": "incremental_strategy: merge  (append | merge | delete+insert | insert_overwrite)",
+        "meaning": "Incremental only: how a run's rows are folded into the table. append: Adds them (the default without a unique_key). merge: First removes the rows whose unique_key the new rows carry (the default with one). delete+insert: The same as merge. insert_overwrite: First removes every row whose partition_by value the new rows carry."
+      },
+      {
+        "key": "unique_key: [<column>]",
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by."
+      },
+      {
+        "key": "partition_by: [<column>]",
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of."
+      },
+      {
+        "key": "strategy: check  (timestamp | check)",
+        "meaning": "Snapshot only: what opens a new version of a row. timestamp: A row whose updated_at moved past the current version's. check: A row whose check_cols differ from the current version's."
+      },
+      {
+        "key": "updated_at: <column>",
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change."
+      },
+      {
+        "key": "check_cols: [<column>]  ([<column>, ...] | all)",
+        "meaning": "Snapshot, strategy check: the columns compared. [<column>, ...]: These columns. all: Every column."
+      },
+      {
+        "key": "invalidate_hard_deletes: true",
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed."
+      },
+      {
+        "key": "trigger_rule: all_success  (all_success | all_failed | all_done | one_success | one_failed | none_failed | none_failed_min_one_success | none_skipped | always)",
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing. all_success: Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default). all_failed: Every task it follows failed. all_done: Every task it follows finished, whatever happened; it reads the tables as they stand. one_success: At least 1 succeeded. one_failed: At least 1 failed. none_failed: None failed; skipped ones are fine. none_failed_min_one_success: None failed and at least 1 succeeded. none_skipped: None was skipped. always: Runs on every run."
+      },
+      {
+        "key": "depends_on_past: true",
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run."
+      },
+      {
+        "key": "schedule: weekly",
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest."
+      },
+      {
+        "key": "timeout: 4h",
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting."
+      },
+      {
+        "key": "retries: 2",
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded."
+      },
+      {
+        "key": "retry_delay: 1h",
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d)."
+      },
+      {
+        "key": "soft_fail: true",
+        "meaning": "Sensor only: one that times out is skipped, not failed."
+      },
+      {
+        "key": "tests: [unique: <column>]  (unique: <column> | not_null: <column> | accepted_values: {column: <column>, values: [a, b]} | relationships: {column: <column>, to: <task>, field: <column>} | severity: warn)",
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task. unique: <column>: No value twice. not_null: <column>: No NULL. accepted_values: {column: <column>, values: [a, b]}: Nothing outside the list. relationships: {column: <column>, to: <task>, field: <column>}: Every value exists in another task's column. severity: warn: On any test: a hit is reported and the task succeeds."
+      },
+      {
+        "key": "-- task: <name>",
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them."
+      },
+      {
+        "key": "SELECT ... '{{ ds }}'  ({{ ds }} | {{ prev_ds }} | {{ ts }} | {{ data_interval_start }} | {{ data_interval_end }} | {{ this }} | {% if is_incremental() %} ... {% endif %})",
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them. {{ ds }}: The run's logical date: the day its data interval starts, YYYY-MM-DD. {{ prev_ds }}: The run before's logical date. {{ ts }}: The run's own instant. {{ data_interval_start }}: Where the run's data interval starts. {{ data_interval_end }}: Where it ends: the run's instant. {{ this }}: The task's own table from the run before (incremental and snapshot only). {% if is_incremental() %} ... {% endif %}: Kept from the second run on, dropped on the first."
+      }
+    ],
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. This week is a batch job: a production database is copied into raw tables night after night, and you build 1 clean table from them with a scheduled DAG of SQL. You write it against the sample; your last submission before the freeze is scheduled over the full hidden tables, and every cell of your table after the last run is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: the raw tables as the source team describes them and how many nights of each are kept, the table downstream will load, a few real rows of each raw table with the target rows they should produce, the calendar the loads landed on, and a starter. The sample is honest and small; the full tables hold whatever years of production and nightly loads put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A DAG: dag.yml and 1 SQL file per table. A file's name is its table's name, and each file is 1 SELECT. dag.yml wires the files (what each depends on) and says how each table is kept; a file may read only what it depends on. 1 file carries the target table's name, and that table is what is scored. Every setting is below, with what it means to a run.",
+        "title": "What you write"
+      },
+      {
+        "key": "schedule",
+        "body": "The way Airflow and dbt would, over the calendar of the nightly loads: every instant your schedule names is a run (nightly by default, or hourly, weekly, any cron), a run sees each raw table as it stood at that instant, and each table is built as its entry says: rebuilt, grown by a key, kept as a snapshot, a view, a test, or a sensor that waits for data to land. A task that fails leaves its table as the run before left it and stops what depends on it unless its trigger rule says otherwise; the next run happens regardless. The whole calendar runs in seconds, and the target after the last run is scored.",
+        "title": "How the scheduler runs it"
+      },
+      {
+        "key": "starter",
+        "body": "The starter is the brief's picture as a DAG that runs: 1 history per raw table, kept across the runs, and the target reading the first. It copies rows and settles nothing, so it holds what the last run could see and scores nothing. Grow it in this order.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Both buttons are yours as often as you like. A sample run also brings a code structure advisory: it reads your DAG for the patterns that fail a run or bend a table at scale, which the sample cannot show.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close. Each member's last one is scheduled over the full raw tables in a sandbox, every run in order, under 1 runtime cap and 1 memory budget for the whole schedule. A target no run built has nothing to score.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the tables and the nights held, and which ones beat you. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check, the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "This is the table payroll gets: exactly these columns, 1 row per key.",
+      "After the DAG's last run, every cell is compared with the correct value.",
+      "Open the sample rows under the table to see what the sample input should produce."
+    ],
+    "sanity_cap_s": 60,
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: TEXT where an INTEGER belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample schedules your DAG over the sample rows, every night of the calendar, and checks every cell of the target table after the last run against the rows it should hold. The grid shows each night's run and what each task did in it. The sample does not show every way the full tables are messy. As often as you like.",
+      "Submit stores your DAG for the freeze and schedules a short sanity check on a larger practice set. Your last submission before the code freeze is scheduled over the full tables."
+    ],
+    "dag_reference": [
+      {
+        "key": "dag",
+        "line": "dag: <name>",
+        "level": "dag",
+        "under": [],
+        "meaning": "A name for the DAG, shown above its picture.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: nightly",
+        "level": "dag",
+        "under": [],
+        "meaning": "When the DAG runs, as Airflow reads it. Every instant the schedule names inside the landing's calendar is a run, oldest first. The whole calendar is simulated in seconds.",
+        "options": [
+          {
+            "value": "nightly",
+            "meaning": "The week's own clock: 1 run a night at the run time, every night of the calendar (the default)"
+          },
+          {
+            "value": "hourly",
+            "meaning": "Every hour on the hour: 24 runs a night"
+          },
+          {
+            "value": "weekly",
+            "meaning": "Once a week on the week's clock, on the weekday of the first run"
+          },
+          {
+            "value": "\"0 */6 * * *\"",
+            "meaning": "Any 5-field cron, in quotes: minute, hour, day of month, month, weekday"
+          }
+        ]
+      },
+      {
+        "key": "start_date",
+        "line": "start_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls before this day are left out.",
+        "options": []
+      },
+      {
+        "key": "end_date",
+        "line": "end_date: <YYYY-MM-DD>",
+        "level": "dag",
+        "under": [],
+        "meaning": "Optional. Runs whose logical date falls after this day are left out.",
+        "options": []
+      },
+      {
+        "key": "catchup",
+        "line": "catchup: true",
+        "level": "dag",
+        "under": [],
+        "meaning": "Whether the schedule is run over the whole calendar.",
+        "options": [
+          {
+            "value": "true",
+            "meaning": "Every run the calendar holds, oldest first (the default)"
+          },
+          {
+            "value": "false",
+            "meaning": "The schedule's last instant only, as Airflow starts a DAG with no backfill"
+          }
+        ]
+      },
+      {
+        "key": "default_args",
+        "line": "default_args: {<setting>: <value>}",
+        "level": "dag",
+        "under": [],
+        "meaning": "A task setting every task takes unless its own entry says otherwise.",
+        "options": [
+          {
+            "value": "materialized",
+            "meaning": ""
+          },
+          {
+            "value": "incremental_strategy",
+            "meaning": ""
+          },
+          {
+            "value": "trigger_rule",
+            "meaning": ""
+          },
+          {
+            "value": "depends_on_past",
+            "meaning": ""
+          },
+          {
+            "value": "timeout",
+            "meaning": ""
+          },
+          {
+            "value": "retries",
+            "meaning": ""
+          },
+          {
+            "value": "retry_delay",
+            "meaning": ""
+          },
+          {
+            "value": "soft_fail",
+            "meaning": ""
+          }
+        ]
+      },
+      {
+        "key": "tasks",
+        "line": "tasks:",
+        "level": "dag",
+        "under": [],
+        "meaning": "1 entry per file, by the file's name. A file with no entry takes every default.",
+        "options": []
+      },
+      {
+        "key": "name",
+        "line": "<name>:",
+        "level": "name",
+        "under": [],
+        "meaning": "The file this entry is for: its name is the file's and the table's.",
+        "options": []
+      },
+      {
+        "key": "materialized",
+        "line": "materialized: table",
+        "level": "task",
+        "under": [],
+        "meaning": "How the table is built and kept across the runs, the dbt way.",
+        "options": [
+          {
+            "value": "table",
+            "meaning": "Rebuilt from its SELECT on every run, beside the old table, then swapped; a SELECT that fails leaves the old one (the default)"
+          },
+          {
+            "value": "incremental",
+            "meaning": "Built on the first run; on every run after, the SELECT's rows are folded in by incremental_strategy. {% if is_incremental() %} ... {% endif %} is kept from the second run on, and {{ this }} is the table itself"
+          },
+          {
+            "value": "snapshot",
+            "meaning": "Every version of each unique_key, kept across the runs with dbt_valid_from and dbt_valid_to (NULL while current); strategy says what opens a new version"
+          },
+          {
+            "value": "view",
+            "meaning": "Not stored: a task that reads it runs its SELECT"
+          },
+          {
+            "value": "test",
+            "meaning": "Builds no table; fails the run its SELECT returns a row"
+          },
+          {
+            "value": "sensor",
+            "meaning": "Waits for data: its SELECT must return a row, and until it does the sensor pokes forward through the landing's later arrivals, up to its timeout. What follows it in that run reads the raw tables as of the instant it succeeded, so a batch that landed late is waited for"
+          }
+        ]
+      },
+      {
+        "key": "depends_on",
+        "line": "depends_on: [<raw table>, <task>]",
+        "level": "task",
+        "under": [],
+        "meaning": "The DAG's edges: the raw tables and tasks this one runs after. A file may read only what it depends on; a dependency it does not read (a test, a sensor) is an edge all the same.",
+        "options": []
+      },
+      {
+        "key": "incremental_strategy",
+        "line": "incremental_strategy: merge",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "Incremental only: how a run's rows are folded into the table.",
+        "options": [
+          {
+            "value": "append",
+            "meaning": "Adds them (the default without a unique_key)"
+          },
+          {
+            "value": "merge",
+            "meaning": "First removes the rows whose unique_key the new rows carry (the default with one)"
+          },
+          {
+            "value": "delete+insert",
+            "meaning": "The same as merge"
+          },
+          {
+            "value": "insert_overwrite",
+            "meaning": "First removes every row whose partition_by value the new rows carry"
+          }
+        ]
+      },
+      {
+        "key": "unique_key",
+        "line": "unique_key: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental",
+          "snapshot"
+        ],
+        "meaning": "The column, or list of columns, an incremental task replaces old rows by and a snapshot tracks versions by.",
+        "options": []
+      },
+      {
+        "key": "partition_by",
+        "line": "partition_by: [<column>]",
+        "level": "task",
+        "under": [
+          "incremental"
+        ],
+        "meaning": "insert_overwrite only: the column, or list, a run's rows replace a whole partition of.",
+        "options": []
+      },
+      {
+        "key": "strategy",
+        "line": "strategy: check",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: what opens a new version of a row.",
+        "options": [
+          {
+            "value": "timestamp",
+            "meaning": "A row whose updated_at moved past the current version's"
+          },
+          {
+            "value": "check",
+            "meaning": "A row whose check_cols differ from the current version's"
+          }
+        ]
+      },
+      {
+        "key": "updated_at",
+        "line": "updated_at: <column>",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy timestamp: the column that moves on a change.",
+        "options": []
+      },
+      {
+        "key": "check_cols",
+        "line": "check_cols: [<column>]",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot, strategy check: the columns compared.",
+        "options": [
+          {
+            "value": "[<column>, ...]",
+            "meaning": "These columns"
+          },
+          {
+            "value": "all",
+            "meaning": "Every column"
+          }
+        ]
+      },
+      {
+        "key": "invalidate_hard_deletes",
+        "line": "invalidate_hard_deletes: true",
+        "level": "task",
+        "under": [
+          "snapshot"
+        ],
+        "meaning": "Snapshot only: a row the SELECT stops returning has its current version closed.",
+        "options": []
+      },
+      {
+        "key": "trigger_rule",
+        "line": "trigger_rule: all_success",
+        "level": "task",
+        "under": [],
+        "meaning": "Airflow's rule for when the task runs, read off the states of the tasks it follows. Whatever the rule, a task that does not run leaves its table standing.",
+        "options": [
+          {
+            "value": "all_success",
+            "meaning": "Every task it follows succeeded; a failure makes it upstream_failed, a skip makes it skipped (the default)"
+          },
+          {
+            "value": "all_failed",
+            "meaning": "Every task it follows failed"
+          },
+          {
+            "value": "all_done",
+            "meaning": "Every task it follows finished, whatever happened; it reads the tables as they stand"
+          },
+          {
+            "value": "one_success",
+            "meaning": "At least 1 succeeded"
+          },
+          {
+            "value": "one_failed",
+            "meaning": "At least 1 failed"
+          },
+          {
+            "value": "none_failed",
+            "meaning": "None failed; skipped ones are fine"
+          },
+          {
+            "value": "none_failed_min_one_success",
+            "meaning": "None failed and at least 1 succeeded"
+          },
+          {
+            "value": "none_skipped",
+            "meaning": "None was skipped"
+          },
+          {
+            "value": "always",
+            "meaning": "Runs on every run"
+          }
+        ]
+      },
+      {
+        "key": "depends_on_past",
+        "line": "depends_on_past: true",
+        "level": "task",
+        "under": [],
+        "meaning": "The task runs only if its own last run succeeded; otherwise it is skipped this run.",
+        "options": []
+      },
+      {
+        "key": "schedule",
+        "line": "schedule: weekly",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own schedule, the same words and crons as the DAG's: due only on the runs its cron names, skipped on the rest.",
+        "options": []
+      },
+      {
+        "key": "timeout",
+        "line": "timeout: 4h",
+        "level": "task",
+        "under": [],
+        "meaning": "A task's own wall budget on each run (30s, 15m, 4h, 2d). Past it the task fails that run; a sensor stops waiting.",
+        "options": []
+      },
+      {
+        "key": "retries",
+        "line": "retries: 2",
+        "level": "task",
+        "under": [],
+        "meaning": "How many times a failed instance is run again, retry_delay apart, with the raw tables as the landing held them at the retry's instant, so a retry can see a batch the first try missed. What follows it reads as of the try that succeeded.",
+        "options": []
+      },
+      {
+        "key": "retry_delay",
+        "line": "retry_delay: 1h",
+        "level": "task",
+        "under": [],
+        "meaning": "How long after a failure the next try waits (30s, 15m, 4h, 2d).",
+        "options": []
+      },
+      {
+        "key": "soft_fail",
+        "line": "soft_fail: true",
+        "level": "task",
+        "under": [
+          "sensor"
+        ],
+        "meaning": "Sensor only: one that times out is skipped, not failed.",
+        "options": []
+      },
+      {
+        "key": "tests",
+        "line": "tests: [unique: <column>]",
+        "level": "task",
+        "under": [],
+        "meaning": "Run after the build, against the table. A test that finds rows fails the task.",
+        "options": [
+          {
+            "value": "unique: <column>",
+            "meaning": "No value twice"
+          },
+          {
+            "value": "not_null: <column>",
+            "meaning": "No NULL"
+          },
+          {
+            "value": "accepted_values: {column: <column>, values: [a, b]}",
+            "meaning": "Nothing outside the list"
+          },
+          {
+            "value": "relationships: {column: <column>, to: <task>, field: <column>}",
+            "meaning": "Every value exists in another task's column"
+          },
+          {
+            "value": "severity: warn",
+            "meaning": "On any test: a hit is reported and the task succeeds"
+          }
+        ]
+      },
+      {
+        "key": "task",
+        "line": "-- task: <name>",
+        "level": "file",
+        "under": [],
+        "meaning": "A file: its name is its table's name, and under the header is 1 SELECT (or WITH), built into that table the way its entry says. Plain SQL: window functions, CTEs, JSON functions, date functions, and anything you build from them.",
+        "options": []
+      },
+      {
+        "key": "templates",
+        "line": "SELECT ... '{{ ds }}'",
+        "level": "file",
+        "under": [],
+        "meaning": "Values a run renders bare into the SQL, Airflow's way; quote them.",
+        "options": [
+          {
+            "value": "{{ ds }}",
+            "meaning": "The run's logical date: the day its data interval starts, YYYY-MM-DD"
+          },
+          {
+            "value": "{{ prev_ds }}",
+            "meaning": "The run before's logical date"
+          },
+          {
+            "value": "{{ ts }}",
+            "meaning": "The run's own instant"
+          },
+          {
+            "value": "{{ data_interval_start }}",
+            "meaning": "Where the run's data interval starts"
+          },
+          {
+            "value": "{{ data_interval_end }}",
+            "meaning": "Where it ends: the run's instant"
+          },
+          {
+            "value": "{{ this }}",
+            "meaning": "The task's own table from the run before (incremental and snapshot only)"
+          },
+          {
+            "value": "{% if is_incremental() %} ... {% endif %}",
+            "meaning": "Kept from the second run on, dropped on the first"
+          }
+        ]
+      }
+    ],
+    "example_input": {
+      "tables": [
+        {
+          "name": "raw_orders",
+          "rows": [
+            [
+              " ORD-00812",
+              "placed",
+              "1299.00",
+              "2024-07-03 21:15:00",
+              "2024-07-03"
+            ],
+            [
+              "ORD-00812",
+              "Shipped ",
+              "1,299.00",
+              "2024-07-05 08:02:00",
+              "2024-07-05"
+            ],
+            [
+              "ORD-00813",
+              "placed",
+              "45.50",
+              "2024-07-05 11:40:00",
+              "2024-07-05"
+            ]
+          ],
+          "columns": [
+            {
+              "name": "order_id",
+              "type": "TEXT",
+              "notes": [
+                "ORD-#####"
+              ]
+            },
+            {
+              "name": "status",
+              "type": "TEXT",
+              "notes": [
+                "placed | shipped | returned"
+              ]
+            },
+            {
+              "name": "total",
+              "type": "TEXT",
+              "notes": [
+                "USD"
+              ]
+            },
+            {
+              "name": "updated_at",
+              "type": "TEXT",
+              "notes": [
+                "UTC"
+              ]
+            },
+            {
+              "name": "_batch_id",
+              "type": "TEXT",
+              "notes": [
+                "the night it was copied"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full schedule at this pace",
+      "tasks": "Tasks built in the last run",
+      "memory": "Full schedule memory at this rate",
+      "schema": "Rows matching schema"
+    },
+    "starter_moves": [
+      {
+        "move": "Keep what the landing forgets",
+        "idiom": "materialized: incremental, with {% if is_incremental() %} ... {% endif %} around the watermark",
+        "meaning": "Each history takes only the rows that landed since its last run, so the whole month stays in your tables after the landing has dropped it."
+      },
+      {
+        "move": "Settle each table to 1 row per key",
+        "idiom": "row_number() over (partition by <key> order by ...)",
+        "meaning": "Take the latest state of every key before any join reads it, so a join can never double a row."
+      },
+      {
+        "move": "Normalize every value to the contract",
+        "idiom": "trim, lower, CAST, NULL",
+        "meaning": "The identifier, the type and the units as the target states them, and NULL where the source has nothing usable."
+      },
+      {
+        "move": "Guard against a bad night",
+        "idiom": "tests:, materialized: test or sensor, trigger_rule",
+        "meaning": "A function that raises on 1 bad value fails the whole run; a test that finds rows stops what depends on it; a sensor waits for a copy that lands late."
+      }
+    ],
+    "example_output": {
+      "row": {
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "total_usd": "1299.00",
+        "updated_at": "2024-07-05T08:02:00Z"
+      },
+      "rows": [
+        {
+          "status": "shipped",
+          "order_id": "ORD-00812",
+          "total_usd": "1299.00",
+          "updated_at": "2024-07-05T08:02:00Z"
+        },
+        {
+          "status": "placed",
+          "order_id": "ORD-00813",
+          "total_usd": "45.50",
+          "updated_at": "2024-07-05T11:40:00Z"
+        }
+      ],
+      "table": "orders",
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "updated_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        }
+      ]
+    },
+    "allowed_modules": [],
+    "calendar_events": [
+      {
+        "at": "2026-12-07T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-12-13T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full tables.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-12-13T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-12-14T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "/* dag.yml\ntasks:\n  orders_history:\n    materialized: incremental        # grows every run; the landing forgets, this does not\n    depends_on: [raw_orders]\n  orders_latest:\n    depends_on: [orders_history]\n    tests:\n      - unique: order_id             # a night that breaks this stops what depends on it\n  orders:\n    depends_on: [orders_latest]      # the edges: what each file runs after\n*/\n\n-- task: orders_history\nSELECT * FROM raw_orders\n{% if is_incremental() %}\nWHERE _loaded_at > (SELECT max(_loaded_at) FROM {{ this }})   -- only what landed since the last run\n{% endif %}\n;\n\n-- task: orders_latest\nSELECT *\nFROM (\n  SELECT *, row_number() OVER (PARTITION BY order_id ORDER BY ...) AS rn\n  FROM orders_history\n)\nWHERE rn = 1                            -- 1 row per key, before any join\n;\n\n-- task: orders\nSELECT o.order_id, ...\nFROM orders_latest AS o\nLEFT JOIN ... ON ...                    -- 1 row per key: a second row for the same key costs 2\n"
+  },
+  "rules": {
+    "stream_rows": 50000,
+    "runtime_cap_s": 600
+  }
+}

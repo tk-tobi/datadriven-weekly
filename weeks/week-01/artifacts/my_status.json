@@ -1,0 +1,546 @@
+{
+  "week_id": "week-1",
+  "submitted": true,
+  "submissions": [
+    {
+      "submission_id": 6,
+      "submitted_at": "2026-09-14T12:53:11.604114Z",
+      "statements": 46,
+      "sanity_status": "ok",
+      "sanity": {
+        "status": "ok",
+        "records_in": 300,
+        "rows_out": 300,
+        "crashed_at_record": null,
+        "error": null,
+        "runtime_s": 0.086,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full stream at this pace",
+            "value": 24.1,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "rows"
+          },
+          {
+            "key": "rows",
+            "label": "Records produced 1 row",
+            "value": 300.0,
+            "limit": 300.0,
+            "unit": "records"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [],
+        "runs_total": null
+      },
+      "counts_for_run": true,
+      "code": "import json\nfrom datetime import datetime\n\n\nclass Handler:\n    def __init__(self):\n        self.customer_ids = set()\n    \n    # Customer Id\n    '''\n    customer_id\n    C-#######, uppercase, trimmed.\n    A string. A number or an object in this column is wrong.\n    The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2.\n    '''\n    #email\n    '''\n    Lowercase, trimmed, the address only.\n    A string. A number or an object in this column is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #signup_at\n    '''\n    TIMESTAMP\n    ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #plan\n    '''\n    Anything else: null.\n    Reps typed it by hand for years. How many ways to write pro?\n    One of: free, pro, team, enterprise. Anything else is null.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #seats\n    '''\n    A whole number, not a string. \"4\" is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #mrr_usd\n    '''\n    USD per month, 2 decimals.\n    A string with exactly 2 decimals. 89 and \"89.0\" are both wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    def process(self, raw):\n        try:\n            record = json.loads(raw)\n        except:\n            return []\n        \n        #customer_id\n        customer_id = str(record.get(\"customer_id\")).upper().strip()\n        if customer_id in self.customer_ids or customer_id.split(\"-\")[0] != 'C':\n            return []\n        self.customer_ids.add(customer_id)\n        \n        #email\n        email = str(record.get(\"email\")).lower().strip()\n        if not email or len(email.split(\"@\")) !=  2:\n            email = None\n        \n        #timestamp\n        timestamp = record.get(\"signup_ts\")\n        if isinstance(timestamp, str):\n            timestamp = timestamp.strip()\n            try:\n                datetime.strptime(timestamp, \"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        elif isinstance(timestamp, (int, float)):\n            try:\n                dt = datetime.utcfromtimestamp(timestamp)\n                timestamp = dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        else:\n            timestamp = None\n        \n        #plans\n        valid_plans = {'pro', 'free', 'team', 'enterprise'}\n        plan = record.get('plan').lower()\n        if plan not in valid_plans:\n            plan = None\n            \n        #seats\n        seats = record.get(\"seats\")\n        if isinstance(seats, (str, float, int)):\n            try:\n                seats = int(seats)\n            except ValueError:\n                seats = None\n        else:\n            seats = None\n        \n        #mrr_usd\n        mrr_usd = record.get(\"mrr\")\n        if mrr_usd:\n            try:\n                mrr_usd = f\"{float(mrr_usd):.2f}\"\n            except (ValueError, TypeError):\n                mrr_usd = None\n        \n        return [{\n            \"customer_id\": customer_id,\n            \"email\": email,\n            \"signup_at\": timestamp,\n            \"plan\": plan,\n            \"seats\": seats,\n            \"mrr_usd\": mrr_usd,\n        }]\n\n    def finalize(self):\n        return []\n\n"
+    },
+    {
+      "submission_id": 4,
+      "submitted_at": "2026-09-14T04:56:01.605172Z",
+      "statements": 44,
+      "sanity_status": "crashed",
+      "sanity": {
+        "status": "crashed",
+        "records_in": 94,
+        "rows_out": 93,
+        "crashed_at_record": 94,
+        "error": "ValueError: invalid literal for int() with base 10: '10 seats' (submission.py line 89)",
+        "runtime_s": 0.194,
+        "metrics": [
+          {
+            "key": "pace",
+            "label": "Full stream at this pace",
+            "value": 35.2,
+            "limit": 600.0,
+            "unit": "s"
+          },
+          {
+            "key": "schema",
+            "label": "Rows matching schema",
+            "value": 93.0,
+            "limit": 93.0,
+            "unit": "rows"
+          },
+          {
+            "key": "rows",
+            "label": "Records produced 1 row",
+            "value": 94.0,
+            "limit": 94.0,
+            "unit": "records"
+          }
+        ],
+        "failed_task": null,
+        "tune": null,
+        "runs": [],
+        "runs_total": null
+      },
+      "counts_for_run": true,
+      "code": "import json\nfrom datetime import datetime\n\n\nclass Handler:\n    def __init__(self):\n        self.customer_ids = set()\n    \n    # Customer Id\n    '''\n    customer_id\n    C-#######, uppercase, trimmed.\n    A string. A number or an object in this column is wrong.\n    The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2.\n    '''\n    #email\n    '''\n    Lowercase, trimmed, the address only.\n    A string. A number or an object in this column is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #signup_at\n    '''\n    TIMESTAMP\n    ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #plan\n    '''\n    Anything else: null.\n    Reps typed it by hand for years. How many ways to write pro?\n    One of: free, pro, team, enterprise. Anything else is null.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #seats\n    '''\n    A whole number, not a string. \"4\" is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #mrr_usd\n    '''\n    USD per month, 2 decimals.\n    A string with exactly 2 decimals. 89 and \"89.0\" are both wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    def process(self, raw):\n        try:\n            record = json.loads(raw)\n        except:\n            return []\n        \n        #customer_id\n        customer_id = str(record[\"customer_id\"]).upper().strip()\n        if customer_id in self.customer_ids or customer_id.split(\"-\")[0] != 'C':\n            return []\n        self.customer_ids.add(customer_id)\n        \n        #email\n        email = str(record[\"email\"]).lower().strip()\n        if not email or len(email.split(\"@\")) !=  2:\n            email = None\n        \n        #timestamp\n        timestamp = record.get(\"signup_ts\")\n        if isinstance(timestamp, str):\n            timestamp = timestamp.strip()\n            try:\n                datetime.strptime(timestamp, \"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        elif isinstance(timestamp, (int, float)):\n            try:\n                dt = datetime.utcfromtimestamp(timestamp)\n                timestamp = dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        else:\n            timestamp = None\n        \n        #plans\n        valid_plans = {'pro', 'free', 'team', 'enterprise'}\n        plan = record.get('plan').lower()\n        if plan not in valid_plans:\n            plan = None\n            \n        #seats\n        seats = record.get(\"seats\")\n        if isinstance(seats, (str, float, int)):\n            seats = int(seats)\n        else:\n            seats = None\n        \n        #mrr_usd\n        mrr_usd = record.get(\"mrr\")\n        if mrr_usd:\n            try:\n                mrr_usd = f\"{float(mrr_usd):.2f}\"\n            except (ValueError, TypeError):\n                mrr_usd = None\n        \n        return [{\n            \"customer_id\": customer_id,\n            \"email\": email,\n            \"signup_at\": timestamp,\n            \"plan\": plan,\n            \"seats\": seats,\n            \"mrr_usd\": mrr_usd,\n        }]\n\n    def finalize(self):\n        return []\n\n"
+    }
+  ],
+  "latest_code": "import json\nfrom datetime import datetime\n\n\nclass Handler:\n    def __init__(self):\n        self.customer_ids = set()\n    \n    # Customer Id\n    '''\n    customer_id\n    C-#######, uppercase, trimmed.\n    A string. A number or an object in this column is wrong.\n    The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2.\n    '''\n    #email\n    '''\n    Lowercase, trimmed, the address only.\n    A string. A number or an object in this column is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #signup_at\n    '''\n    TIMESTAMP\n    ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #plan\n    '''\n    Anything else: null.\n    Reps typed it by hand for years. How many ways to write pro?\n    One of: free, pro, team, enterprise. Anything else is null.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #seats\n    '''\n    A whole number, not a string. \"4\" is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #mrr_usd\n    '''\n    USD per month, 2 decimals.\n    A string with exactly 2 decimals. 89 and \"89.0\" are both wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    def process(self, raw):\n        try:\n            record = json.loads(raw)\n        except:\n            return []\n        \n        #customer_id\n        customer_id = str(record.get(\"customer_id\")).upper().strip()\n        if customer_id in self.customer_ids or customer_id.split(\"-\")[0] != 'C':\n            return []\n        self.customer_ids.add(customer_id)\n        \n        #email\n        email = str(record.get(\"email\")).lower().strip()\n        if not email or len(email.split(\"@\")) !=  2:\n            email = None\n        \n        #timestamp\n        timestamp = record.get(\"signup_ts\")\n        if isinstance(timestamp, str):\n            timestamp = timestamp.strip()\n            try:\n                datetime.strptime(timestamp, \"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        elif isinstance(timestamp, (int, float)):\n            try:\n                dt = datetime.utcfromtimestamp(timestamp)\n                timestamp = dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        else:\n            timestamp = None\n        \n        #plans\n        valid_plans = {'pro', 'free', 'team', 'enterprise'}\n        plan = record.get('plan').lower()\n        if plan not in valid_plans:\n            plan = None\n            \n        #seats\n        seats = record.get(\"seats\")\n        if isinstance(seats, (str, float, int)):\n            try:\n                seats = int(seats)\n            except ValueError:\n                seats = None\n        else:\n            seats = None\n        \n        #mrr_usd\n        mrr_usd = record.get(\"mrr\")\n        if mrr_usd:\n            try:\n                mrr_usd = f\"{float(mrr_usd):.2f}\"\n            except (ValueError, TypeError):\n                mrr_usd = None\n        \n        return [{\n            \"customer_id\": customer_id,\n            \"email\": email,\n            \"signup_at\": timestamp,\n            \"plan\": plan,\n            \"seats\": seats,\n            \"mrr_usd\": mrr_usd,\n        }]\n\n    def finalize(self):\n        return []\n\n",
+  "result": {
+    "status": "scored",
+    "run_status": "ok",
+    "score": 0.8154,
+    "accuracy": 0.8154,
+    "work": "0.86x median",
+    "points": 4639814,
+    "possible": 5689926,
+    "keys_matched": 835179,
+    "keys_total": 951089,
+    "rows_emitted": 835179,
+    "rows_spurious": 0,
+    "rows_duplicate": 0,
+    "penalty_points": 0,
+    "crashed_at_record": null,
+    "failed_task": null,
+    "runtime_s": 34.395,
+    "error": null,
+    "traceback": null,
+    "statements": 46,
+    "rank": 4,
+    "participants": 11,
+    "percentile": 36.4,
+    "finish_points": 40,
+    "is_host": false,
+    "fields": [
+      {
+        "name": "customer_id",
+        "possible": 951089,
+        "correct": 835179,
+        "wrong": 0,
+        "missed": 115910
+      },
+      {
+        "name": "email",
+        "possible": 949491,
+        "correct": 784500,
+        "wrong": 21666,
+        "missed": 143325
+      },
+      {
+        "name": "signup_at",
+        "possible": 948803,
+        "correct": 734107,
+        "wrong": 38,
+        "missed": 214658
+      },
+      {
+        "name": "plan",
+        "possible": 947845,
+        "correct": 760192,
+        "wrong": 19,
+        "missed": 187634
+      },
+      {
+        "name": "seats",
+        "possible": 946814,
+        "correct": 777902,
+        "wrong": 0,
+        "missed": 168912
+      },
+      {
+        "name": "mrr_usd",
+        "possible": 945884,
+        "correct": 775564,
+        "wrong": 5907,
+        "missed": 164413
+      }
+    ],
+    "hazards": [
+      {
+        "key": "null_spellings",
+        "label": "Nulls spelled as strings",
+        "rate_pct": 30.0,
+        "records": 128801,
+        "survived_pct": 82.6,
+        "possible": 770643,
+        "correct": 636341,
+        "threatens": [
+          "email",
+          "seats",
+          "mrr_usd"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"email\": \"none\", \"signup_ts\": \"2016/02/21 21:18:38\", \"seats\": 35, \"mrr\": 1715.99, \"account\": {\"customer_id\": \"C-0373799\", \"plan\": \"team\"}}",
+          "field": "customer_id",
+          "expected": "C-0373799"
+        },
+        "handled": true,
+        "win": null,
+        "why": "12 integrations each wrote absence their own way. The column holds several spellings of nothing, and none of them is null."
+      },
+      {
+        "key": "whitespace_case",
+        "label": "Padding and casing",
+        "rate_pct": 12.0,
+        "records": 105397,
+        "survived_pct": 78.5,
+        "possible": 630633,
+        "correct": 494855,
+        "threatens": [
+          "customer_id",
+          "plan",
+          "email"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"id_cliente\": \"C-0350042 \", \"email\": \"IVY_SATO@KITE.DEV\", \"data_cadastro\": \"2022-02-07T17:43:56Z\", \"plano\": \"free\", \"assentos\": 1, \"receita_mensal\": 0.0}",
+          "field": "customer_id",
+          "expected": "C-0350042"
+        },
+        "handled": true,
+        "win": null,
+        "why": "Values pasted from spreadsheets and email keep their padding and casing. Nothing upstream ever trimmed or lowercased."
+      },
+      {
+        "key": "plan_alias",
+        "label": "Plan aliases",
+        "rate_pct": 6.0,
+        "records": 53033,
+        "survived_pct": 69.1,
+        "possible": 317232,
+        "correct": 219193,
+        "threatens": [
+          "plan"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0302528\", \"email\": \"diego.haddad@gmail.com\", \"signup_ts\": \"1747324557\", \"plan\": \"team_plan\", \"seats\": 38, \"mrr\": 1680.3}",
+          "field": "signup_at",
+          "expected": "2025-05-15T15:55:57Z"
+        },
+        "handled": false,
+        "win": null,
+        "why": "The plan field was free text before it became a picklist, and the picklist was relabelled twice. Every row keeps the spelling of its era."
+      },
+      {
+        "key": "plan_unknown",
+        "label": "Plans outside the contract",
+        "rate_pct": 1.0,
+        "records": 9564,
+        "survived_pct": 83.5,
+        "possible": 57202,
+        "correct": 47783,
+        "threatens": [
+          "plan"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-3002907\", \"email\": \"maria_kim@globex.com\", \"signup_ts\": \"2026-04-01T20:53:55Z\", \"plan\": \"beta\", \"ingested_at\": \"2026-04-13T14:25:31Z\", \"_export_batch\": 1603, \"billing_seats\": 9, \"billing_mrr\": 301.14}",
+          "field": "seats",
+          "expected": 9
+        },
+        "handled": true,
+        "win": null,
+        "why": "Retired and internal plans survive on old accounts. A value outside the contract cannot be mapped, so it stages as null."
+      },
+      {
+        "key": "numeric_strings",
+        "label": "Numbers as strings",
+        "rate_pct": 5.0,
+        "records": 44731,
+        "survived_pct": 71.4,
+        "possible": 267459,
+        "correct": 190881,
+        "threatens": [
+          "seats",
+          "mrr_usd"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0294609\", \"email\": null, \"signup_ts\": \"2018-12-04T14:31:44Z\", \"plan\": \"team\", \"seats\": \"46 seats\", \"mrr\": null}",
+          "field": "seats",
+          "expected": 46
+        },
+        "handled": false,
+        "win": null,
+        "why": "Money and counts were formatted for humans: thousands separators, currency symbols, units, and decimal commas from EU instances."
+      },
+      {
+        "key": "epoch_ts",
+        "label": "Epoch seconds or millis",
+        "rate_pct": 8.0,
+        "records": 76438,
+        "survived_pct": 75.0,
+        "possible": 457146,
+        "correct": 342956,
+        "threatens": [
+          "signup_at"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"id_client\": \"C-0191662\", \"courriel\": \"zoe_dubois42@outlook.com\", \"date_inscription\": \"1760871094000\", \"forfait\": \"free\", \"sieges\": null, \"mrr\": 0.0}",
+          "field": "customer_id",
+          "expected": "C-0191662"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Some services wrote the field as epoch seconds, others as milliseconds, some as strings. All of them parse as plausible integers."
+      },
+      {
+        "key": "date_formats",
+        "label": "Mixed date formats",
+        "rate_pct": 8.0,
+        "records": 69795,
+        "survived_pct": 69.1,
+        "possible": 417461,
+        "correct": 288332,
+        "threatens": [
+          "signup_at"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0223338\", \"email\": \"aiko_ruiz36@hooli.xyz\", \"signup_ts\": \"1/15/2023 03:53\", \"plan\": \"free\", \"seats\": null, \"mrr\": 0.0}",
+          "field": "signup_at",
+          "expected": "2023-01-15T03:53:00Z"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Every writer had its own timestamp convention, and some dropped the zone. An ambiguous date resolves only by the source's own rule."
+      },
+      {
+        "key": "email_forms",
+        "label": "Emails with display names",
+        "rate_pct": 4.0,
+        "records": 32210,
+        "survived_pct": 71.1,
+        "possible": 192669,
+        "correct": 137031,
+        "threatens": [
+          "email"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"id_client\": \"C-0500503\", \"courriel\": \"Luca Haddad <luca_haddad@globex.com>\", \"date_inscription\": \"2019-04-06T17:48:58Z\", \"forfait\": \"free\", \"sieges\": 1, \"mrr\": 0.0}",
+          "field": "customer_id",
+          "expected": "C-0500503"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Addresses copied from mail clients arrive with the display name, angle brackets and sometimes a mailto: prefix still attached."
+      },
+      {
+        "key": "key_order",
+        "label": "Key order changes",
+        "rate_pct": 30.0,
+        "records": 284238,
+        "survived_pct": 82.1,
+        "possible": 1702941,
+        "correct": 1397277,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"id_cliente\": \"C-0278771\", \"data_cadastro\": \"2018-11-13T06:00:41Z\", \"receita_mensal\": 8554.59, \"email\": \"jonas.novak@hooli.xyz\", \"plano\": \"enterprise\", \"assentos\": 96}",
+          "field": "customer_id",
+          "expected": "C-0278771"
+        },
+        "handled": true,
+        "win": null,
+        "why": "The exporter builds each object from a dict, so key order is arbitrary. A parser that relies on position reads the wrong field."
+      },
+      {
+        "key": "extra_fields",
+        "label": "Export bookkeeping fields",
+        "rate_pct": 10.0,
+        "records": 94931,
+        "survived_pct": 82.0,
+        "possible": 568176,
+        "correct": 466161,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"signup_ts\": \"2016-09-17T14:28:33-04:00\", \"seats\": 14, \"mrr\": null, \"customer_id\": \"C-0389637\", \"plan\": \"team\", \"email\": \"hanaruiz37@stark.industries\", \"_export_batch\": 3098, \"ingested_at\": \"2026-03-15T13:29:52Z\"}",
+          "field": "signup_at",
+          "expected": "2016-09-17T18:28:33Z"
+        },
+        "handled": true,
+        "win": null,
+        "why": "The export stamps its own batch and source markers on every record. They describe the run, not the customer."
+      },
+      {
+        "key": "nesting",
+        "label": "Nesting and flattening",
+        "rate_pct": 10.0,
+        "records": 95371,
+        "survived_pct": 50.1,
+        "possible": 570807,
+        "correct": 286196,
+        "threatens": [
+          "email",
+          "seats",
+          "mrr_usd",
+          "customer_id",
+          "plan"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0144148\", \"signup_ts\": \"2021-02-21T21:57:46Z\", \"plan\": \"free\", \"seats\": 1, \"mrr\": 0.0, \"contact\": {\"email\": \"diego_silva62@umbrella.org\"}}",
+          "field": "email",
+          "expected": "diego_silva62@umbrella.org"
+        },
+        "handled": false,
+        "win": null,
+        "why": "3 rewrites moved fields in and out of sub-objects and never migrated old rows. The same value sits at a different depth depending on its write date."
+      },
+      {
+        "key": "foreign_keys",
+        "label": "Localized key names",
+        "rate_pct": 5.0,
+        "records": 47392,
+        "survived_pct": 1.9,
+        "possible": 283562,
+        "correct": 5337,
+        "threatens": [
+          "email",
+          "signup_at",
+          "plan",
+          "seats",
+          "mrr_usd",
+          "customer_id"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"id_client\": \"C-0191662\", \"courriel\": \"zoe_dubois42@outlook.com\", \"date_inscription\": \"1760871094000\", \"forfait\": \"free\", \"sieges\": null, \"mrr\": 0.0}",
+          "field": "customer_id",
+          "expected": "C-0191662"
+        },
+        "handled": false,
+        "win": null,
+        "why": "Regional instances localised their field labels. The export pools all of them and never translates the keys back."
+      },
+      {
+        "key": "broken_json",
+        "label": "Broken JSON structure",
+        "rate_pct": 6.0,
+        "records": 57159,
+        "survived_pct": 11.7,
+        "possible": 342954,
+        "correct": 40229,
+        "threatens": [
+          "customer_id",
+          "email",
+          "signup_at",
+          "plan",
+          "seats",
+          "mrr_usd"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0262933\", \"email\": \"jonascosta@outlook.com\", \"signup_ts\": \"2018-03-01T08:30:17Z\", \"plan\": \"enterprise\", \"seats\": 261, \"mrr\": 25843.5,}",
+          "field": "customer_id",
+          "expected": "C-0262933"
+        },
+        "handled": false,
+        "win": null,
+        "why": "The exporter concatenates strings instead of serialising, so quoting and commas depend on the values. A strict parser drops the whole line."
+      },
+      {
+        "key": "truncated",
+        "label": "Truncated lines",
+        "rate_pct": 0.8,
+        "records": 5938,
+        "survived_pct": 1.8,
+        "possible": 19020,
+        "correct": 351,
+        "threatens": [
+          "customer_id",
+          "email",
+          "signup_at",
+          "plan",
+          "seats",
+          "mrr_usd"
+        ],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0136229\", \"email\": \"minashah@umbrella.org\", \"signup_ts\": \"2023-10-05T09:28:25Z\", \"plan\": \"f",
+          "field": "customer_id",
+          "expected": "C-0136229"
+        },
+        "handled": false,
+        "win": null,
+        "why": "A buffer or timeout cut the write mid-line. Everything before the cut is real; everything after is gone."
+      },
+      {
+        "key": "duplicates",
+        "label": "Duplicate records",
+        "rate_pct": 4.0,
+        "records": 37426,
+        "survived_pct": 87.9,
+        "possible": 223912,
+        "correct": 196918,
+        "threatens": [],
+        "example": {
+          "got": null,
+          "raw": "{\"customer_id\": \"C-0508422\", \"email\": \"mariaokafor@acme.io\", \"signup_ts\": \"2022-08-19T04:47:32Z\", \"plan\": \"enterprise\", \"seats\": 476, \"mrr\": 47124.0, \"ingested_at\": \"2026-08-21T12:00:22Z\"}",
+          "field": "signup_at",
+          "expected": "2022-08-19T04:47:32Z"
+        },
+        "handled": true,
+        "win": null,
+        "why": "Retries and overlapping export windows resend records that already shipped. At-least-once delivery means the reader settles identity."
+      },
+      {
+        "key": "junk_lines",
+        "label": "Lines that are not records",
+        "rate_pct": 1.0,
+        "records": 0,
+        "survived_pct": 100.0,
+        "possible": 0,
+        "correct": 0,
+        "threatens": [],
+        "example": null,
+        "handled": false,
+        "win": null,
+        "why": "The export writes its own log into the stream: progress notes, a stray header, an orphan brace. None of them is a customer."
+      }
+    ],
+    "runs": [],
+    "runs_total": null,
+    "tune": null,
+    "scored_at": "2026-09-21T00:04:33.687298Z",
+    "concepts": [
+      "pyBooleanOps",
+      "pyClassBasic",
+      "pyCsvJson",
+      "pyDataTypes",
+      "pyDictCreate",
+      "pyDictMethods",
+      "pyDunderMethods",
+      "pyExceptionTypes",
+      "pyFStrings",
+      "pyFuncDef",
+      "pyGuardClauses",
+      "pyIfElse",
+      "pyJsonHandling",
+      "pyListCreate",
+      "pyModules",
+      "pySets",
+      "pyStringBasic",
+      "pyStringMethods",
+      "pyStringSplitJoin",
+      "pyTryExcept",
+      "pyTuples",
+      "pyTypeConversion",
+      "pyVariables"
+    ]
+  },
+  "draft": {
+    "code": "import json\nfrom datetime import datetime\n\n\nclass Handler:\n    def __init__(self):\n        self.customer_ids = set()\n    \n    # Customer Id\n    '''\n    customer_id\n    C-#######, uppercase, trimmed.\n    A string. A number or an object in this column is wrong.\n    The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2.\n    '''\n    #email\n    '''\n    Lowercase, trimmed, the address only.\n    A string. A number or an object in this column is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #signup_at\n    '''\n    TIMESTAMP\n    ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #plan\n    '''\n    Anything else: null.\n    Reps typed it by hand for years. How many ways to write pro?\n    One of: free, pro, team, enterprise. Anything else is null.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #seats\n    '''\n    A whole number, not a string. \"4\" is wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    #mrr_usd\n    '''\n    USD per month, 2 decimals.\n    A string with exactly 2 decimals. 89 and \"89.0\" are both wrong.\n    null when the source has no usable value. A right null scores +1; a wrong value scores -1.\n    '''\n    def process(self, raw):\n        try:\n            record = json.loads(raw)\n        except:\n            return []\n        \n        #customer_id\n        customer_id = str(record.get(\"customer_id\")).upper().strip()\n        if customer_id in self.customer_ids or customer_id.split(\"-\")[0] != 'C':\n            return []\n        self.customer_ids.add(customer_id)\n        \n        #email\n        email = str(record.get(\"email\")).lower().strip()\n        if not email or len(email.split(\"@\")) !=  2:\n            email = None\n        \n        #timestamp\n        timestamp = record.get(\"signup_ts\")\n        if isinstance(timestamp, str):\n            timestamp = timestamp.strip()\n            try:\n                datetime.strptime(timestamp, \"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        elif isinstance(timestamp, (int, float)):\n            try:\n                dt = datetime.utcfromtimestamp(timestamp)\n                timestamp = dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n            except ValueError:\n                timestamp = None\n        else:\n            timestamp = None\n        \n        #plans\n        valid_plans = {'pro', 'free', 'team', 'enterprise'}\n        plan = record.get('plan').lower()\n        if plan not in valid_plans:\n            plan = None\n            \n        #seats\n        seats = record.get(\"seats\")\n        if isinstance(seats, (str, float, int)):\n            try:\n                seats = int(seats)\n            except ValueError:\n                seats = None\n        else:\n            seats = None\n        \n        #mrr_usd\n        mrr_usd = record.get(\"mrr\")\n        if mrr_usd:\n            try:\n                mrr_usd = f\"{float(mrr_usd):.2f}\"\n            except (ValueError, TypeError):\n                mrr_usd = None\n        \n        return [{\n            \"customer_id\": customer_id,\n            \"email\": email,\n            \"signup_at\": timestamp,\n            \"plan\": plan,\n            \"seats\": seats,\n            \"mrr_usd\": mrr_usd,\n        }]\n\n    def finalize(self):\n        return []\n\n",
+    "client_updated_at": "2026-09-14T12:52:34.818000Z",
+    "updated_at": "2026-09-14T12:52:36.405320Z"
+  }
+}

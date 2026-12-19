@@ -1,0 +1,623 @@
+{
+  "week_id": "week-3",
+  "status": "revealed",
+  "brief": {
+    "notes": [
+      "1 row per meter per 30 minute interval.",
+      "For the same interval, an actual read beats an estimate.",
+      "collector, received_at and other head-end extras are bookkeeping.",
+      "Corrections are copied from the meter database as change events."
+    ],
+    "story": "You're a data engineer at an electric utility. Each half hour, every smart meter reports the energy it used and its register, the total it has counted since it was installed. A feed forwards each report as 1 JSON line, and billing needs 1 clean row per meter per half hour from it. Write the code that turns the feed into that table.",
+    "title": "The Register",
+    "sample": [
+      "{\"meter_id\": \"M-0231257\", \"interval_end\": \"2026-10-29T23:00:00Z\", \"kwh\": 1.872, \"register\": 41310.757, \"quality\": \"A\"}",
+      "{\"meter_id\": \"M-0144148\", \"interval_end\": \"2026-10-29T23:00:00Z\", \"kwh\": 0.921, \"register\": 19614.204, \"quality\": \"A\"}",
+      "{\"interval_end\": \"2026-10-29T23:30:00Z\", \"quality\": \"A\", \"kwh\": 1.51, \"meter_id\": \"M-0231257\", \"register\": 41312.267, \"received_at\": \"2026-10-29T23:34:12Z\"}",
+      "{\"interval_end\": \"2026-10-29T23:30:00Z\", \"quality\": \"A\", \"register\": \"19616.200\", \"meter_id\": \"M-0144148\", \"kwh\": \"1.996\"}",
+      "{\"meter_id\": \"M-0231257\", \"interval_end\": 1793318400, \"kwh\": 2.294, \"register\": 41314.561, \"quality\": \"A\"}",
+      "{\"meter_id\": \"  m-0144148\", \"interval_end\": \"2026-10-30T00:00:00Z\", \"kwh\": 0.989, \"register\": 19617.189, \"quality\": \"a\"}",
+      "{\"meter_id\": \"M-0231257\", \"interval_end\": \"2026-10-30T00:30:00Z\", \"kwh\": 1.329, \"register\": 41315.89, \"quality\": \"A\", \"collector\": \"C-0000\"}",
+      "{\"meter_id\": \"M-0144148\", \"interval_end\": \"2026-10-30T00:30:00Z\", \"kwh\": 1.057, \"register\": 19618.246, \"quality\": \"A\"}",
+      "{\"meter_id\": \"M-0231257\", \"interval_end\": \"1793322000\", \"kwh\": \"1.103\", \"register\": 41316.993, \"quality\": \"A\"}",
+      "{\"kwh\": 1.961, \"register\": 19620.207, \"meter_id\": \"M-0144148 \", \"interval_end\": \"2026-10-30T01:00:00Z\", \"quality\": \"A\", \"_seq\": 4471093}"
+    ],
+    "tagline": "A utility's new billing system goes live on the 1st. Every half hour of every smart meter has to move over, and the meter feed is the only copy.",
+    "warning": "The meters came from 3 makers over 12 years, and each maker's system reports in its own way. Meters that lose signal keep their reads and send them when it returns. Every line crosses a message queue on its way to you. A collector that times out sends its whole batch again. Some collectors assemble lines by hand, and a few were cut short.",
+    "sample_note": "Every line is a real read.",
+    "input_schema": [
+      {
+        "name": "meter_id",
+        "type": "string",
+        "notes": [
+          "M-#######"
+        ]
+      },
+      {
+        "name": "interval_end",
+        "type": "string",
+        "notes": [
+          "ISO 8601, UTC"
+        ]
+      },
+      {
+        "name": "kwh",
+        "type": "number",
+        "notes": [
+          "energy used in the interval"
+        ]
+      },
+      {
+        "name": "register",
+        "type": "number",
+        "notes": [
+          "kWh counted since the meter was installed"
+        ]
+      },
+      {
+        "name": "quality",
+        "type": "string",
+        "notes": [
+          "A (actual) or E (estimated)"
+        ]
+      }
+    ],
+    "starter_code": "import json\n\n\nclass Handler:\n    def process(self, raw):\n        # ties on score: less work per line wins; no work figure ranks last\n        record = json.loads(raw)\n        return [{\n            \"meter_id\": record[\"meter_id\"],\n            \"interval_end\": record[\"interval_end\"],\n            \"usage_kwh\": record[\"kwh\"],\n            \"register_kwh\": record[\"register\"],\n            \"quality\": record[\"quality\"],\n        }]\n\n    def finalize(self):\n        return []  # held back: each key here or in process(), never both\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "meter_id",
+        "type": "text",
+        "notes": [
+          "M-#######, uppercase, trimmed."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "M-#######, uppercase, trimmed.",
+          "A string. A number or an object in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": true,
+        "enum": null,
+        "name": "interval_end",
+        "type": "text",
+        "notes": [
+          "The END of the 30 minute interval, in UTC.",
+          "Written like 2026-10-30T14:30:00Z."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The END of the 30 minute interval, in UTC.",
+          "Written like 2026-10-30T14:30:00Z.",
+          "A string. A number or an object in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "usage_kwh",
+        "type": "numeric",
+        "notes": [
+          "kWh used in the interval: the register's rise over it.",
+          "Some older meters can only report their register."
+        ],
+        "scale": 3,
+        "nullable": true,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "kWh used in the interval: the register's rise over it.",
+          "Some older meters can only report their register.",
+          "A string with exactly 3 decimals. 89 and \"89.0\" are both wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "register_kwh",
+        "type": "numeric",
+        "notes": [
+          "The register at the end of the interval, in kWh."
+        ],
+        "scale": 3,
+        "nullable": true,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "The register at the end of the interval, in kWh.",
+          "A string with exactly 3 decimals. 89 and \"89.0\" are both wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": [
+          "actual",
+          "estimated"
+        ],
+        "name": "quality",
+        "type": "enum",
+        "notes": [
+          "estimated stands in for a read that was missed.",
+          "SUB, short for substituted, marks an estimate."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "estimated stands in for a read that was missed.",
+          "SUB, short for substituted, marks an estimate.",
+          "One of: actual, estimated. Anything else is null.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      }
+    ],
+    "starter_notes": [
+      "The starter copies 5 fields with no cleaning.",
+      "It runs on the sample lines; the stream will break it."
+    ],
+    "upstream_name": "the metering team",
+    "hazard_classes": 22,
+    "downstream_name": "billing",
+    "sample_expected": [
+      {
+        "quality": "actual",
+        "meter_id": "M-0231257",
+        "usage_kwh": "1.872",
+        "interval_end": "2026-10-29T23:00:00Z",
+        "register_kwh": "41310.757"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0144148",
+        "usage_kwh": "0.921",
+        "interval_end": "2026-10-29T23:00:00Z",
+        "register_kwh": "19614.204"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0231257",
+        "usage_kwh": "1.510",
+        "interval_end": "2026-10-29T23:30:00Z",
+        "register_kwh": "41312.267"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0144148",
+        "usage_kwh": "1.996",
+        "interval_end": "2026-10-29T23:30:00Z",
+        "register_kwh": "19616.200"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0231257",
+        "usage_kwh": "2.294",
+        "interval_end": "2026-10-30T00:00:00Z",
+        "register_kwh": "41314.561"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0144148",
+        "usage_kwh": "0.989",
+        "interval_end": "2026-10-30T00:00:00Z",
+        "register_kwh": "19617.189"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0231257",
+        "usage_kwh": "1.329",
+        "interval_end": "2026-10-30T00:30:00Z",
+        "register_kwh": "41315.890"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0144148",
+        "usage_kwh": "1.057",
+        "interval_end": "2026-10-30T00:30:00Z",
+        "register_kwh": "19618.246"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0231257",
+        "usage_kwh": "1.103",
+        "interval_end": "2026-10-30T01:00:00Z",
+        "register_kwh": "41316.993"
+      },
+      {
+        "quality": "actual",
+        "meter_id": "M-0144148",
+        "usage_kwh": "1.961",
+        "interval_end": "2026-10-30T01:00:00Z",
+        "register_kwh": "19620.207"
+      }
+    ]
+  },
+  "contract": {
+    "labels": {
+      "how": "How it works",
+      "run": "How your code is invoked to process the stream",
+      "mess": "The mess",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Streamed record examples",
+      "notes": "Notes from billing",
+      "story": "The challenge",
+      "weeks": "The weeks",
+      "output": "Output schema",
+      "podium": "Winners",
+      "sample": "Sample lines from the stream",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows those sample lines should produce, in order",
+      "function": "Your function",
+      "previous": "Last week",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "resilience": "Code structure advisory",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "sketch": "class Handler:\n    def process(self, raw: str) -> list[dict]:\n        # parse, normalize\n        return [row]\n    def finalize(self) -> list[dict]:\n        return []",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "The meters came from 3 makers over 12 years, and each maker's system reports in its own way. Meters that lose signal keep their reads and send them when it returns. Every line crosses a message queue on its way to you. A collector that times out sends its whole batch again. Some collectors assemble lines by hand, and a few were cut short.",
+    "calendar": "Drops Mon 28 Sep 16:00 UTC · freezes Sun 04 Oct 16:00 UTC · results post at the freeze · next drop Mon 05 Oct 16:00 UTC. Submit as often as you like; the last one counts.",
+    "run_rules": [
+      "1,000,000 lines, 1 process call each, in order",
+      "Python 3.12, standard library only, no network and no files",
+      "An exception ends the run, though rows already emitted still count",
+      "512 MB of memory; a run that needs more is stopped and scored like a crash",
+      "10-minute cap for the full stream, a gate rather than a score"
+    ],
+    "signature": "class Handler:\n    def process(self, raw: str) -> list[dict]: ...\n    def finalize(self) -> list[dict]: ...",
+    "work_rule": {
+      "body": "When 2 runs are equally accurate, the one that does less work per record ranks higher. Being fast never beats being right. No line or size limit.",
+      "headline": "Your score is accuracy on the stream."
+    },
+    "input_rule": "1 JSON object per line. Each key carries the type the metering team documented for it.",
+    "invocation": "handler = Handler()\n\nfor raw in stream:                 # 1,000,000 lines, in order\n    rows.extend(handler.process(raw))\n\nrows.extend(handler.finalize())    # after the last line",
+    "output_rule": "Every row is a dict with exactly these keys.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The stream holds whatever years of production put there.",
+    "sanity_note": "",
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. You write code against the sample; your last submission before the freeze runs once against a full hidden dataset you never see, and is scored. The shape of the problem changes from season to season. Each week's brief says what goes in, what must come out, and how every cell is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: what the source team says a record looks like, the exact output schema downstream will load, a handful of real records from the dataset with the rows they should produce, the notes downstream needs stated, and a starter. The sample is honest and small. The dataset holds whatever years of production put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A Python class Handler with 2 methods. process(raw) receives 1 record and returns the rows it yields, usually 1, sometimes none. finalize() runs after the last record and returns anything you held back. Python 3.12, standard library only, and only the modules listed here: no pandas, no numpy, no dateutil, no network, no files. An import outside the list is rejected at check time.",
+        "title": "What you write"
+      },
+      {
+        "key": "starter",
+        "body": "The starter parses a record and copies the fields. It runs on the sample and nothing more: 1 record the source produced differently ends it. Grow it from there: guard the parse, normalize every field to the contract, return a null where there is no usable value, and keep only what a later record can change.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Run on the sample feeds your handler the sample records and checks every cell. The code structure advisory reads your code for the patterns that end a run at scale, since the sample cannot show those. Submit as often as you like; the last accepted submission before the freeze is the one that counts.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close and each member's last one runs once, in order, over the full dataset in a sandbox with a runtime cap. Every field of every row scores: a right value, a null where the source held a value, a wrong value, a row that should not exist. Your score is accuracy. When 2 runs are equally accurate, the one that does less work per record ranks higher.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the dataset held, and which ones beat you. The podium takes gold, silver and bronze; every scored finish earns points by percentile band. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check and the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "The table billing receives: 1 row per record, these columns, nothing else.",
+      "Every cell is scored against the truth. The rows under the sheet are what the sample messages must become."
+    ],
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: a string where an int belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample runs your code against the exposed sample records only, and checks every cell against the rows they should produce. The sample does not show every way the full dataset is messy. As often as you like.",
+      "Submit stores your code for the freeze and runs a short sanity check. Your last submission before the code freeze is run on the full dataset."
+    ],
+    "example_input": {
+      "line": "{\"OrderId\": \" ord-00812 \", \"Customer\": {\"email\": \"  JANE.DOE@Example.COM \"}, \"total\": \"$1,299.00\", \"placed\": \"07/03/2024 9:15pm\", \"status\": \"Shipped \", \"items\": \"3\", \"currency\": null}",
+      "schema": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "notes": [
+            "ORD-#####"
+          ]
+        },
+        {
+          "name": "customer_email",
+          "type": "string",
+          "notes": [
+            "may be null"
+          ]
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "notes": [
+            "USD"
+          ]
+        },
+        {
+          "name": "placed",
+          "type": "string",
+          "notes": [
+            "ISO 8601, UTC"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "notes": [
+            "placed | shipped | returned"
+          ]
+        },
+        {
+          "name": "items",
+          "type": "integer",
+          "notes": []
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full stream at this pace",
+      "rows": "Records produced 1 row",
+      "memory": "Peak memory",
+      "schema": "Rows matching schema"
+    },
+    "example_output": {
+      "row": {
+        "items": 3,
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "placed_at": "2024-07-03T21:15:00Z",
+        "total_usd": "1299.00",
+        "customer_email": "jane.doe@example.com"
+      },
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "customer_email",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "placed_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TIMESTAMP"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "items",
+          "type": "int",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "INTEGER"
+        }
+      ]
+    },
+    "allowed_modules": [
+      "collections",
+      "csv",
+      "dataclasses",
+      "datetime",
+      "decimal",
+      "enum",
+      "functools",
+      "hashlib",
+      "html",
+      "itertools",
+      "json",
+      "math",
+      "re",
+      "string",
+      "time",
+      "typing",
+      "unicodedata",
+      "zoneinfo"
+    ],
+    "calendar_events": [
+      {
+        "at": "2026-09-28T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-10-04T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full stream.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-10-04T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-10-05T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "import json\n\ndef clean(rec):\n    ...\n\ndef settled(row):\n    ...   # nothing later in the stream can change it\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def process(self, raw):\n        try:\n            rec = json.loads(raw)\n        except ValueError:\n            return []\n        row = clean(rec)\n        if not row:\n            return []\n        if settled(row):\n            return [row]                 # emitted now...\n        self.held[row[\"id\"]] = row       # ...or held: one row per key, the last one\n        return []                        # never both: a key twice is a second row\n\n    def finalize(self):\n        return list(self.held.values())  # held back: each key here or in process(), never both\n"
+  },
+  "rules": {
+    "stream_rows": 1000000,
+    "runtime_cap_s": 600
+  }
+}
