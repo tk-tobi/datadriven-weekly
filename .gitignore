@@ -13,3 +13,7 @@ __pycache__/
 *.duckdb
 *.duckdb.wal
 *.tmp
+
+# Environment / secrets
+setup.env
+
