@@ -1,0 +1,251 @@
+:root {
+  --paper: #f4efe6;
+  --paper-2: #fffaf3;
+  --ink: #1d1915;
+  --muted: #6d645b;
+  --line: #ddd2c3;
+  --teal: #0f5f5c;
+  --teal-2: #d7ecea;
+  --gold: #8a5a12;
+  --gold-2: #f3e2c4;
+  --rose: #8d3b32;
+  --shadow: 0 10px 30px rgba(40, 28, 16, 0.06);
+  --sidebar: 280px;
+  --sans: "Avenir Next", "Segoe UI", sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background:
+    radial-gradient(circle at top left, rgba(15, 95, 92, 0.08), transparent 28%),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.55;
+}
+a { color: var(--teal); }
+a:hover { color: #0a4543; }
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  background: var(--paper-2);
+  padding: 8px 12px;
+  z-index: 10;
+}
+.layout {
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+  padding: 28px 22px;
+  border-right: 1px solid var(--line);
+  background: rgba(255, 250, 243, 0.88);
+}
+.brand {
+  display: grid;
+  gap: 2px;
+  text-decoration: none;
+  color: inherit;
+  margin-bottom: 24px;
+}
+.brand-kicker,
+.nav-label,
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.brand strong {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+}
+.brand-season { color: var(--muted); font-size: 0.92rem; }
+.side-nav, .week-nav { display: grid; gap: 6px; }
+.side-nav { margin-bottom: 22px; }
+.side-nav a, .week-nav a, .subnav a {
+  text-decoration: none;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+.side-nav a.is-current,
+.week-nav a.is-current,
+.subnav a.is-current,
+.filter.is-active {
+  background: var(--teal);
+  color: white;
+}
+.nav-week { font-size: 0.92rem; }
+.disclaimer {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.content {
+  padding: 36px 40px 64px;
+  max-width: 1180px;
+}
+.hero h1, .panel h2, .week-card h2 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.hero h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin: 6px 0 10px; }
+.hero.compact h1 { font-size: clamp(1.8rem, 3vw, 2.5rem); }
+.lede { max-width: 68ch; color: #3d3832; font-size: 1.05rem; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.metric, .panel, .week-card, .toolbar {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.metric { padding: 14px 16px; }
+.metric span, .week-stats dt, .muted { color: var(--muted); }
+.metric strong { display: block; font-size: 1.25rem; margin-top: 4px; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: end;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+.search { display: grid; gap: 6px; min-width: min(100%, 280px); }
+.search input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  background: white;
+}
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter, .button {
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.week-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  text-decoration: none;
+  color: inherit;
+}
+.week-card:hover { border-color: #b9cfcb; transform: translateY(-1px); }
+.week-card h2, .week-card p { margin: 0; }
+.week-card-top, .chip-row, .link-row, .panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.week-id { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+.chip {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  background: #efe7db;
+}
+.chip.ok { background: var(--teal-2); color: var(--teal); }
+.chip.muted { background: #eee7dc; color: var(--muted); }
+.chip.shape { background: var(--gold-2); color: var(--gold); }
+.week-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.week-stats div { margin: 0; }
+.week-stats dt { font-size: 0.75rem; }
+.week-stats dd { margin: 0; font-weight: 600; }
+.panel { padding: 20px 22px; margin: 16px 0; }
+.panel h2 { margin-top: 0; }
+.panel-head { justify-content: space-between; }
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 18px;
+}
+.table-wrap { overflow: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+code, pre, .codehilite { font-family: var(--mono); }
+.prose { max-width: 86ch; }
+.prose h1, .prose h2, .prose h3 { font-family: var(--serif); }
+.prose pre, .codehilite, .mermaid {
+  overflow: auto;
+  background: #f7f1e8;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.mermaid {
+  text-align: center;
+  background: white;
+}
+blockquote {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--teal);
+  background: var(--teal-2);
+}
+.hidden { display: none; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar {
+    position: relative;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .content { padding: 24px 18px 48px; }
+}

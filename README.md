@@ -1,67 +1,70 @@
-# DataDriven Weekly Workspace (`.nosync`)
+# DataDriven Weekly
 
-Local, iCloud-excluded workspace for solving, testing, and archiving [DataDriven Weekly](https://datadriven.dev) data engineering challenges via the `datadriven-weekly` MCP server.
+Solutions, briefs, and post-reveal notes for [DataDriven Weekly](https://datadriven.dev), a weekly data engineering challenge scored on hidden production-style data.
 
-The `.nosync` suffix prevents macOS iCloud Drive from evicting files to `dataless` stubs so local runs, Git operations, and headless SSH sessions remain reliable.
+This repository is an independent study archive. It is not affiliated with DataDriven Weekly. Challenge briefs remain the work of the original authors; the solutions and retrospectives here are one participant's attempts.
+
+## Review site
+
+The archive can be read as a static review site at **https://tk-tobi.github.io/datadriven-weekly/** once GitHub Pages is enabled for this repository.
+
+Each week has the brief, notes, solution, and scored results. A season overview and a cross-week lessons page collect the hazards that got through. Until the site is live, the same pages can be built locally.
+
+To build the same site locally:
+
+```bash
+uv sync
+uv run python site/build.py
+uv run python -m http.server --directory _site 8000
+```
+
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 ## Season 1 — The Gauntlet
 
-Machine-readable catalog: [`weeks/index.json`](weeks/index.json) (includes `"solved_on_platform": true | false` for GitHub Pages / static site generation).
+Machine-readable catalog: [`weeks/index.json`](weeks/index.json).
 
-| Week | Title | Shape | Platform Status | Rank | Score | Work | Links |
+| Week | Title | Shape | Result | Rank | Score | Work | Links |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `week-01` | The Handoff | `stream` | ✅ Solved on Platform | 4 / 11 | 81.54% | 0.86x | [Notes](weeks/week-01/notes.md) · [Brief](weeks/week-01/challenge.md) · [Code](weeks/week-01/solution.py) |
-| `week-02` | The Manifest | `stream` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-02/notes.md) · [Brief](weeks/week-02/challenge.md) · [Starter](weeks/week-02/solution.py) |
-| `week-03` | The Register | `stream` | ✅ Solved on Platform | **1 / 14** | 92.62% | 37x | [Notes](weeks/week-03/notes.md) · [Brief](weeks/week-03/challenge.md) · [Code](weeks/week-03/solution.py) |
-| `week-04` | The Interface | `stream` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-04/notes.md) · [Brief](weeks/week-04/challenge.md) · [Starter](weeks/week-04/solution.py) |
-| `week-05` | The Close | `batch` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-05/notes.md) · [Brief](weeks/week-05/challenge.md) · [Starter](weeks/week-05/solution.sql) |
-| `week-06` | The Dwell | `batch` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-06/notes.md) · [Brief](weeks/week-06/challenge.md) · [Starter](weeks/week-06/solution.sql) |
-| `week-07` | The Timetable | `batch` | ✅ Solved on Platform | 3 / 9 | 94.46% | 1.2x | [Notes](weeks/week-07/notes.md) · [Brief](weeks/week-07/challenge.md) · [Code](weeks/week-07/solution.sql) |
-| `week-08` | The Auction | `batch` | ✅ Solved on Platform | 2 / 8 | 97.03% | 16x | [Notes](weeks/week-08/notes.md) · [Brief](weeks/week-08/challenge.md) · [Code](weeks/week-08/solution.sql) |
-| `week-09` | The Basket | `batch` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-09/notes.md) · [Brief](weeks/week-09/challenge.md) · [Starter](weeks/week-09/solution.sql) |
-| `week-10` | The Ceiling | `stream` | ⬜ Not Solved on Platform | — | — | — | [Notes](weeks/week-10/notes.md) · [Brief](weeks/week-10/challenge.md) · [Starter](weeks/week-10/solution.py) |
-| `week-11` | The Switchboard | `stream` | ✅ Solved on Platform | 2 / 8 | 91.60% | 1.9x | [Notes](weeks/week-11/notes.md) · [Brief](weeks/week-11/challenge.md) · [Code](weeks/week-11/solution.py) |
-| `week-12` | The Shot | `batch` | ✅ Solved on Platform | **1 / 3** | 89.05% | 1.6x | [Notes](weeks/week-12/notes.md) · [Brief](weeks/week-12/challenge.md) · [Code](weeks/week-12/solution.sql) |
-| `week-13` | The Timecard | `batch` | ✅ Solved on Platform | **1 / 4** | 88.12% | 1.0x | [Notes](weeks/week-13/notes.md) · [Brief](weeks/week-13/challenge.md) · [Code](weeks/week-13/solution.sql) |
+| `week-01` | The Handoff | `stream` | Solved | 4 / 11 | 81.54% | 0.86x | [Notes](weeks/week-01/notes.md) · [Brief](weeks/week-01/challenge.md) · [Code](weeks/week-01/solution.py) |
+| `week-02` | The Manifest | `stream` | Practice archive | — | — | — | [Notes](weeks/week-02/notes.md) · [Brief](weeks/week-02/challenge.md) · [Starter](weeks/week-02/solution.py) |
+| `week-03` | The Register | `stream` | Solved | **1 / 14** | 92.62% | 37x | [Notes](weeks/week-03/notes.md) · [Brief](weeks/week-03/challenge.md) · [Code](weeks/week-03/solution.py) |
+| `week-04` | The Interface | `stream` | Practice archive | — | — | — | [Notes](weeks/week-04/notes.md) · [Brief](weeks/week-04/challenge.md) · [Starter](weeks/week-04/solution.py) |
+| `week-05` | The Close | `batch` | Practice archive | — | — | — | [Notes](weeks/week-05/notes.md) · [Brief](weeks/week-05/challenge.md) · [Starter](weeks/week-05/solution.sql) |
+| `week-06` | The Dwell | `batch` | Practice archive | — | — | — | [Notes](weeks/week-06/notes.md) · [Brief](weeks/week-06/challenge.md) · [Starter](weeks/week-06/solution.sql) |
+| `week-07` | The Timetable | `batch` | Solved | 3 / 9 | 94.46% | 1.2x | [Notes](weeks/week-07/notes.md) · [Brief](weeks/week-07/challenge.md) · [Code](weeks/week-07/solution.sql) |
+| `week-08` | The Auction | `batch` | Solved | 2 / 8 | 97.03% | 16x | [Notes](weeks/week-08/notes.md) · [Brief](weeks/week-08/challenge.md) · [Code](weeks/week-08/solution.sql) |
+| `week-09` | The Basket | `batch` | Practice archive | — | — | — | [Notes](weeks/week-09/notes.md) · [Brief](weeks/week-09/challenge.md) · [Starter](weeks/week-09/solution.sql) |
+| `week-10` | The Ceiling | `stream` | Practice archive | — | — | — | [Notes](weeks/week-10/notes.md) · [Brief](weeks/week-10/challenge.md) · [Starter](weeks/week-10/solution.py) |
+| `week-11` | The Switchboard | `stream` | Solved | 2 / 8 | 91.60% | 1.9x | [Notes](weeks/week-11/notes.md) · [Brief](weeks/week-11/challenge.md) · [Code](weeks/week-11/solution.py) |
+| `week-12` | The Shot | `batch` | Solved | **1 / 3** | 89.05% | 1.6x | [Notes](weeks/week-12/notes.md) · [Brief](weeks/week-12/challenge.md) · [Code](weeks/week-12/solution.sql) |
+| `week-13` | The Timecard | `batch` | Solved | **1 / 4** | 88.12% | 1.0x | [Notes](weeks/week-13/notes.md) · [Brief](weeks/week-13/challenge.md) · [Code](weeks/week-13/solution.sql) |
 
-## Directory Layout
+Stream weeks are Python handlers. Batch weeks are SQL DAGs. Weeks marked **Practice archive** were revealed on the platform but not submitted there; the files are kept for later study.
+
+## Repository layout
 
 ```text
-datadriven-weekly.nosync/
-├── AGENTS.md                         # Always-on rules for AI agents operating here
-├── .agents/
-│   ├── README.md                     # Overview of local agent customizations
-│   └── skills/
-│       └── datadriven-weekly/
-│           ├── SKILL.md              # End-to-end challenge workflow & checklists
-│           └── scripts/
-│               └── new_week.py       # Scaffolds a new weeks/week-XX/ folder
+.
 ├── weeks/
-│   └── week-XX/                      # One self-contained directory per challenge
-│       ├── challenge.md              # Brief from weekly_challenge_text
-│       ├── challenge.json            # Full contract/sample from weekly_challenge
-│       ├── solution.py | solution.sql# Exact submitted code
-│       ├── test_solution.py          # Local unit & stress tests
-│       ├── notes.md                  # Edge-case hypotheses & post-reveal retro
-│       └── artifacts/                # Saved MCP check/sample/submit/status JSONs
-├── pyproject.toml                    # uv-managed Python env (duckdb, pytest)
-└── .gitignore
+│   └── week-XX/
+│       ├── challenge.md       # Challenge brief
+│       ├── challenge.json     # Contract, sample, and expected sample rows
+│       ├── solution.py|.sql   # Submitted solution, or starter for practice weeks
+│       ├── test_solution.py   # Local tests
+│       ├── notes.md           # Design notes and post-reveal retrospective
+│       └── artifacts/         # Saved platform status after reveal
+├── site/                      # Review-site generator
+├── tests/                     # Generator tests
+└── .github/workflows/pages.yml
 ```
 
-## Quick Commands
-
-Run from inside `datadriven-weekly.nosync/`:
+## Local development
 
 ```bash
-# Sync Python environment
 uv sync
-
-# Start a new week on its own branch from main
-git checkout main && git checkout -b week-14
-
-# Scaffold a new challenge week (e.g. week-14 stream or week-13 batch)
-uv run .agents/skills/datadriven-weekly/scripts/new_week.py 14 --shape stream
-
-# Run local tests for a specific week
-uv run pytest weeks/week-14
+uv run pytest weeks/week-13
+uv run pytest tests/test_review_site.py
 ```
+
+GitHub Pages deploys from `main` through [`.github/workflows/pages.yml`](.github/workflows/pages.yml).

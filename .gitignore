@@ -17,3 +17,6 @@ __pycache__/
 # Environment / secrets
 setup.env
 
+# Generated review site
+_site/
+
