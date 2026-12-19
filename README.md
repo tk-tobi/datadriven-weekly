@@ -56,6 +56,9 @@ Run from inside `datadriven-weekly.nosync/`:
 # Sync Python environment
 uv sync
 
+# Start a new week on its own branch from main
+git checkout main && git checkout -b week-14
+
 # Scaffold a new challenge week (e.g. week-14 stream or week-13 batch)
 uv run .agents/skills/datadriven-weekly/scripts/new_week.py 14 --shape stream
 

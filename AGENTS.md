@@ -6,8 +6,9 @@ description: Workspace rules for solving and archiving DataDriven Weekly challen
 
 This directory (`datadriven-weekly.nosync/`) is the dedicated workspace for solving DataDriven Weekly data engineering challenges via the `datadriven-weekly` MCP server. Every agent operating in this workspace MUST follow these rules.
 
-## 1. Mandatory Per-Week Directory (No In-Memory-Only Solutions)
+## 1. Mandatory Per-Week Branch & Directory (No In-Memory-Only Solutions)
 
+- **Always create a dedicated Git branch from `main` before starting a new week** (e.g., `git checkout -b week-14` from an up-to-date `main`). Never develop a new challenge directly on `main`.
 - **Always create a dedicated directory under `weeks/week-XX/`** (zero-padded 2 digits, e.g., `weeks/week-14/` for `week-14`) before analyzing, coding, or submitting any challenge.
 - **Never** solve, test, or submit a challenge purely in memory, scratch folders, or inline MCP tool payloads without persisting the files in `weeks/week-XX/`.
 - Use the scaffold script to initialize every new week consistently:

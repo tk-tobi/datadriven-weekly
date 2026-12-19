@@ -11,16 +11,21 @@ description: >-
 
 Follow this procedure for every DataDriven Weekly challenge. All files MUST live inside `weeks/week-XX/` (zero-padded, e.g., `weeks/week-14/`).
 
-## Phase 1: Initialize the Week Directory
+## Phase 1: Initialize the Week Branch & Directory
 
 1. Check the active week and current status via MCP:
    - `weekly_list` (identify `week_id`, `shape` (`stream` or `batch`), and `freezes_at`)
    - `weekly_my_status(week_id=...)`
-2. Scaffold the week directory before doing any work:
+2. Create and switch to a dedicated Git branch from `main` before creating or editing any challenge files (never develop a new week directly on `main`):
+   ```bash
+   git checkout main && git pull --ff-only
+   git checkout -b week-<XX>
+   ```
+3. Scaffold the week directory before doing any work:
    ```bash
    uv run .agents/skills/datadriven-weekly/scripts/new_week.py <week_number> --shape <stream|batch>
    ```
-3. Fetch and persist the full specification into `weeks/week-XX/`:
+4. Fetch and persist the full specification into `weeks/week-XX/`:
    - Save `weekly_challenge_text(week_id=...)` -> `weeks/week-XX/challenge.md`
    - Save `weekly_challenge(week_id=...)` -> `weeks/week-XX/challenge.json`
 
