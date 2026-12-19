@@ -58,7 +58,19 @@ def test_build_writes_review_pages(tmp_path: Path):
     assert 'href="./solution.sql"' not in week13_notes
     assert 'href="solution.html"' in week13_notes
     assert (out / "assets" / "style.css").exists()
+    assert (out / "assets" / "favicon.svg").exists()
     assert (out / ".nojekyll").exists()
     assert manifest["weeks"]
     assert "setup.env" not in index
     assert 'href="../../assets/style.css"' in week
+
+    # Premium polish assertions
+    assert 'class="season-chart"' in index
+    assert "medal-gold" in index
+    assert "data-theme-toggle" in index
+    assert 'class="toc-rail"' in week13_notes
+    assert 'id="reading-progress"' in week13_notes
+    assert 'class="code-window"' in solution
+    assert "data-wrap-toggle" in solution
+    assert 'class="example-drawer"' in results
+    assert 'class="pager"' in week
