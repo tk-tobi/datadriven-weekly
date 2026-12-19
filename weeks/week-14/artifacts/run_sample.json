@@ -1,0 +1,17 @@
+{
+  "week_id": "week-14",
+  "shape": "stream",
+  "resilience": {
+    "verdict": "looks_resilient",
+    "findings": [],
+    "note": ""
+  },
+  "stopped_at": null,
+  "error": null,
+  "problems": [],
+  "cells_right": 70,
+  "cells_wrong": 0,
+  "cells_silent": 0,
+  "rows_spurious": 0,
+  "score": 1.0
+}
