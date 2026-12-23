@@ -1,6 +1,6 @@
 # Agent rules
 
-These rules apply to agents working in this repository. The repository is a public study archive of [DataDriven Weekly](https://datadriven.dev) challenges. Solutions, notes, and scores are published only after a week is revealed.
+These rules apply to agents working in this repository. The repository is a public study archive of [DataDriven Weekly](https://datadriven.io/) challenges. Solutions, notes, and scores are published only after a week is revealed.
 
 ## 1. Week branch and directory
 

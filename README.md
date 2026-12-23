@@ -1,6 +1,6 @@
 # DataDriven Weekly
 
-Solutions, briefs, and post-reveal notes for [DataDriven Weekly](https://datadriven.dev), a weekly data engineering challenge scored on hidden production-style data.
+Solutions, briefs, and post-reveal notes for [DataDriven Weekly](https://datadriven.io/), a weekly data engineering challenge scored on hidden production-style data.
 
 This repository is an independent study archive. It is not affiliated with DataDriven Weekly. Challenge briefs remain the work of the original authors; the solutions and retrospectives here are one participant's attempts.
 
