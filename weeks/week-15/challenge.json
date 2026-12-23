@@ -1,0 +1,735 @@
+{
+  "week_id": "week-15",
+  "status": "open",
+  "brief": {
+    "notes": [
+      "1 row per span id, whichever library wrote the span.",
+      "A span reported again after it ends replaces its earlier report.",
+      "If both sides of a call log 1 span id, the row is the SERVER side's.",
+      "A health check is not traffic: no row.",
+      "Some libraries time a span with a stopwatch and never log its end."
+    ],
+    "shape": "stream",
+    "story": "You're a data engineer at an online store that runs on dozens of small services. Each service times every piece of work it does for a request and reports it as a span, 1 JSON line in a shared log. After last Tuesday's outage, the reliability team needs 1 clean row per span to measure how slow each service was and how often it failed. Write the code that turns the log into that table.",
+    "title": "The Span",
+    "sample": [
+      "{\"trace_id\": \"8b65bfd697117c4229a3be94a11e7089\", \"span_id\": \"7d2812a71c27d51c\", \"parent_span_id\": \"c7db384e2068ec9e\", \"service\": \"storefront\", \"name\": \"GET\", \"kind\": 3, \"start_time\": 1797343200314728000, \"end_time\": 1797343200326328000, \"status_code\": 0, \"attributes\": {\"http.request.method\": \"GET\", \"server.address\": \"promotions\", \"http.response.status_code\": 200}, \"library\": \"opentelemetry-js 1.21.0\"}",
+      "{\"trace_id\": \"a06647506c86912edb926e4ab4f8de3d\", \"span_id\": \"462c22fcac76af39\", \"parent_span_id\": \"09bd2f89ade1b70f\", \"service\": \"catalog\", \"name\": \"GET\", \"kind\": 3, \"start_time\": \"1797343200254118000\", \"end_time\": \"1797343200254805000\", \"status_code\": 2, \"attributes\": {\"db.system\": \"redis\", \"db.operation\": \"GET\", \"error.type\": \"Connection refused\"}, \"library\": \"opentelemetry-go 1.24.0\"}",
+      "{\"trace_id\": \"c261af8106c2a225b997061a1abccd46\", \"span_id\": \"57ce7fd39a07495b\", \"parent_span_id\": null, \"service\": \"api-gateway\", \"name\": \"GET /v1/shipping/quote\", \"kind\": 2, \"start_time\": \"1797343200311791000\", \"end_time\": \"1797343200345427000\", \"status_code\": 2, \"attributes\": {\"http.request.method\": \"GET\", \"http.route\": \"/v1/shipping/quote\", \"http.response.status_code\": 503}, \"library\": \"opentelemetry-go 1.24.0\"}",
+      "{\"trace_id\": \"cd47b712248a46b3609fae3f10cf966c\", \"span_id\": \"3b461b6b8eaf0aab\", \"parent_span_id\": \"9d0ea1b20f648e96\", \"service\": \"accounts\", \"name\": \"POST /login\", \"kind\": 2, \"start_time\": \"1797343200467725000\", \"end_time\": \"1797343200493961000\", \"status_code\": 0, \"attributes\": {\"http.request.method\": \"POST\", \"http.route\": \"/login\", \"http.response.status_code\": 429}, \"library\": \"opentelemetry-go 1.24.0\"}",
+      "{\"trace_id\": \"a06647506c86912edb926e4ab4f8de3d\", \"span_id\": \"90df48a3b0b7c6bb\", \"parent_span_id\": \"f2a7ceea316d4aa6\", \"service\": \"orders\", \"name\": \"POST /orders\", \"kind\": 2, \"start_time\": \"1797343200226430000\", \"end_time\": \"1797343200246933000\", \"status_code\": 0, \"attributes\": {\"http.request.method\": \"POST\", \"http.route\": \"/orders\", \"http.response.status_code\": 204}, \"library\": \"opentelemetry-java 1.32.0\"}",
+      "{\"start_time\": 1797343200690749000, \"kind\": 2, \"parent_span_id\": null, \"status_code\": 0, \"span_id\": \"702d31f05760d911\", \"end_time\": 1797343200761554000, \"library\": \"opentelemetry-js 1.21.0\", \"trace_id\": \"5a5a9dc9910f17c3d1f5b836d8165cfc\", \"attributes\": {\"http.request.method\": \"GET\", \"http.route\": \"/products/{id}\", \"http.response.status_code\": 200}, \"service\": \"storefront\", \"name\": \"GET /products/{id}\", \"sampled\": true, \"batch\": 1800541}",
+      "{\"attributes\": {\"http.request.method\": \"GET\", \"server.address\": \"media\", \"http.response.status_code\": 403}, \"end_time\": \"1797343201038706000\", \"status_code\": 2, \"name\": \"GET\", \"parent_span_id\": \"633251399299dd06\", \"span_id\": \"7a47b1d90f0e496f\", \"start_time\": \"1797343201027148000\", \"library\": \"opentelemetry-go 1.24.0\", \"kind\": 3, \"trace_id\": \"ce91088f656f6a0096d016411a66881f\", \"service\": \"catalog\"}",
+      "{\"trace_id\": \"b566ceca41fba61afe0ba05029ffde51\", \"span_id\": \"ca6ddb48a2333338\", \"parent_span_id\": \"d8b20d7ca7df5290\", \"service\": \"orders\", \"name\": \"rank\", \"kind\": 1, \"start_time\": \"1797343200959862000\", \"end_time\": \"1797343200965253000\", \"status_code\": 1, \"attributes\": {\"code.function\": \"rank\"}, \"library\": \"opentelemetry-java 1.32.0\"}",
+      "{\"trace_id\": \"cd47b712248a46b3609fae3f10cf966c\", \"span_id\": \"525b7c0b0b237714\", \"parent_span_id\": \"fed727f8901a1281\", \"service\": \"api-gateway\", \"name\": \"GET\", \"kind\": 3, \"start_time\": \"1797343200494050000\", \"end_time\": \"1797343200509463000\", \"status_code\": 0, \"attributes\": {\"http.request.method\": \"GET\", \"server.address\": \"shipping\", \"http.response.status_code\": 200}, \"library\": \"opentelemetry-go 1.24.0\", \"collector\": \"otelcol-4\", \"received_at\": \"2026-12-15T14:00:01Z\"}",
+      "{\"trace_id\": \"a06647506c86912edb926e4ab4f8de3d\", \"span_id\": \"cd4e3c16af4cbee5\", \"parent_span_id\": \"90df48a3b0b7c6bb\", \"service\": \"orders\", \"name\": \"shipments publish\", \"kind\": 4, \"start_time\": \"1797343200233109000\", \"end_time\": \"1797343200239356000\", \"status_code\": 0, \"attributes\": {\"messaging.system\": \"kafka\", \"messaging.destination.name\": \"shipments\"}, \"library\": \"opentelemetry-java 1.32.0\", \"sampled\": true}"
+    ],
+    "tagline": "An online store runs on dozens of small services, and each one times its own work. After an outage, the reliability team needs all of it as 1 table.",
+    "warning": "Tracing was added to the services 3 times over the years, and every library still runs somewhere. Each team wrote its own adapter from its library to the log. A long request is reported when it starts and again when it ends. A batch that times out on its way is sent again. The cluster checks every service a few times a minute. Logs and metrics travel through the same pipeline.",
+    "sample_note": "",
+    "input_schema": [
+      {
+        "name": "trace_id",
+        "type": "string",
+        "notes": [
+          "32 hex characters: the request the span belongs to"
+        ]
+      },
+      {
+        "name": "span_id",
+        "type": "string",
+        "notes": [
+          "16 hex characters"
+        ]
+      },
+      {
+        "name": "parent_span_id",
+        "type": "string",
+        "notes": [
+          "the span that caused this one; null on a request's first span"
+        ]
+      },
+      {
+        "name": "service",
+        "type": "string",
+        "notes": [
+          "the service that did the work"
+        ]
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "notes": [
+          "the work, like GET /cart/{id}"
+        ]
+      },
+      {
+        "name": "kind",
+        "type": "integer",
+        "notes": [
+          "OTLP span kind: 1 INTERNAL, 2 SERVER, 3 CLIENT, 4 PRODUCER, 5 CONSUMER"
+        ]
+      },
+      {
+        "name": "start_time",
+        "type": "string",
+        "notes": [
+          "Unix time in nanoseconds, as text"
+        ]
+      },
+      {
+        "name": "end_time",
+        "type": "string",
+        "notes": [
+          "Unix time in nanoseconds, as text"
+        ]
+      },
+      {
+        "name": "status_code",
+        "type": "integer",
+        "notes": [
+          "OTLP status: 0 unset, 1 ok, 2 error (the library's mark of a failure)"
+        ]
+      },
+      {
+        "name": "attributes",
+        "type": "object",
+        "notes": [
+          "what the library recorded, like http.response.status_code"
+        ]
+      },
+      {
+        "name": "library",
+        "type": "string",
+        "notes": [
+          "the tracing library that wrote the span, and its version"
+        ]
+      }
+    ],
+    "starter_code": "import json\n\n\nclass Handler:\n    def process(self, raw):\n        # ties on score: less work per line wins; no work figure ranks last\n        record = json.loads(raw)\n        return [{\n            \"span_id\": record[\"span_id\"],\n            \"trace_id\": record[\"trace_id\"],\n            \"service\": record[\"service\"],\n            \"kind\": record[\"kind\"],\n            \"started_at\": record[\"start_time\"],\n            \"duration_ms\": record[\"end_time\"],\n            \"error\": record[\"status_code\"],\n        }]\n\n    def finalize(self):\n        return []  # held back: each key here or in process(), never both\n",
+    "output_schema": [
+      {
+        "key": true,
+        "enum": null,
+        "name": "span_id",
+        "type": "text",
+        "notes": [
+          "16 lowercase hex characters.",
+          "An id is 8 bytes; each library prints bytes its own way."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "TEXT",
+        "requirements": [
+          "16 lowercase hex characters.",
+          "An id is 8 bytes; each library prints bytes its own way.",
+          "A string. A number or an object in this column is wrong.",
+          "The row's identity: 1 row per value, matched exactly. A second row for the same value costs 2."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "trace_id",
+        "type": "text",
+        "notes": [
+          "32 lowercase hex characters.",
+          "A 64 bit trace id is padded on the left with zeros."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "32 lowercase hex characters.",
+          "A 64 bit trace id is padded on the left with zeros.",
+          "A string. A number or an object in this column is wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "service",
+        "type": "text",
+        "notes": [
+          "The service that did the work."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "The service that did the work.",
+          "A string. A number or an object in this column is wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": [
+          "SERVER",
+          "CLIENT",
+          "INTERNAL",
+          "PRODUCER",
+          "CONSUMER"
+        ],
+        "name": "kind",
+        "type": "enum",
+        "notes": [
+          "A span whose library states no kind is INTERNAL."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TEXT",
+        "requirements": [
+          "A span whose library states no kind is INTERNAL.",
+          "One of: SERVER, CLIENT, INTERNAL, PRODUCER, CONSUMER. Anything else is null.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "started_at",
+        "type": "timestamp",
+        "notes": [
+          "When the span started, in UTC.",
+          "Cut to the whole second, never rounded."
+        ],
+        "scale": null,
+        "nullable": true,
+        "sql_type": "TIMESTAMP",
+        "requirements": [
+          "When the span started, in UTC.",
+          "Cut to the whole second, never rounded.",
+          "ISO 8601 in UTC, seconds precision. A different instant is wrong, not close.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "duration_ms",
+        "type": "numeric",
+        "notes": [
+          "Milliseconds from the span's start to its end.",
+          "Each library keeps every time of a span in 1 unit."
+        ],
+        "scale": 3,
+        "nullable": true,
+        "sql_type": "NUMERIC",
+        "requirements": [
+          "Milliseconds from the span's start to its end.",
+          "Each library keeps every time of a span in 1 unit.",
+          "A string with exactly 3 decimals. 89 and \"89.0\" are both wrong.",
+          "null when the source has no usable value. A right null scores +1; a wrong value scores -1."
+        ]
+      },
+      {
+        "key": false,
+        "enum": null,
+        "name": "error",
+        "type": "bool",
+        "notes": [
+          "With an HTTP status, the status decides: any 5xx failed, and a 4xx on a CLIENT.",
+          "With no HTTP status, the library's own mark of a failure decides."
+        ],
+        "scale": null,
+        "nullable": false,
+        "sql_type": "BOOLEAN",
+        "requirements": [
+          "With an HTTP status, the status decides: any 5xx failed, and a 4xx on a CLIENT.",
+          "With no HTTP status, the library's own mark of a failure decides.",
+          "true or false, not a string."
+        ]
+      }
+    ],
+    "starter_notes": [],
+    "upstream_name": "the platform team",
+    "hazard_classes": 40,
+    "downstream_name": "the reliability team",
+    "sample_expected": [
+      {
+        "kind": "CLIENT",
+        "error": false,
+        "service": "storefront",
+        "span_id": "7d2812a71c27d51c",
+        "trace_id": "8b65bfd697117c4229a3be94a11e7089",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "11.600"
+      },
+      {
+        "kind": "CLIENT",
+        "error": true,
+        "service": "catalog",
+        "span_id": "462c22fcac76af39",
+        "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "0.687"
+      },
+      {
+        "kind": "SERVER",
+        "error": true,
+        "service": "api-gateway",
+        "span_id": "57ce7fd39a07495b",
+        "trace_id": "c261af8106c2a225b997061a1abccd46",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "33.636"
+      },
+      {
+        "kind": "SERVER",
+        "error": false,
+        "service": "accounts",
+        "span_id": "3b461b6b8eaf0aab",
+        "trace_id": "cd47b712248a46b3609fae3f10cf966c",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "26.236"
+      },
+      {
+        "kind": "SERVER",
+        "error": false,
+        "service": "orders",
+        "span_id": "90df48a3b0b7c6bb",
+        "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "20.503"
+      },
+      {
+        "kind": "SERVER",
+        "error": false,
+        "service": "storefront",
+        "span_id": "702d31f05760d911",
+        "trace_id": "5a5a9dc9910f17c3d1f5b836d8165cfc",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "70.805"
+      },
+      {
+        "kind": "CLIENT",
+        "error": true,
+        "service": "catalog",
+        "span_id": "7a47b1d90f0e496f",
+        "trace_id": "ce91088f656f6a0096d016411a66881f",
+        "started_at": "2026-12-15T14:00:01Z",
+        "duration_ms": "11.558"
+      },
+      {
+        "kind": "INTERNAL",
+        "error": false,
+        "service": "orders",
+        "span_id": "ca6ddb48a2333338",
+        "trace_id": "b566ceca41fba61afe0ba05029ffde51",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "5.391"
+      },
+      {
+        "kind": "CLIENT",
+        "error": false,
+        "service": "api-gateway",
+        "span_id": "525b7c0b0b237714",
+        "trace_id": "cd47b712248a46b3609fae3f10cf966c",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "15.413"
+      },
+      {
+        "kind": "PRODUCER",
+        "error": false,
+        "service": "orders",
+        "span_id": "cd4e3c16af4cbee5",
+        "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+        "started_at": "2026-12-15T14:00:00Z",
+        "duration_ms": "6.247"
+      }
+    ]
+  },
+  "contract": {
+    "cost": null,
+    "gate": null,
+    "shape": "stream",
+    "engine": null,
+    "labels": {
+      "how": "How it works",
+      "run": "How your code is invoked to process the stream",
+      "mess": "The mess",
+      "work": "Accuracy, then efficiency",
+      "clock": "The clock",
+      "field": "Entrants",
+      "input": "Streamed record examples",
+      "notes": "Notes from the reliability team",
+      "story": "The challenge",
+      "weeks": "The weeks",
+      "output": "Output schema",
+      "podium": "Winners",
+      "sample": "Sample lines from the stream",
+      "season": "Season",
+      "stakes": "What a week is worth",
+      "won_by": "won by",
+      "scoring": "How you're scored",
+      "starter": "Starter",
+      "expected": "The rows those sample lines should produce, in order",
+      "function": "Your function",
+      "previous": "Last week",
+      "hosted_by": "Hosted by",
+      "standings": "Season standings",
+      "after_drop": "after the drop",
+      "resilience": "Code structure advisory",
+      "field_empty": "Nobody's here yet",
+      "ledger_clock": "Clock",
+      "ledger_field": "Field",
+      "ledger_stakes": "Stakes"
+    },
+    "limits": null,
+    "sketch": "class Handler:\n    def process(self, raw: str) -> list[dict]:\n        # parse, normalize\n        return [row]\n    def finalize(self) -> list[dict]:\n        return []",
+    "stakes": {
+      "note": "Awarded once, at the reveal, by your final rank. Submitting earns nothing on its own.",
+      "bands": [
+        {
+          "key": "rank_1",
+          "label": "1st",
+          "points": 200
+        },
+        {
+          "key": "rank_2",
+          "label": "2nd",
+          "points": 150
+        },
+        {
+          "key": "rank_3",
+          "label": "3rd",
+          "points": 120
+        },
+        {
+          "key": "top_5",
+          "label": "Top 5%",
+          "points": 100
+        },
+        {
+          "key": "top_10",
+          "label": "Top 10%",
+          "points": 80
+        },
+        {
+          "key": "top_25",
+          "label": "Top 25%",
+          "points": 60
+        },
+        {
+          "key": "top_50",
+          "label": "Top 50%",
+          "points": 40
+        },
+        {
+          "key": "scored",
+          "label": "Every run that scored",
+          "points": 20
+        }
+      ],
+      "items": [
+        {
+          "key": "podium",
+          "body": "Gold, silver and bronze: ranks 1, 2 and 3 of the week, kept on your profile.",
+          "label": "Profile badges"
+        },
+        {
+          "key": "points",
+          "body": "Every scored finish moves you on the global ladder: 200 for the win, 150 and 120 for the rest of the podium, then by percentile band down to 20 for a run that scored.",
+          "label": "Point awards"
+        },
+        {
+          "key": "first_in",
+          "body": "The first clean submission of the week is named on the week, and stays there.",
+          "label": "First in"
+        },
+        {
+          "key": "run",
+          "body": "5, 10, 20 and 52 weeks scored back to back, each kept on your profile.",
+          "label": "Weeks in a row"
+        }
+      ],
+      "short": [
+        "Gold, silver and bronze, kept on your profile",
+        "200 points for the win, 20 for a run that scored",
+        "First in, named on the week"
+      ],
+      "figure": {
+        "value": 200,
+        "caption": "points to the winner"
+      },
+      "headline": "What a week is worth"
+    },
+    "scoring": [
+      {
+        "rule": "the right value. A right null counts.",
+        "points": 1
+      },
+      {
+        "rule": "null where the source held a value. Silence is free.",
+        "points": 0
+      },
+      {
+        "rule": "a wrong value. Silent corruption costs.",
+        "points": -1
+      },
+      {
+        "rule": "a row that should not exist: no matching key, or a second row for the same key. The last row for a key is the one scored.",
+        "points": -2
+      }
+    ],
+    "warning": "Tracing was added to the services 3 times over the years, and every library still runs somewhere. Each team wrote its own adapter from its library to the log. A long request is reported when it starts and again when it ends. A batch that times out on its way is sent again. The cluster checks every service a few times a minute. Logs and metrics travel through the same pipeline.",
+    "calendar": "Drops Mon 21 Dec 16:00 UTC · freezes Sun 27 Dec 16:00 UTC · results post at the freeze · next drop Mon 28 Dec 16:00 UTC. Submit as often as you like; the last one counts.",
+    "languages": [],
+    "run_rules": [
+      "1,000,000 lines, 1 process call each, in order",
+      "Python 3.12, standard library only, no network and no files",
+      "An exception ends the run, though rows already emitted still count",
+      "512 MB of memory; a run that needs more is stopped and scored like a crash",
+      "10-minute cap for the full stream, a gate rather than a score"
+    ],
+    "signature": "class Handler:\n    def process(self, raw: str) -> list[dict]: ...\n    def finalize(self) -> list[dict]: ...",
+    "work_rule": {
+      "body": "When 2 runs have the same score, the one that does less work per record ranks higher. Being fast never beats being right. No line or size limit.",
+      "headline": "Your score is accuracy on the stream."
+    },
+    "input_rule": "1 JSON object per line. Each key carries the type the platform team documented for it.",
+    "invocation": "handler = Handler()\n\nfor raw in stream:                 # 1,000,000 lines, in order\n    rows.extend(handler.process(raw))\n\nrows.extend(handler.finalize())    # after the last line",
+    "output_rule": "Every row is a dict with exactly these keys.",
+    "reveal_note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+    "sample_rule": "The sample is honest and small. The stream holds whatever years of production put there.",
+    "sanity_note": "",
+    "dag_settings": [],
+    "how_it_works": [
+      {
+        "key": "what",
+        "body": "Every week a new data engineering problem drops with a brief, a small sample, a starter and a freeze. You write code against the sample; your last submission before the freeze runs once against a full hidden dataset you never see, and is scored. The shape of the problem changes from season to season. Each week's brief says what goes in, what must come out, and how every cell is scored.",
+        "title": "1 challenge a week, scored blind"
+      },
+      {
+        "key": "brief",
+        "body": "The brief: what the source team says a record looks like, the exact output schema downstream will load, a handful of real records from the dataset with the rows they should produce, the notes downstream needs stated, and a starter. The sample is honest and small. The dataset holds whatever years of production put there.",
+        "title": "What you are given"
+      },
+      {
+        "key": "write",
+        "body": "A Python class Handler with 2 methods. process(raw) receives 1 record and returns the rows it yields, usually 1, sometimes none. finalize() runs after the last record and returns anything you held back. Python 3.12, standard library only, and only the modules listed here: no pandas, no numpy, no dateutil, no network, no files. An import outside the list is rejected at check time.",
+        "title": "What you write"
+      },
+      {
+        "key": "starter",
+        "body": "The starter parses a record and copies the fields. It runs on the sample and nothing more: 1 record the source produced differently ends it. Grow it from there: guard the parse, normalize every field to the contract, return a null where there is no usable value, and keep only what a later record can change.",
+        "title": "Start from the starter"
+      },
+      {
+        "key": "iterate",
+        "body": "Run on the sample feeds your handler the sample records and checks every cell. The code structure advisory reads your code for the patterns that end a run at scale, since the sample cannot show those. Submit as often as you like; the last accepted submission before the freeze is the one that counts.",
+        "title": "Run on the sample, then submit"
+      },
+      {
+        "key": "run",
+        "body": "At the freeze, submissions close and each member's last one runs once, in order, over the full dataset in a sandbox with a runtime cap. Every field of every row scores: a right value, a null where the source held a value, a wrong value, a row that should not exist. Your score is accuracy. When 2 runs have the same score, the one that does less work per record ranks higher.",
+        "title": "The freeze and the run"
+      },
+      {
+        "key": "reveal",
+        "body": "On reveal day you get your score and rank, every class of damage the dataset held, and which ones beat you. The podium takes gold, silver and bronze; every scored finish earns points by percentile band. The board and the week's thread open for approaches and write-ups. The next week has already dropped.",
+        "title": "The reveal"
+      },
+      {
+        "key": "agents",
+        "body": "Copy challenge puts the whole brief on your clipboard as plain text. Work by MCP gives an agent the same brief, the sample run, the check and the submit as tools, on your own endpoint.",
+        "title": "Bring your own tools"
+      }
+    ],
+    "output_shape": [
+      "This is the table the reliability team gets: exactly these columns, 1 row per record.",
+      "Every cell is compared with the correct value.",
+      "Open the sample rows under the table to see what the sample messages should become."
+    ],
+    "sanity_cap_s": 60,
+    "scoring_note": "Score = points over points possible, 4 decimals. Types are strict: a string where an int belongs is wrong.",
+    "submit_rules": [
+      "Run on the sample runs your code against the exposed sample records only, and checks every cell against the rows they should produce. The sample does not show every way the full dataset is messy. As often as you like.",
+      "Submit stores your code for the freeze and runs a short sanity check. Your last submission before the code freeze is run on the full dataset."
+    ],
+    "dag_reference": [],
+    "example_input": {
+      "line": "{\"OrderId\": \" ord-00812 \", \"Customer\": {\"email\": \"  JANE.DOE@Example.COM \"}, \"total\": \"$1,299.00\", \"placed\": \"07/03/2024 9:15pm\", \"status\": \"Shipped \", \"items\": \"3\", \"currency\": null}",
+      "schema": [
+        {
+          "name": "order_id",
+          "type": "string",
+          "notes": [
+            "ORD-#####"
+          ]
+        },
+        {
+          "name": "customer_email",
+          "type": "string",
+          "notes": [
+            "may be null"
+          ]
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "notes": [
+            "USD"
+          ]
+        },
+        {
+          "name": "placed",
+          "type": "string",
+          "notes": [
+            "ISO 8601, UTC"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "notes": [
+            "placed | shipped | returned"
+          ]
+        },
+        {
+          "name": "items",
+          "type": "integer",
+          "notes": []
+        }
+      ]
+    },
+    "resubmit_note": "Submit as often as you like; the last one counts.",
+    "sanity_labels": {
+      "keys": "Rows with an unrepeated key",
+      "pace": "Full stream at this pace",
+      "rows": "Records produced 1 row",
+      "memory": "Full stream memory at this rate",
+      "schema": "Rows matching schema"
+    },
+    "starter_moves": [],
+    "example_output": {
+      "row": {
+        "items": 3,
+        "status": "shipped",
+        "order_id": "ORD-00812",
+        "placed_at": "2024-07-03T21:15:00Z",
+        "total_usd": "1299.00",
+        "customer_email": "jane.doe@example.com"
+      },
+      "schema": [
+        {
+          "key": true,
+          "enum": null,
+          "name": "order_id",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": false,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "customer_email",
+          "type": "text",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "total_usd",
+          "type": "numeric",
+          "notes": [],
+          "scale": 2,
+          "nullable": true,
+          "sql_type": "NUMERIC"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "placed_at",
+          "type": "timestamp",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TIMESTAMP"
+        },
+        {
+          "key": false,
+          "enum": [
+            "placed",
+            "shipped",
+            "returned"
+          ],
+          "name": "status",
+          "type": "enum",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "TEXT"
+        },
+        {
+          "key": false,
+          "enum": null,
+          "name": "items",
+          "type": "int",
+          "notes": [],
+          "scale": null,
+          "nullable": true,
+          "sql_type": "INTEGER"
+        }
+      ]
+    },
+    "allowed_modules": [
+      "collections",
+      "csv",
+      "dataclasses",
+      "datetime",
+      "decimal",
+      "enum",
+      "functools",
+      "hashlib",
+      "html",
+      "itertools",
+      "json",
+      "math",
+      "re",
+      "string",
+      "time",
+      "typing",
+      "unicodedata",
+      "zoneinfo"
+    ],
+    "calendar_events": [
+      {
+        "at": "2026-12-21T16:00:00+00:00",
+        "key": "drop",
+        "note": "The brief, the sample and the starter go live.",
+        "label": "Drops"
+      },
+      {
+        "at": "2026-12-27T16:00:00+00:00",
+        "key": "freeze",
+        "note": "Submissions close. Your last one runs on the full stream.",
+        "label": "Freezes"
+      },
+      {
+        "at": "2026-12-27T16:00:00+00:00",
+        "key": "reveal",
+        "note": "As soon as every run is scored: every class of damage, and which ones beat you.",
+        "label": "Results"
+      },
+      {
+        "at": "2026-12-28T16:00:00+00:00",
+        "key": "next",
+        "note": "The results stand for the day, then the next week drops here.",
+        "label": "Next drop"
+      }
+    ],
+    "standings_empty": "Standings open at the first reveal.",
+    "example_extension": "import json\n\ndef clean(rec):\n    ...\n\ndef settled(row):\n    ...   # nothing later in the stream can change it\n\nclass Handler:\n    def __init__(self):\n        self.held = {}\n\n    def process(self, raw):\n        try:\n            rec = json.loads(raw)\n        except ValueError:\n            return []\n        row = clean(rec)\n        if not row:\n            return []\n        if settled(row):\n            return [row]                 # emitted now...\n        self.held[row[\"id\"]] = row       # ...or held: one row per key, the last one\n        return []                        # never both: a key twice is a second row\n\n    def finalize(self):\n        return list(self.held.values())  # held back: each key here or in process(), never both\n"
+  },
+  "rules": {
+    "stream_rows": 1000000,
+    "runtime_cap_s": 600
+  }
+}

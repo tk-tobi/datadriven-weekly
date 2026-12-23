@@ -1,0 +1,12 @@
+{
+  "accepted": true,
+  "problems": [],
+  "statements": 861,
+  "submission": null,
+  "resilience": {
+    "verdict": "looks_resilient",
+    "findings": [],
+    "note": ""
+  },
+  "dag": null
+}
