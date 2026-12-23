@@ -150,12 +150,16 @@ def test_light_is_the_default_and_dark_is_remembered(page):
 # --- Solution listing ------------------------------------------------------
 
 
-def test_line_numbers_stay_level_with_the_code(page):
+@pytest.mark.parametrize("font", ["the site's", "Courier New"])
+def test_bands_and_numbers_stay_level_with_the_code(page, font):
+    """Bands repeat by line height, so one taller line moves every band after it."""
     page.goto(f"weeks/{LONGEST}/solution.html")
-    tops = page.locator("#source .line").evaluate_all("(lines) => lines.map((l) => l.getBoundingClientRect().top)")
-    assert len(tops) == len(solution(LONGEST).rstrip("\n").split("\n"))
-    gaps = {round(below - above, 1) for above, below in zip(tops, tops[1:])}
-    assert len(gaps) == 1
+    if font != "the site's":  # coloured words in another font, as when a web font is missing or late
+        page.add_style_tag(content=f".line span {{ font-family: '{font}', 'Liberation Mono' !important; }}")
+    lines = page.locator("#source .line")
+    expect(lines).to_have_count(len(solution(LONGEST).rstrip("\n").split("\n")))
+    heights = lines.evaluate_all("(lines) => lines.map((line) => line.getBoundingClientRect().height)")
+    assert set(heights) == {page.locator("#source").evaluate("(e) => parseFloat(getComputedStyle(e).lineHeight)")}
 
 
 def test_copy_gives_the_exact_source(page):

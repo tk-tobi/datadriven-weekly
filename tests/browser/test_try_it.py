@@ -17,8 +17,8 @@ BATCH = "week-13"
 
 def run(page, code=None, button="#run"):
     """Run the code and wait until the page is ready for another run."""
-    if code is not None:
-        page.fill("#code", code)
+    if code is not None:  # not fill(): WebKit needs over 15 s to insert the longest solution that way
+        page.locator("#code").evaluate("(box, code) => { box.value = code; box.dispatchEvent(new Event('input')); }", code)
     page.click(button)
     expect(page.locator(button)).to_be_enabled(timeout=LOAD_AND_RUN)
 
