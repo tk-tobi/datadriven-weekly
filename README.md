@@ -95,4 +95,4 @@ uv run --group browser playwright install chromium   # once
 uv run --group browser pytest tests/browser -n 4
 ```
 
-Add `--browser firefox` or `--browser webkit` (Safari's engine) after installing it the same way. Every pull request runs all three.
+Add `--browser firefox` after installing it the same way. Every pull request runs both. `--browser webkit` (Safari's engine) also works but is not part of the checks, because it is slow to install and can be unstable.
