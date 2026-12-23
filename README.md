@@ -6,14 +6,17 @@ This repository is an independent study archive. It is not affiliated with DataD
 
 ## Review site
 
-The archive can be read as a static review site at **https://tk-tobi.github.io/datadriven-weekly/** once GitHub Pages is enabled for this repository.
+The archive is published at **https://tk-tobi.github.io/datadriven-weekly/**.
 
-Each week has the brief, notes, solution, and scored results. A season overview and a cross-week lessons page collect the hazards that got through. Until the site is live, the same pages can be built locally.
+Each week has the brief, notes, solution, and scored results. A season overview and a cross-week lessons page collect the hazards that got through.
+
+GitHub Pages deploys from `main` through [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Keep the Pages source set to **GitHub Actions**.
 
 To build the same site locally:
 
 ```bash
 uv sync
+uv run pytest tests/test_review_site.py
 uv run python site/build.py
 uv run python -m http.server --directory _site 8000
 ```
@@ -66,5 +69,3 @@ uv sync
 uv run pytest weeks/week-13
 uv run pytest tests/test_review_site.py
 ```
-
-GitHub Pages deploys from `main` through [`.github/workflows/pages.yml`](.github/workflows/pages.yml).

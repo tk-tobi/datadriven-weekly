@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import shutil
 from dataclasses import dataclass, field
@@ -202,24 +203,19 @@ def load_catalog() -> dict[str, Any]:
 
 def load_weeks() -> tuple[dict[str, Any], list[Week]]:
     catalog = load_catalog()
-    by_dir: dict[str, dict[str, Any]] = {}
-    for entry in catalog.get("weeks") or []:
-        dirname = entry.get("dir") or f"weeks/{slug_week_id(entry['week_id'])}"
-        by_dir[Path(dirname).name] = entry
-
     weeks: list[Week] = []
-    for path in sorted(WEEKS_DIR.glob("week-*")):
+    for entry in catalog.get("weeks") or []:
+        dirname = Path(entry.get("dir") or f"weeks/{slug_week_id(entry['week_id'])}").name
+        path = WEEKS_DIR / dirname
         if not path.is_dir():
             continue
-        dirname = path.name
-        catalog_entry = by_dir.get(dirname, {})
-        week_id = catalog_entry.get("week_id") or week_id_from_dir(dirname)
+        week_id = entry.get("week_id") or week_id_from_dir(dirname)
         weeks.append(
             Week(
                 week_id=week_id,
                 dirname=dirname,
                 path=path,
-                catalog=catalog_entry,
+                catalog=entry,
                 challenge=read_json(path / "challenge.json") or {},
                 status=read_json(path / "artifacts" / "my_status.json") or {},
             )
@@ -232,6 +228,15 @@ def prefix_for(depth: int) -> str:
     return "" if depth == 0 else "../" * depth
 
 
+def site_root() -> str:
+    raw = os.environ.get("SITE_BASE_PATH", "").strip()
+    if not raw or raw == "/":
+        return "/"
+    if not raw.startswith("/"):
+        raw = "/" + raw
+    return raw.rstrip("/") + "/"
+
+
 def page_shell(
     *,
     title: str,
@@ -240,8 +245,9 @@ def page_shell(
     current: str,
     weeks: list[Week],
     season_title: str,
+    root: str | None = None,
 ) -> str:
-    prefix = prefix_for(depth)
+    prefix = prefix_for(depth) if root is None else root
     nav_weeks = "\n".join(
         (
             f'<a class="nav-week{" is-current" if current == week.dirname else ""}" '
@@ -844,11 +850,12 @@ def render_results(week: Week, weeks: list[Week], season: str) -> str:
 
 
 def render_404(weeks: list[Week], season: str) -> str:
-    body = """
+    root = site_root()
+    body = f"""
     <header class="hero compact">
       <p class="eyebrow">Missing page</p>
       <h1>That page is not in the archive</h1>
-      <p class="lede"><a href="index.html">Return to the season overview</a>.</p>
+      <p class="lede"><a href="{root}index.html">Return to the season overview</a>.</p>
     </header>
     """
     return page_shell(
@@ -858,6 +865,7 @@ def render_404(weeks: list[Week], season: str) -> str:
         current="",
         weeks=weeks,
         season_title=season,
+        root=root,
     )
 
 

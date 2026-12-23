@@ -62,3 +62,37 @@ def test_build_writes_review_pages(tmp_path: Path):
     assert manifest["weeks"]
     assert "setup.env" not in index
     assert 'href="../../assets/style.css"' in week
+    assert not (out / "weeks" / "week-14").exists()
+    not_found = (out / "404.html").read_text(encoding="utf-8")
+    root = build_mod.site_root()
+    assert f'href="{root}assets/style.css"' in not_found
+    assert f'href="{root}index.html"' in not_found
+    assert 'href="assets/style.css"' not in not_found
+
+
+def test_load_weeks_ignores_uncatalogued_directories(tmp_path: Path, monkeypatch):
+    weeks_dir = tmp_path / "weeks"
+    archived = weeks_dir / "week-01"
+    stray = weeks_dir / "week-14"
+    archived.mkdir(parents=True)
+    stray.mkdir()
+    (weeks_dir / "index.json").write_text(
+        json.dumps(
+            {
+                "season_title": "The Gauntlet",
+                "weeks": [
+                    {
+                        "week_id": "week-1",
+                        "dir": "weeks/week-01",
+                        "title": "The Handoff",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(build_mod, "WEEKS_DIR", weeks_dir)
+    monkeypatch.setattr(build_mod, "INDEX_PATH", weeks_dir / "index.json")
+
+    _, weeks = load_weeks()
+    assert [week.dirname for week in weeks] == ["week-01"]
