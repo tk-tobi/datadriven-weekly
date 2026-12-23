@@ -269,6 +269,9 @@
       try {
         const { svg } = await window.mermaid.render(`diagram-${index}`, text);
         element.innerHTML = svg;
+        // Wide diagrams scroll instead of shrinking until the labels are unreadable.
+        const drawn = element.querySelector("svg");
+        drawn.style.minWidth = `${Math.round(drawn.viewBox.baseVal.width * 0.85)}px`;
       } catch {
         element.textContent = text; // the source is still readable
       }

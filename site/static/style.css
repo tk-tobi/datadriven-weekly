@@ -331,7 +331,7 @@ details > * + * { margin-top: 10px; }
 .diagram .scroll { background: var(--bar); padding: 20px; }
 .mermaid { margin: 0; font-size: 14px; line-height: 1.5; }
 .mermaid.loading { min-height: 220px; visibility: hidden; }
-.mermaid svg { display: block; margin-inline: auto; min-width: min(100%, 560px); height: auto; }
+.mermaid svg { display: block; margin-inline: auto; height: auto; }
 
 /* Tooltip and footer ----------------------------------------------------- */
 
