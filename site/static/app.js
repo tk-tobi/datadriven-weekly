@@ -8,9 +8,8 @@
     set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
   };
 
-  /* Theme: follows the system until the reader picks one. ----------------- */
-  const systemDark = matchMedia("(prefers-color-scheme: dark)");
-  const theme = () => root.dataset.theme || (systemDark.matches ? "dark" : "light");
+  /* Theme: light until the reader picks dark, then remembered. ------------- */
+  const theme = () => root.dataset.theme || "light";
   const toggle = $("#theme-toggle");
   function labelToggle() {
     toggle.setAttribute("aria-label", `Switch to ${theme() === "dark" ? "light" : "dark"} theme`);
@@ -18,11 +17,6 @@
   toggle.addEventListener("click", () => {
     root.dataset.theme = theme() === "dark" ? "light" : "dark";
     store.set("ddw-theme", root.dataset.theme);
-    labelToggle();
-    drawDiagrams();
-  });
-  systemDark.addEventListener("change", () => {
-    if (root.dataset.theme) return;
     labelToggle();
     drawDiagrams();
   });

@@ -123,6 +123,13 @@ def test_404_uses_the_deployed_base_path(tmp_path: Path, monkeypatch):
     assert 'href="/datadriven-weekly/weeks/week-13/"' in page
 
 
+def test_light_is_the_default_theme(out: Path):
+    css, script = read(out, "assets/style.css"), read(out, "assets/app.js")
+    assert re.search(r":root \{\s*color-scheme: light;", css)
+    assert "prefers-color-scheme" not in css + script
+    assert "data-theme=" not in read(out, "index.html").split("<body>")[0]
+
+
 # --- Filters ---------------------------------------------------------------
 
 
