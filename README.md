@@ -42,6 +42,7 @@ Machine-readable catalog: [`weeks/index.json`](weeks/index.json).
 | `week-11` | The Switchboard | `stream` | Solved | 2 / 8 | 91.60% | 1.9x | [Notes](weeks/week-11/notes.md) · [Brief](weeks/week-11/challenge.md) · [Code](weeks/week-11/solution.py) |
 | `week-12` | The Shot | `batch` | Solved | **1 / 3** | 89.05% | 1.6x | [Notes](weeks/week-12/notes.md) · [Brief](weeks/week-12/challenge.md) · [Code](weeks/week-12/solution.sql) |
 | `week-13` | The Timecard | `batch` | Solved | **1 / 4** | 88.12% | 1.0x | [Notes](weeks/week-13/notes.md) · [Brief](weeks/week-13/challenge.md) · [Code](weeks/week-13/solution.sql) |
+| `week-14` | The Tap | `stream` | Solved | **1 / 9** | 92.39% | 3.8x | [Notes](weeks/week-14/notes.md) · [Brief](weeks/week-14/challenge.md) · [Code](weeks/week-14/solution.py) |
 
 Stream weeks are Python handlers. Batch weeks are SQL DAGs. Weeks marked **Practice archive** were revealed on the platform but not submitted there; the files are kept for later study.
 
