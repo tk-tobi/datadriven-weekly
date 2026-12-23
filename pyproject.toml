@@ -12,6 +12,12 @@ dependencies = [
     "pytest>=8.0.0",
 ]
 
+[dependency-groups]
+browser = [
+    "pytest-playwright>=0.10.0",
+    "pytest-xdist>=3.9.0",
+]
+
 [tool.uv]
 package = false
 

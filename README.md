@@ -73,6 +73,7 @@ Stream weeks are Python handlers. Batch weeks are SQL DAGs. Weeks marked **Pract
 │   ├── learn/                 # Start page, pattern lessons, exercises
 │   └── static/                # Styles, scripts and the in-browser runner
 ├── tests/                     # Generator tests
+│   └── browser/               # Checks of the built site in a real browser
 ├── AGENTS.md                  # Agent rules for solving and archiving weeks
 ├── .agents/                   # Challenge workflow and week scaffold
 └── .github/workflows/         # Pages deploy and pull-request checks
@@ -85,3 +86,13 @@ uv sync
 uv run pytest weeks/week-13
 uv run pytest tests/test_review_site.py
 ```
+
+The browser tests open the built site in a real browser: filters, themes, diagrams, running code on **Try it**, sideways scrolling on phones, and accessibility. They need the internet and take about a minute.
+
+```bash
+uv sync --group browser
+uv run --group browser playwright install chromium   # once
+uv run --group browser pytest tests/browser -n 4
+```
+
+Add `--browser firefox` or `--browser webkit` (Safari's engine) after installing it the same way. Every pull request runs all three.

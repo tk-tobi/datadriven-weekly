@@ -24,11 +24,16 @@ import harness  # noqa: E402 - the runner the browser uses
 
 
 class Page(HTMLParser):
+    VOID = {"br", "hr", "img", "input", "line", "link", "meta", "rect"}
+    LITERAL = {"code", "math", "pre", "script", "style", "svg", "textarea"}
+
     def __init__(self, text: str) -> None:
         super().__init__()
         self.links: list[str] = []
         self.ids: list[str] = []
         self.headings = 0
+        self.prose: list[str] = []  # text outside code, formulas and scripts
+        self.open: list[str] = []
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
@@ -38,6 +43,16 @@ class Page(HTMLParser):
         if attrs.get("id"):
             self.ids.append(attrs["id"])
         self.headings += tag == "h1"
+        if tag not in self.VOID:
+            self.open.append(tag)
+
+    def handle_endtag(self, tag):
+        while self.open and self.open.pop() != tag:
+            pass
+
+    def handle_data(self, data):
+        if not self.LITERAL.intersection(self.open):
+            self.prose.append(data)
 
 
 @pytest.fixture(scope="module")
@@ -105,6 +120,12 @@ def test_pages_have_one_title_and_unique_ids(pages: dict[Path, Page]):
     for path, page in pages.items():
         assert page.headings == 1, path
         assert [i for i, n in Counter(page.ids).items() if n > 1] == [], path
+
+
+def test_no_markdown_is_left_unrendered(out: Path, pages: dict[Path, Page]):
+    leak = re.compile(r"(?m)\*\*\S|^\s*```|\[!\w+\]|\[[ x]\] |\|\s*:?-{3}|~~|^\s*- \S|^#{1,4} |\]\(|\$\\")
+    found = [(str(path.relative_to(out.resolve())), text.strip()[:80]) for path, page in pages.items() for text in page.prose if leak.search(text)]
+    assert found == []
 
 
 def test_no_local_paths_are_published(out: Path):
@@ -215,6 +236,13 @@ def test_markdown_follows_github_rules():
     assert "<ol>" in page.html and "<ul>" in page.html
     assert "<math" in page.html and "a_b" in page.html
     assert "$5 or $10" in page.html
+
+
+def test_display_formulas_scroll_in_a_box_of_their_own():
+    """Firefox ignores overflow on <math>, so a wide formula used to widen the page."""
+    for source in ("$$\nx = 1\n$$", "Then $$x = 1$$ holds."):
+        assert '<span class="formula" tabindex="0"><math' in site.render_markdown(source).html
+    assert "formula" not in site.render_markdown("Inline $x = 1$ here.").html
 
 
 def test_brief_keeps_its_plain_text_layout():
