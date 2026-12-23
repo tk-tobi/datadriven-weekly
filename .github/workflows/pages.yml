@@ -30,7 +30,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
+      - name: Test review site
+        run: uv run pytest tests/test_review_site.py
+
       - name: Build review site
+        env:
+          SITE_BASE_PATH: /datadriven-weekly
         run: uv run python site/build.py
 
       - name: Upload Pages artifact
