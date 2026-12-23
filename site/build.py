@@ -271,24 +271,19 @@ def load_catalog() -> dict[str, Any]:
 
 def load_weeks() -> tuple[dict[str, Any], list[Week]]:
     catalog = load_catalog()
-    by_dir: dict[str, dict[str, Any]] = {}
-    for entry in catalog.get("weeks") or []:
-        dirname = entry.get("dir") or f"weeks/{slug_week_id(entry['week_id'])}"
-        by_dir[Path(dirname).name] = entry
-
     weeks: list[Week] = []
-    for path in sorted(WEEKS_DIR.glob("week-*")):
+    for entry in catalog.get("weeks") or []:
+        dirname = Path(entry.get("dir") or f"weeks/{slug_week_id(entry['week_id'])}").name
+        path = WEEKS_DIR / dirname
         if not path.is_dir():
             continue
-        dirname = path.name
-        catalog_entry = by_dir.get(dirname, {})
-        week_id = catalog_entry.get("week_id") or week_id_from_dir(dirname)
+        week_id = entry.get("week_id") or week_id_from_dir(dirname)
         weeks.append(
             Week(
                 week_id=week_id,
                 dirname=dirname,
                 path=path,
-                catalog=catalog_entry,
+                catalog=entry,
                 challenge=read_json(path / "challenge.json") or {},
                 status=read_json(path / "artifacts" / "my_status.json") or {},
             )
