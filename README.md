@@ -59,7 +59,9 @@ Stream weeks are Python handlers. Batch weeks are SQL DAGs. Weeks marked **Pract
 │       └── artifacts/         # Saved platform status after reveal
 ├── site/                      # Review-site generator
 ├── tests/                     # Generator tests
-└── .github/workflows/pages.yml
+├── AGENTS.md                  # Agent rules for solving and archiving weeks
+├── .agents/                   # Challenge workflow and week scaffold
+└── .github/workflows/         # Pages deploy and pull-request checks
 ```
 
 ## Local development
