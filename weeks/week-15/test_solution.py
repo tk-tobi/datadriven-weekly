@@ -634,6 +634,16 @@ def test_resource_as_a_bare_attribute_list():
     assert one(span(drop=["service"], resource=resource))["service"] == "orders"
 
 
+def test_absurd_numbers_do_not_stall_the_run():
+    line = json.dumps(span(duration=1, error=0))
+    t = time.perf_counter()
+    for key in span(duration=1, error=0):
+        for number in ("1E+999999", "-1E+999999", "1E-999999", "9" * 4000):
+            run(re.sub(rf'"{key}": ("[^"]*"|\{{[^}}]*\}}|\d+)', lambda _: f'"{key}": {number}', line, count=1))
+    assert time.perf_counter() - t < 2
+    assert one(line.replace('"kind": 2', '"kind": 2.0')) == BASE
+
+
 # -- broken lines ----------------------------------------------------------
 
 

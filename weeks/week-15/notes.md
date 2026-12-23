@@ -2,7 +2,7 @@
 
 - **Week ID:** `week-15`
 - **Shape:** `stream`
-- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Latest submission: #362, 23 Dec 2026, 13:02 UTC (replaces #361). Sanity result pending.
+- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Latest submission: #362, 23 Dec 2026, 13:02 UTC (replaces #361). Both sanity checks still `running` at 13:23 UTC.
 - **Brief source:** `weekly_challenge` and `weekly_challenge_text`, fetched 23 Dec 2026.
 
 ## Contract Summary
@@ -55,7 +55,7 @@ The brief does not settle these. Each is a guess that can cost points.
 | 2. Hazard suite | `test_solution.py` passes |
 | 3. Scale | 1,000,126 synthetic dirty lines on Python 3.12: 21.7 s, 252 MB peak, all 834,059 rows exact |
 | 4. Audit | Before #361: self-review only. After #361: brief clues probed against the code, 6 defects fixed with regression tests (below). Same author, so not independent |
-| 5. Regression lock | 246 tests, `weekly_check` and `weekly_run_sample` and the 1M-line run pass on the current `solution.py` |
+| 5. Regression lock | 247 tests, `weekly_check` and `weekly_run_sample` and the 1M-line run pass on the current `solution.py` |
 
 The synthetic stream only holds hazards already guessed at, so its exact match says nothing about unknown ones.
 
@@ -69,6 +69,12 @@ Resubmitted as #362. The code of both submissions is in `artifacts/my_status.jso
 - Zipkin `shared: true` without a kind was INTERNAL, not SERVER.
 - An HTTP status of 0 hid a usable status under the other key.
 - `resource` given as a bare attribute list lost the service name.
+
+### Fixed after submission #362
+
+Not resubmitted yet.
+
+- A `kind` such as `1E+999999` stalled the run while Python expanded it to an integer.
 
 Left alone: `/orders/health` is kept as traffic, since `/products/health` could be a store page.
 

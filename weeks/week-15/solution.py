@@ -514,7 +514,8 @@ def _kind(v, census):
             return _KIND_TEXT.get(t, 0)
         v = int(t[:9])
     if v.__class__ in (int, Decimal):
-        return (_CENSUS_KIND if census else _OTLP_KIND).get(int(v) if v == int(v) else -9, 0)
+        # Range first: int() of a number like 1E+999999 would never finish.
+        return (_CENSUS_KIND if census else _OTLP_KIND).get(v, 0) if 0 <= v <= 5 else 0
     return 0
 
 
