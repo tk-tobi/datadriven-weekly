@@ -20,3 +20,6 @@ setup.env
 # Generated review site
 _site/
 
+# Browser test traces
+test-results/
+
