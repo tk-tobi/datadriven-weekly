@@ -226,7 +226,7 @@ i.unscored, .bars .unscored::before { background: none; border: 1.5px solid var(
 .scroll .data code { overflow-wrap: break-word; }
 .schema td:first-child code { white-space: nowrap; }
 .prose math { font-size: 1.08em; }
-.prose math[display="block"] { overflow-x: auto; padding-block: 8px; }
+.formula { display: block; overflow-x: auto; padding-block: 8px; }
 .anchor { margin-left: 8px; color: var(--ink-2); font-weight: 400; text-decoration: none; opacity: 0; }
 :is(h2, h3, h4):hover .anchor, .anchor:focus-visible { opacity: 1; }
 

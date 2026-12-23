@@ -184,9 +184,11 @@ def schema_block(source: str) -> str:
 
 def math_block(source: str, *, display: bool) -> str:
     try:
-        return latex_to_mathml(source.replace(r"\_", "_"), display="block" if display else "inline")
+        formula = latex_to_mathml(source.replace(r"\_", "_"), display="block" if display else "inline")
     except Exception:  # noqa: BLE001 - a bad formula should not stop the build
         return f"<code>{esc(source)}</code>"
+    # Firefox does not scroll <math> itself. A span, because this can sit inside a paragraph.
+    return f'<span class="formula" tabindex="0">{formula}</span>' if display else formula
 
 
 ARCHIVE_LINK = re.compile(
