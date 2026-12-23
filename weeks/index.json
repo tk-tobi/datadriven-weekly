@@ -300,6 +300,29 @@
         "solution": "weeks/week-13/solution.sql",
         "status": "weeks/week-13/artifacts/my_status.json"
       }
+    },
+    {
+      "week_id": "week-14",
+      "dir": "weeks/week-14",
+      "ordinal": 14,
+      "title": "The Tap",
+      "tagline": "An app logs every tap on the phone it happened on. Analytics needs 1 row per event: what happened, when, and who did it.",
+      "shape": "stream",
+      "platform_status": "revealed",
+      "solved_on_platform": true,
+      "rank": 1,
+      "participants": 9,
+      "score": 0.9239,
+      "accuracy": 0.9239,
+      "work": "3.8x median",
+      "runtime_s": 102.133,
+      "hazard_classes": 38,
+      "files": {
+        "notes": "weeks/week-14/notes.md",
+        "challenge": "weeks/week-14/challenge.md",
+        "solution": "weeks/week-14/solution.py",
+        "status": "weeks/week-14/artifacts/my_status.json"
+      }
     }
   ]
 }

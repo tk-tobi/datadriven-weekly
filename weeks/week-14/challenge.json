@@ -1,6 +1,6 @@
 {
   "week_id": "week-14",
-  "status": "open",
+  "status": "revealed",
   "brief": {
     "notes": [
       "An event with no user belongs to whoever signs in next on its device.",
@@ -477,7 +477,7 @@
       }
     ],
     "warning": "The 3 apps have each shipped several SDK releases, and old ones stay in use for years. A phone's owner picks its language, its calendar and its clock. The older iOS release takes the phone's advertising id as its device id. The web app's older release asks the browser what it runs on. People sign in part way through a visit, and families share a tablet. An upload that gets no reply is sent again.",
-    "calendar": "Drops Mon 14 Dec 16:00 UTC · freezes Sun 20 Dec 16:00 UTC · results post at the freeze · next drop Mon 21 Dec 16:00 UTC. Submit as often as you like; the last one counts.",
+    "calendar": "Drops Mon 14 Dec 16:00 UTC \u00b7 freezes Sun 20 Dec 16:00 UTC \u00b7 results post at the freeze \u00b7 next drop Mon 21 Dec 16:00 UTC. Submit as often as you like; the last one counts.",
     "run_rules": [
       "1,000,000 lines, 1 process call each, in order",
       "Python 3.12, standard library only, no network and no files",
