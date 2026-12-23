@@ -109,6 +109,11 @@ def test_no_local_paths_are_published(out: Path):
         assert "/Users/" not in text, path
 
 
+def test_every_page_links_to_the_platform(pages: dict[Path, Page]):
+    for path, page in pages.items():
+        assert "https://datadriven.io/" in page.links, path
+
+
 def test_diagram_library_loads_only_where_needed(out: Path):
     for path in out.rglob("*.html"):
         text = path.read_text(encoding="utf-8")

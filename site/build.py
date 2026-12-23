@@ -29,7 +29,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 DEFAULT_OUT = ROOT / "_site"
 
 REPO_URL = "https://github.com/tk-tobi/datadriven-weekly"
-PLATFORM_URL = "https://datadriven.dev"
+PLATFORM_URL = "https://datadriven.io/"
 
 # Loaded only on pages that contain a diagram.
 MERMAID_SRC = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
