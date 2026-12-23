@@ -1,0 +1,44 @@
+{
+  "week-01": {
+    "null_spellings": {"title": "The id sits inside account", "pattern": "shape"},
+    "whitespace_case": {"title": "Portuguese field names, padded id", "pattern": "shape"},
+    "plan_alias": {"title": "A date written as a count of seconds", "pattern": "timestamps"},
+    "plan_unknown": {"title": "Seats under another name", "pattern": "shape"},
+    "numeric_strings": {"title": "A number with its unit", "pattern": "numbers"},
+    "epoch_ts": {"title": "French field names", "pattern": "shape"},
+    "date_formats": {"title": "A date with slashes", "pattern": "timestamps"},
+    "email_forms": {"title": "French field names, and an email with a display name", "pattern": "shape"},
+    "extra_fields": {"title": "A time with an offset", "pattern": "timestamps"},
+    "nesting": {"title": "The email sits inside contact", "pattern": "shape"},
+    "broken_json": {"title": "A comma too many", "pattern": "shape"},
+    "truncated": {"title": "Cut off in the middle", "pattern": "shape"}
+  },
+  "week-03": {
+    "estimates": {"title": "Local time with a zone name", "pattern": "timestamps"},
+    "interval_start": {"title": "Stamped at the start, not the end", "pattern": "timestamps"},
+    "energy_units": {"title": "Watt hours, not kilowatt hours", "pattern": "numbers"},
+    "quality_codes": {"title": "A record inside a message", "pattern": "shape"},
+    "quality_unknown": {"title": "Local time, no letter T", "pattern": "timestamps"},
+    "local_time": {"title": "Local time in long form", "pattern": "timestamps"},
+    "extra_fields": {"title": "JSON quoted a second time", "pattern": "shape"},
+    "broken_json": {"title": "The closing brace is missing", "pattern": "shape"}
+  },
+  "week-11": {
+    "partial_records": {"title": "A filler digit on the caller", "pattern": "ids"},
+    "national_numbers": {"title": "Only the talk time, in milliseconds", "pattern": "timestamps"},
+    "local_seven": {"title": "A 7 digit number", "pattern": "ids"},
+    "filler_f": {"title": "The record type in lower case", "pattern": "names"},
+    "dial_prefix": {"title": "Only the talk time, in seconds", "pattern": "timestamps"},
+    "trunk_zero": {"title": "A (0) in the number", "pattern": "ids"},
+    "extensions": {"title": "A number with an extension", "pattern": "timestamps"},
+    "no_caller": {"title": "No caller, but a callee", "pattern": "ids"},
+    "zero_connect": {"title": "The cause as a word", "pattern": "names"},
+    "cut_off": {"title": "A time with a space in it", "pattern": "timestamps"}
+  },
+  "week-14": {
+    "held_offline": {"title": "An event name from the tracking plan", "pattern": "names"},
+    "no_sent_time": {"title": "Look closely at the user id", "pattern": "nothing"},
+    "turkish_casing": {"title": "The wait counted in the queue", "pattern": "timestamps"},
+    "other_events": {"title": "An event that is not on the list", "pattern": "timestamps"}
+  }
+}

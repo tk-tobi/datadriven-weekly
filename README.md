@@ -8,7 +8,12 @@ This repository is an independent study archive. It is not affiliated with DataD
 
 The archive is published at **https://tk-tobi.github.io/datadriven-weekly/**.
 
-Each week has the brief, notes, solution, and scored results. A season overview and a cross-week lessons page collect the hazards that got through.
+Each week has the brief, a page to try it yourself, the solution, scored results, and notes. Two pages help you learn from them:
+
+- **Start here** explains how a week works, how it is scored, and the words used.
+- **Patterns** files every hazard by idea instead of by week, with real records and a working fix.
+
+The *Try it* pages run your Python or SQL in the browser and mark it by the platform's rules.
 
 GitHub Pages deploys from `main` through [`.github/workflows/pages.yml`](.github/workflows/pages.yml). Keep the Pages source set to **GitHub Actions**.
 
@@ -22,6 +27,12 @@ uv run python -m http.server --directory _site 8000
 ```
 
 Then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+
+### Adding to the lessons
+
+- **A new hazard:** add its key to the `hazards:` line of one file in `site/learn/patterns/`. Until then the Patterns page counts it as not filed yet.
+- **A harder record:** add it to `site/learn/exercises.json`, and a working answer to `tests/exercise_answers.py`. The tests fail if a record cannot be solved.
+- **Code in a lesson:** the tests run every sample. Python samples need an `assert`; SQL samples list their result in `-- =>` comments.
 
 ## Season 1 — The Gauntlet
 
@@ -59,6 +70,8 @@ Stream weeks are Python handlers. Batch weeks are SQL DAGs. Weeks marked **Pract
 │       ├── notes.md           # Design notes and post-reveal retrospective
 │       └── artifacts/         # Saved platform status after reveal
 ├── site/                      # Review-site generator
+│   ├── learn/                 # Start page, pattern lessons, exercises
+│   └── static/                # Styles, scripts and the in-browser runner
 ├── tests/                     # Generator tests
 ├── AGENTS.md                  # Agent rules for solving and archiving weeks
 ├── .agents/                   # Challenge workflow and week scaffold

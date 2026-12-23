@@ -121,6 +121,23 @@
     filters[0].search.select();
   });
 
+  /* What this reader has tried, saved by the "Try it" pages. --------------- */
+  let tried = {};
+  try { tried = JSON.parse(store.get("ddw-try")) || {}; } catch { /* unreadable: start clean */ }
+  for (const row of $$(".ledger [data-week]")) {
+    const { sample, harder } = tried[row.dataset.week] || {};
+    if (!sample) continue;
+    const mark = $(".you", row);
+    mark.textContent = `You: ${sample[0]} of ${sample[1]} on the sample${harder ? `, ${harder[0]} of ${harder[1]} harder` : ""}`;
+    mark.hidden = false;
+  }
+  const path = $(".path");
+  if (path) {
+    const { guess, sample } = tried[path.dataset.week] || {};
+    $("[data-step=guess]", path).classList.toggle("done", Boolean(guess?.trim()));
+    $("[data-step=try]", path).classList.toggle("done", Boolean(sample && sample[0] === sample[1]));
+  }
+
   /* Tooltips for the hazard bars and the week numbers. -------------------- */
   const tip = document.createElement("div");
   tip.className = "tip";

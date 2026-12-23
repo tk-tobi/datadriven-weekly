@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import ast
 import html
 import json
 import os
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEEKS_DIR = ROOT / "weeks"
 INDEX_PATH = WEEKS_DIR / "index.json"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+LEARN_DIR = Path(__file__).resolve().parent / "learn"
 DEFAULT_OUT = ROOT / "_site"
 
 REPO_URL = "https://github.com/tk-tobi/datadriven-weekly"
@@ -548,28 +550,35 @@ def hazard_tip(hazard: dict[str, Any]) -> str:
 
 
 def hazard_summary(week: Week) -> str:
-    hazards = week_hazards(week)
+    return count_hazards(week_hazards(week))
+
+
+def count_hazards(hazards: list[dict[str, Any]]) -> str:
     counts = {state: sum(hazard_state(h) == state for h in hazards) for state in HAZARD_LABELS}
     text = f"{plural(len(hazards), 'hazard')}: {counts['handled']} handled, {counts['missed']} got through"
     return f"{text}, {counts['unscored']} not scored" if counts["unscored"] else text
+
+
+def hazard_bars(hazards: list[dict[str, Any]]) -> str:
+    return "".join(
+        f'<i class="{hazard_state(h)}" style="--v:{survived(h) or 0:.1f}" data-tip="{esc(hazard_tip(h))}"></i>'
+        for h in hazards
+    )
 
 
 def hazard_strip(week: Week) -> str:
     """One bar per hazard, as tall as its survival rate."""
     hazards = week_hazards(week)
     if hazards:
-        bars = "".join(
-            f'<i class="{hazard_state(h)}" style="--v:{survived(h) or 0:.1f}" data-tip="{esc(hazard_tip(h))}"></i>'
-            for h in hazards
-        )
         return (
-            f'<a class="strip" href="{week.href}results.html" aria-label="{esc(hazard_summary(week))}">{bars}</a>'
+            f'<a class="strip" href="{week.href}results.html" aria-label="{esc(hazard_summary(week))}">'
+            f"{hazard_bars(hazards)}</a>"
         )
     total = hazard_total(week)
     if not total:
         return ""
     return (
-        f'<span class="strip" role="img" aria-label="{plural(total, "hazard class")[:-1]}es, not attempted" '
+        f'<span class="strip unplayed-strip" role="img" aria-label="{plural(total, "hazard class")[:-1]}es, not attempted" '
         f'data-tip="{total} hazard classes\nnot attempted">{"<i></i>" * total}</span>'
     )
 
@@ -598,6 +607,82 @@ def hazard_key(*, practice: bool = False) -> str:
         items[2] = ("unscored", "Not scored or not attempted")
     marks = "".join(f'<span><i class="{cls}"></i>{label}</span>' for cls, label in items)
     return f'<p class="key">{marks}<span>Bar height: cells that survived the hazard</span></p>'
+
+
+# ---------------------------------------------------------------------------
+# Patterns: the same hazards, filed by idea instead of by week
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Question:
+    """A real record to think about. `exact` questions reveal the scored answer."""
+
+    week: str
+    hazard: str
+    text: str
+    exact: bool
+
+
+@dataclass
+class Pattern:
+    slug: str
+    title: str
+    stage: str
+    summary: str
+    hazards: list[str]
+    questions: list[Question]
+    body: str
+
+    @property
+    def href(self) -> str:
+        return f"patterns/{self.slug}.html"
+
+
+def load_patterns() -> list[Pattern]:
+    """Read site/learn/patterns/NN-slug.md: `name: value` lines, `---`, then Markdown."""
+    patterns = []
+    for path in sorted((LEARN_DIR / "patterns").glob("*.md")):
+        head, _, body = read_text(path).partition("\n---\n")
+        fields: dict[str, str] = {}
+        questions = []
+        for line in head.splitlines():
+            name, _, value = line.partition(": ")
+            if name == "ask":
+                kind, _, rest = value.partition(" ")
+                source, _, text = rest.partition(" | ")
+                week, _, hazard = source.partition("/")
+                questions.append(Question(f"week-{week}", hazard, text, exact=kind == "="))
+            else:
+                fields[name] = value
+        patterns.append(
+            Pattern(
+                slug=re.sub(r"^\d+-", "", path.stem),
+                title=fields["title"],
+                stage=fields["stage"],
+                summary=fields["summary"],
+                hazards=fields["hazards"].split(),
+                questions=questions,
+                body=body,
+            )
+        )
+    return patterns
+
+
+def pattern_index() -> dict[str, Pattern]:
+    return {key: pattern for pattern in load_patterns() for key in pattern.hazards}
+
+
+def pattern_link(hazard: dict[str, Any], patterns: dict[str, Pattern], prefix: str = "") -> str:
+    pattern = patterns.get(str(hazard.get("key")))
+    return f'<small>Pattern: <a href="{prefix}{pattern.href}">{esc(pattern.title)}</a></small>' if pattern else ""
+
+
+def pattern_entries(pattern: Pattern, weeks: list[Week]) -> list[tuple[Week, dict[str, Any]]]:
+    keys = set(pattern.hazards)
+    entries = [(week, h) for week in weeks for h in week_hazards(week) if h.get("key") in keys]
+    order = {"missed": 0, "handled": 1, "unscored": 2}
+    return sorted(entries, key=lambda e: (order[hazard_state(e[1])], survived(e[1]) or 0.0, e[0].dirname))
 
 
 # ---------------------------------------------------------------------------
@@ -635,6 +720,7 @@ def page_shell(
     prefix: str = "",
     week_page: str = "",
     diagrams: bool = False,
+    scripts: str = "",
 ) -> str:
     """Wrap a page body. week_page keeps the reader on the same tab when changing week."""
 
@@ -669,7 +755,7 @@ def page_shell(
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="{esc(FONTS_URL)}">
   <link rel="stylesheet" href="{prefix}assets/style.css">{mermaid}
-  <script defer src="{prefix}assets/app.js"></script>
+  <script defer src="{prefix}assets/app.js"></script>{scripts}
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -677,7 +763,8 @@ def page_shell(
     <a class="brand" href="{prefix}index.html">DataDriven Weekly</a>
     <nav class="rail" aria-label="Site">
       <a class="word" href="{prefix}index.html"{current_attr("home")}>Season</a>
-      <a class="word" href="{prefix}lessons.html"{current_attr("lessons")}>Lessons</a>
+      <a class="word" href="{prefix}start.html"{current_attr("start")}>Start here</a>
+      <a class="word" href="{prefix}patterns.html"{current_attr("patterns")}>Patterns</a>
       {rail}
     </nav>
     <button type="button" class="theme" id="theme-toggle" aria-label="Switch color theme">
@@ -753,12 +840,12 @@ def ledger_row(week: Week) -> str:
     else:
         facts = '<p class="unplayed">Practice only</p>'
     return f"""
-    <li data-tags="{esc(tags)}" data-q="{esc(search)}">
+    <li data-tags="{esc(tags)}" data-q="{esc(search)}" data-week="{week.dirname}">
       <span class="no" aria-hidden="true">{esc(week.short_num)}</span>
       <div class="story">
         <h2><a href="{week.href}">{esc(week.title)}</a></h2>
         <p>{esc(week.tagline)}</p>
-        <p class="shape">{language_label(week)}</p>
+        <p class="shape">{language_label(week)}<span class="you" hidden></span></p>
       </div>
       {hazard_strip(week)}
       {facts}
@@ -797,6 +884,7 @@ def render_home(catalog: dict[str, Any], weeks: list[Week]) -> str:
       <div>
         <p class="lead">{lead}</p>
         <p>Each week a feed arrives broken in ways the brief only hints at. This is every brief, the code sent back, the score it earned, and the hazards that slipped past.</p>
+        <p class="actions"><a class="button" href="start.html">New here? Start here</a> <a href="patterns.html">Browse the patterns</a></p>
       </div>
     </header>
     <div class="bar-row">{filters}{hazard_key(practice=True)}</div>
@@ -814,6 +902,7 @@ def render_home(catalog: dict[str, Any], weeks: list[Week]) -> str:
 
 def render_lessons(catalog: dict[str, Any], weeks: list[Week]) -> str:
     season = catalog.get("season_title") or "Season"
+    patterns = pattern_index()
     entries = [(week, hazard) for week in weeks for hazard in unhandled_hazards(week)]
     entries.sort(key=lambda e: (survived(e[1]) is None, survived(e[1]) or 0.0, e[0].dirname))
     rows = []
@@ -833,7 +922,8 @@ def render_lessons(catalog: dict[str, Any], weeks: list[Week]) -> str:
             f'<td data-l="Week"><a href="{week.href}">{esc(week.short_num)} {esc(week.title)}</a><small>{language_label(week)}</small></td>'
             f'<td data-l="Records" class="n">{num(hazard.get("records"))}</td>'
             f'<td data-l="Why it happens">{esc(hazard.get("why") or "—")}'
-            f"{f'<small>Threatens <code>{esc(threatens)}</code></small>' if threatens else ''}</td></tr>"
+            f"{f'<small>Threatens <code>{esc(threatens)}</code></small>' if threatens else ''}"
+            f"{pattern_link(hazard, patterns)}</td></tr>"
         )
     count = len(entries)
     stream = sum(week.shape == "stream" for week, _ in entries)
@@ -855,7 +945,7 @@ def render_lessons(catalog: dict[str, Any], weeks: list[Week]) -> str:
     body = f"""
     <header class="page-head">
       <h1>Lessons learned</h1>
-      <p class="lead"><b class="red">{plural(count, "hazard")}</b> got through across <b>{plural(scored_weeks, "scored week")}</b>. Read this before freezing the next submission.</p>
+      <p class="lead"><b class="red">{plural(count, "hazard")}</b> got through across <b>{plural(scored_weeks, "scored week")}</b>. Read this before freezing the next submission, or see them <a href="patterns.html">grouped by pattern</a>.</p>
     </header>
     <section class="wide">{table}</section>"""
     return page_shell(
@@ -863,7 +953,157 @@ def render_lessons(catalog: dict[str, Any], weeks: list[Week]) -> str:
         description=f"{plural(count, 'hazard')} that got through on scored DataDriven Weekly challenges, and why each one happens.",
         body=body,
         weeks=weeks,
-        current="lessons",
+        current="patterns",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Learning pages
+# ---------------------------------------------------------------------------
+
+
+def render_start(weeks: list[Week]) -> str:
+    guide = render_markdown(read_text(LEARN_DIR / "start.md"))
+    toc = [entry for entry in guide.toc if entry[0] == 2]
+    easiest = sorted((w for w in weeks if hazard_total(w)), key=lambda w: (hazard_total(w), w.dirname))
+    picks = "".join(
+        f'<li><a href="{week.href}">{esc(week.short_num)} {esc(week.title)}</a>'
+        f"<span>{language_label(week)}. {hazard_total(week)} hazards, the fewest of its kind.</span></li>"
+        for week in (next((w for w in easiest if w.shape == shape), None) for shape in ("stream", "batch"))
+        if week
+    )
+    body = f"""
+    <header class="page-head">
+      <h1>Start here</h1>
+      <p class="lead">Learn to clean real-world data by trying it, one broken feed at a time. No account, nothing to install.</p>
+    </header>
+    <div class="split doc"><article class="prose">{guide.html}</article>
+      <div class="side">
+        <h2>Good first weeks</h2>
+        <ul class="picks">{picks}</ul>
+        {toc_rail(toc)}
+      </div>
+    </div>"""
+    return page_shell(
+        title="Start here · DataDriven Weekly archive",
+        description="How a DataDriven Weekly challenge works, how it is scored, and how to learn from this archive.",
+        body=body,
+        weeks=weeks,
+        current="start",
+    )
+
+
+def render_patterns(weeks: list[Week]) -> str:
+    patterns = load_patterns()
+    filed = {key for pattern in patterns for key in pattern.hazards}
+    sections = []
+    total = 0
+    for stage in dict.fromkeys(pattern.stage for pattern in patterns):
+        rows = []
+        for pattern in (p for p in patterns if p.stage == stage):
+            entries = pattern_entries(pattern, weeks)
+            total += len(entries)
+            hazards = by_survival([h for _, h in entries])
+            missed = sum(hazard_state(h) == "missed" for h in hazards)
+            measured = sum(hazard_state(h) != "unscored" for h in hazards)
+            seen = plural(len({week.dirname for week, _ in entries}), "week")
+            # Extra rows cost points as a total, so no single hazard is marked for them.
+            tally = f"<b>{missed} of {measured}</b> got through" if measured else "<b>Not marked one by one</b> Extra rows cost points"
+            rows.append(
+                f"""
+    <li>
+      <span class="no" aria-hidden="true">{len(hazards)}</span>
+      <div class="story">
+        <h3><a href="{pattern.href}">{esc(pattern.title)}</a></h3>
+        <p>{esc(pattern.summary)}</p>
+      </div>
+      <span class="strip" role="img" aria-label="{esc(count_hazards(hazards))}">{hazard_bars(hazards)}</span>
+      <p class="tally">{tally}, seen in {seen}</p>
+    </li>"""
+            )
+        sections.append(f'<h2 class="stage">{esc(stage)}</h2><ol class="ledger">{"".join(rows)}</ol>')
+    unfiled = sum(h.get("key") not in filed for w in weeks for h in week_hazards(w))
+    note = f'<p class="empty">{plural(unfiled, "newer hazard")} not filed under a pattern yet.</p>' if unfiled else ""
+    body = f"""
+    <header class="page-head">
+      <h1>Patterns</h1>
+      <p class="lead"><b>{total} hazards</b> sound like a lot to remember. They are <b>{len(patterns)} ideas</b>, met again and again. Learn these and most feeds hold few surprises.</p>
+      <p class="actions"><a href="lessons.html">See only the ones that got through</a></p>
+    </header>
+    <div class="bar-row">{hazard_key()}</div>
+    {"".join(sections)}{note}"""
+    return page_shell(
+        title="Patterns · DataDriven Weekly archive",
+        description=f"{len(patterns)} patterns behind {total} data quality hazards, each with real records and a working fix.",
+        body=body,
+        weeks=weeks,
+        current="patterns",
+    )
+
+
+def inline_markdown(text: str) -> str:
+    return _markdown_parser(math=False, raw_html=False).renderInline(text)
+
+
+def hazard_record(hazard: dict[str, Any]) -> str:
+    """The raw record the platform kept for a hazard, from a miss or from a win."""
+    return str((hazard.get("example") or {}).get("raw") or (hazard.get("win") or {}).get("raw") or "")
+
+
+def pattern_question(question: Question, weeks: list[Week]) -> str:
+    week = next((w for w in weeks if w.dirname == question.week), None)
+    hazard = next((h for h in week_hazards(week) if h.get("key") == question.hazard), None) if week else None
+    if not week or not hazard or not hazard_record(hazard):
+        return ""
+    answer = ""
+    if question.exact:
+        value = json.dumps((hazard.get("example") or {}).get("expected"), ensure_ascii=False)
+        answer = f'<p class="answer"><code>{esc(value)}</code></p>'
+    why = f"<p>{esc(hazard.get('why'))}</p>" if not question.exact else ""
+    return (
+        f'<li><p class="ask">{inline_markdown(question.text)}</p>'
+        f'<pre class="raw" tabindex="0">{esc(hazard_record(hazard))}</pre>'
+        f"<details><summary>Show the answer</summary>{answer}{why}"
+        f'<p class="muted">From week {int(week.short_num)}, <a href="../{week.href}">{esc(week.title)}</a></p></details></li>'
+    )
+
+
+def render_pattern(pattern: Pattern, patterns: list[Pattern], weeks: list[Week]) -> str:
+    entries = pattern_entries(pattern, weeks)
+    lesson = render_markdown(pattern.body, math=False)
+    questions = "".join(pattern_question(q, weeks) for q in pattern.questions)
+    rows = "".join(
+        f'<tr><td data-l="Hazard"><a class="strong" href="../{week.href}results.html#h-{esc(h.get("key"))}">{esc(h.get("label"))}</a></td>'
+        f'<td data-l="Outcome"><span class="state {hazard_state(h)}">{HAZARD_LABELS[hazard_state(h)]}</span></td>'
+        f'<td data-l="Week">{esc(week.short_num)} {esc(week.title)}</td><td data-l="Why it happens">{esc(h.get("why") or "—")}</td></tr>'
+        for week, h in entries
+    )
+    index = patterns.index(pattern)
+    links = ""
+    if index:
+        links += f'<a rel="prev" href="{patterns[index - 1].slug}.html"><small>Previous pattern</small>{esc(patterns[index - 1].title)}</a>'
+    if index < len(patterns) - 1:
+        links += f'<a rel="next" href="{patterns[index + 1].slug}.html"><small>Next pattern</small>{esc(patterns[index + 1].title)}</a>'
+    body = f"""
+    <header class="page-head">
+      <p><a href="../patterns.html">Patterns</a> / {esc(pattern.stage)}</p>
+      <h1>{esc(pattern.title)}</h1>
+      <p class="lead">{esc(pattern.summary)}</p>
+    </header>
+    <div class="split pattern"><article class="prose">{lesson.html}</article>
+      {f'<aside class="quiz"><h2>Can you tell?</h2><p>Real records. Decide before you look.</p><ol>{questions}</ol></aside>' if questions else ""}
+    </div>
+    <section class="wide"><h2>Where it came up</h2><p>{esc(count_hazards([h for _, h in entries]))}.</p>
+      <table class="data stack" id="met"><thead><tr><th>Hazard</th><th>Outcome</th><th>Week</th><th>Why it happens</th></tr></thead><tbody>{rows}</tbody></table>
+    </section>
+    <nav class="pager" aria-label="Other patterns">{links}</nav>"""
+    return page_shell(
+        title=f"{pattern.title} · Patterns",
+        description=pattern.summary,
+        body=body,
+        weeks=weeks,
+        current="patterns",
+        prefix="../",
     )
 
 
@@ -874,10 +1114,13 @@ def render_lessons(catalog: dict[str, Any], weeks: list[Week]) -> str:
 WEEK_TABS = [
     ("index.html", "Overview"),
     ("brief.html", "Brief"),
-    ("notes.html", "Notes"),
+    ("try.html", "Try it"),
     ("solution.html", "Solution"),
     ("results.html", "Results"),
+    ("notes.html", "Notes"),
 ]
+# Tabs from here on give the answers away.
+FIRST_ANSWER_TAB = "solution.html"
 
 
 def week_facts(week: Week) -> str:
@@ -903,7 +1146,9 @@ def week_facts(week: Week) -> str:
 
 def week_header(week: Week, page: str) -> str:
     tabs = "".join(
-        f'<a href="{href}"{" aria-current=page" if href == page else ""}>{label}</a>' for href, label in WEEK_TABS
+        ('<span class="answers">Answers</span>' if href == FIRST_ANSWER_TAB else "")
+        + f'<a href="{href}"{" aria-current=page" if href == page else ""}>{label}</a>'
+        for href, label in WEEK_TABS
     )
     tagline = f'<p class="lead">{esc(week.tagline)}</p>' if page == "index.html" else ""
     return f"""
@@ -927,7 +1172,9 @@ def week_pager(week: Week, weeks: list[Week], page: str) -> str:
     return f'<nav class="pager" aria-label="Adjacent weeks">{"".join(links)}</nav>' if links else ""
 
 
-def week_shell(week: Week, weeks: list[Week], page: str, body: str, *, diagrams: bool = False) -> str:
+def week_shell(
+    week: Week, weeks: list[Week], page: str, body: str, *, diagrams: bool = False, scripts: str = ""
+) -> str:
     label = dict(WEEK_TABS)[page]
     name = f"Week {int(week.short_num)}: {week.title}"
     return page_shell(
@@ -939,6 +1186,7 @@ def week_shell(week: Week, weeks: list[Week], page: str, body: str, *, diagrams:
         prefix="../../",
         week_page="" if page == "index.html" else page,
         diagrams=diagrams,
+        scripts=scripts,
     )
 
 
@@ -1020,38 +1268,55 @@ def takeaways_markdown(notes: str) -> str:
     return match.group("body").strip() if match else ""
 
 
+def week_path(week: Week) -> str:
+    """The order to work through a week in, ending with the answers."""
+    total = hazard_total(week)
+    language = "SQL" if week.shape == "batch" else "Python"
+    compare = (
+        "The solution, what it scored and what went wrong. These give the answers away."
+        if week.solved
+        else "Nobody has solved this one here. The notes list the hazards to expect."
+    )
+    steps = [
+        ("brief", "brief.html", "Read the brief", "What arrives, and what should come out."),
+        ("guess", "try.html#guess", "Guess what is broken", f"It hides {total} kinds of problem. Write yours down first." if total else "Write it down first."),
+        ("try", "try.html#write", "Try it", f"Write {language} on the page and run it against the sample."),
+        ("compare", "solution.html" if week.solved else "notes.html", "Compare", compare),
+    ]
+    items = "".join(
+        f'<li data-step="{key}"><a href="{href}">{title}</a><p>{text}</p></li>' for key, href, title, text in steps
+    )
+    return f'<h2>Work through it</h2><ol class="path" data-week="{week.dirname}">{items}</ol>'
+
+
 def render_overview(week: Week, weeks: list[Week]) -> str:
     brief = week.brief
     notes = "".join(f"<li>{esc(n)}</li>" for n in brief.get("notes") or [])
-    takeaways = render_markdown(takeaways_markdown(read_text(week.path / "notes.md")), dirname=week.dirname)
-    main = f"<section><h2>The job</h2><p class='large'>{esc(brief.get('story') or week.tagline)}</p>"
+    main = f"<section><h2>The job</h2><p class='large'>{inline_markdown(brief.get('story') or week.tagline)}</p>"
     if brief.get("warning"):
-        main += f"<h2>The mess</h2><p class='large'>{esc(brief['warning'])}</p>"
+        main += f"<h2>The mess</h2><p class='large'>{inline_markdown(brief['warning'])}</p>"
     if notes:
         main += f"<h2>Notes that came with it</h2><ul>{notes}</ul>"
     main += "</section>"
-    if takeaways_markdown(read_text(week.path / "notes.md")):
-        main += f"<section><h2>What I took away</h2>{takeaways.html}</section>"
 
-    missed = unhandled_hazards(week)
+    answers = ""
     if week_hazards(week):
         items = "".join(
             f'<li><a href="results.html#h-{esc(h.get("key"))}">{esc(h.get("label"))}</a>{meter(survived(h), "missed")}</li>'
-            for h in missed
+            for h in unhandled_hazards(week)
         )
-        aside = (
-            f"<h2>What got through</h2><p>{esc(hazard_summary(week))}.</p>"
-            + (f'<ul class="missed-list">{items}</ul>' if items else "")
-            + '<p><a href="results.html">See every hazard and field</a></p>'
+        answers += f"<h2>What got through</h2><p>{esc(hazard_summary(week))}.</p>"
+        answers += f'<ul class="missed-list">{items}</ul>' if items else ""
+    source = takeaways_markdown(read_text(week.path / "notes.md"))
+    takeaways = render_markdown(source, dirname=week.dirname)
+    if source:
+        answers += f"<h2>What I took away</h2>{takeaways.html}"
+    if answers:
+        main += (
+            '<section><details class="spoiler"><summary>Show what got through and what I took away</summary>'
+            f"<div>{answers}</div></details></section>"
         )
-    else:
-        total = hazard_total(week)
-        aside = (
-            "<h2>Not attempted</h2>"
-            f"<p>This week was revealed before a solution was submitted, so there is no score. {f'It hides {total} hazard classes.' if total else ''}</p>"
-            '<p><a href="notes.html">Read the hazards I would expect</a></p>'
-        )
-    body = f'<div class="split"><div class="prose">{main}</div><aside class="side">{aside}</aside></div>'
+    body = f'<div class="split"><div class="prose">{main}</div><aside class="side">{week_path(week)}</aside></div>'
     return week_shell(week, weeks, "index.html", body, diagrams=takeaways.has_diagram)
 
 
@@ -1083,6 +1348,197 @@ def render_notes(week: Week, weeks: list[Week]) -> str:
     return week_shell(week, weeks, "notes.html", body, diagrams=notes.has_diagram)
 
 
+def sql_literal(value: Any) -> str:
+    return "NULL" if value is None else "'" + str(value).replace("'", "''") + "'"
+
+
+def sample_sql(week: Week) -> str:
+    """A script that loads a batch week's sample tables into DuckDB."""
+    statements = []
+    for table in week.brief.get("input_tables") or []:
+        columns = [str(c.get("name")) for c in table.get("columns") or []]
+        declared = ", ".join(f'"{name}" TEXT' for name in columns)
+        statements.append(f'CREATE TABLE "{table.get("name")}" ({declared});')
+        rows = [
+            "(" + ", ".join(sql_literal(v) for v in (row.values() if isinstance(row, dict) else row)) + ")"
+            for row in table.get("rows") or []
+        ]
+        if rows:
+            statements.append(f'INSERT INTO "{table.get("name")}" VALUES\n  ' + ",\n  ".join(rows) + ";")
+    return "\n".join(statements) + "\n"
+
+
+def sql_starter(week: Week) -> str:
+    tables = [str(t.get("name")) for t in week.brief.get("input_tables") or []]
+    columns = ",\n".join(f"  NULL AS {c.get('name')}" for c in week.brief.get("output_schema") or [])
+    return f"-- One query that returns the finished table.\n-- You have: {', '.join(tables)}\nSELECT\n{columns}\nFROM {tables[0]}\nLIMIT 1\n"
+
+
+def harder_records(week: Week) -> list[dict[str, Any]]:
+    """Records the archived solution got wrong, each solvable from the record alone."""
+    chosen = (read_json(LEARN_DIR / "exercises.json") or {}).get(week.dirname) or {}
+    titles = {pattern.slug: pattern for pattern in load_patterns()}
+    hazards = {h.get("key"): h.get("example") or {} for h in week_hazards(week)}
+    return [
+        {
+            "title": item["title"],
+            "raw": hazards[key]["raw"],
+            "field": hazards[key]["field"],
+            "want": json.dumps(hazards[key]["expected"], ensure_ascii=False),
+            "pattern": titles[item["pattern"]].title,
+            "link": f"../../{titles[item['pattern']].href}",
+        }
+        for key, item in chosen.items()
+        if hazards.get(key, {}).get("raw")
+    ]
+
+
+def exercise(week: Week) -> dict[str, Any]:
+    """Everything the page needs to run and mark an attempt."""
+    brief = week.brief
+    batch = week.shape == "batch"
+    task: dict[str, Any] = {
+        "week": week.dirname,
+        "language": "sql" if batch else "python",
+        "columns": [
+            {"name": c.get("name"), "type": c.get("sql_type") or c.get("type"), "scale": c.get("scale"), "key": bool(c.get("key"))}
+            for c in brief.get("output_schema") or []
+        ],
+    }
+    expected = brief.get("sample_expected") or []
+    if batch:
+        return task | {"expected": expected, "setup": sample_sql(week), "starter": sql_starter(week), "harder": []}
+    # Cells travel as JSON text so that 5, 5.0 and "5" stay different.
+    return task | {
+        "expected": [{k: json.dumps(v, ensure_ascii=False) for k, v in row.items()} for row in expected],
+        "sample": brief.get("sample") or [],
+        "starter": (brief.get("starter_code") or "").strip() + "\n",
+        "harder": harder_records(week),
+    }
+
+
+def guess_check(week: Week) -> str:
+    """The week's hazards by pattern, to hold a guess against."""
+    if not week_hazards(week):
+        return (
+            f"<p>This week was never solved here, so its {hazard_total(week)} hazard classes were not revealed. "
+            'The <a href="notes.html">notes</a> list the ones the brief hints at.</p>'
+        )
+    patterns = pattern_index()
+    groups: dict[str, list[str]] = {}
+    links: dict[str, str] = {}
+    for hazard in sorted(week_hazards(week), key=lambda h: str(h.get("label"))):
+        pattern = patterns.get(str(hazard.get("key")))
+        title = pattern.title if pattern else "Not filed yet"
+        links[title] = f'<a href="../../{pattern.href}">{esc(title)}</a>' if pattern else esc(title)
+        groups.setdefault(title, []).append(
+            f'<li><a href="results.html#h-{esc(hazard.get("key"))}">{esc(hazard.get("label"))}</a></li>'
+        )
+    order = {p.title: i for i, p in enumerate(load_patterns())}
+    items = "".join(
+        f"<div><h3>{links[title]}</h3><ul>{''.join(groups[title])}</ul></div>"
+        for title in sorted(groups, key=lambda t: order.get(t, 99))
+    )
+    return (
+        f"<details class='spoiler'><summary>Show all {len(week_hazards(week))} hazards</summary>"
+        f"<div class='groups'>{items}</div></details>"
+    )
+
+
+def render_try(week: Week, weeks: list[Week]) -> str:
+    task = exercise(week)
+    batch = week.shape == "batch"
+    if batch:
+        intro = (
+            "Write one query that returns the finished table. All the sample rows are loaded at once. "
+            "On the platform old nights are deleted, so the real thing also needs a schedule that saves them."
+        )
+        arrives = "".join(
+            f"<h4><code>{esc(t.get('name'))}</code></h4>{sample_table([c.get('name') for c in t.get('columns') or []], t.get('rows') or [], limit=1000)}"
+            for t in week.brief.get("input_tables") or []
+        )
+    else:
+        intro = (
+            "<code>process</code> gets one raw line and returns a list of rows. "
+            "<code>finalize</code> runs once at the end, for rows you held back."
+        )
+        arrives = code_block("\n".join(task["sample"]), "json")
+    wanted = "".join(
+        f"<tr><td data-l='Column'><code>{esc(c.get('name'))}</code><small>{esc(str(c.get('type') or c.get('sql_type')).lower())}</small></td><td data-l='Rule'><span>{'<br>'.join(esc(n) for n in c.get('notes') or c.get('requirements') or [])}</span></td></tr>"
+        for c in week.brief.get("output_schema") or []
+    )
+    harder = ""
+    if task["harder"]:
+        harder = f"""
+    <section class="wide" id="harder">
+      <h2>Harder records</h2>
+      <p>The sample is polite. These {len(task["harder"])} records come from the full data, and the solution kept in this archive got every one of them wrong. Each is run on its own.</p>
+      <p><button type="button" class="button" id="run-harder">Run on the harder records</button></p>
+      <div id="harder-output" aria-live="polite"></div>
+    </section>"""
+    done = "Now try the harder records below." if harder else "Now open the solution and compare."
+    language = "SQL" if batch else "Python"
+    data = json.dumps(task, ensure_ascii=False).replace("</", "<\\/")
+    body = f"""
+    <section class="wide" id="guess">
+      <h2>What do you expect to be broken?</h2>
+      <p>Read the <a href="brief.html">brief</a>, then write your list here. It stays in this browser.</p>
+      <textarea id="guess-text" rows="4" aria-label="Your guesses" placeholder="Dates in two formats? Ids with spaces? The same record twice?"></textarea>
+    </section>
+    <section class="wide" id="write">
+      <h2>Write it</h2>
+      <p>{intro}</p>
+      <div class="bench">
+        <div class="spec">
+          <h3>What should come out</h3>
+          <table class="data stack"><tbody>{wanted}</tbody></table>
+          <h3>What arrives</h3>
+          {arrives}
+        </div>
+        <div class="editor">
+          <label for="code">Your {language}</label>
+          <textarea id="code" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-describedby="code-help"></textarea>
+          <p class="actions"><button type="button" class="button" id="run">Run on the sample</button>
+            <button type="button" class="link" id="reset">Start over</button>
+            <span id="status" role="status"></span></p>
+          <p class="muted" id="code-help">Runs in your browser, and your code is saved here. Ctrl or ⌘ with Enter runs it. Press Escape before Tab to leave the editor.</p>
+        </div>
+      </div>
+      <div id="output" aria-live="polite"></div>
+      <p id="next" hidden><b>The sample passes.</b> {done}</p>
+    </section>{harder}
+    <section class="wide" id="check">
+      <h2>Check your guesses</h2>
+      {guess_check(week)}
+    </section>
+    <script type="application/json" id="task">{data}</script>"""
+    return week_shell(
+        week, weeks, "try.html", body, scripts='\n  <script type="module" src="../../assets/try.js"></script>'
+    )
+
+
+def code_outline(code: str, language: str) -> list[tuple[int, str, str]]:
+    """(line, name, first line of its description) for each part of a solution."""
+    if language == "sql":
+        return [
+            (number, match[1], "")
+            for number, line in enumerate(code.splitlines(), start=1)
+            if (match := re.match(r"--\s*task:\s*(\S+)", line))
+        ]
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return []
+    parts = []
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    for node in tree.body:
+        if isinstance(node, kinds):
+            parts.append((node.lineno, node.name, node))
+        if isinstance(node, ast.ClassDef):
+            parts += [(n.lineno, f"{node.name}.{n.name}", n) for n in node.body if isinstance(n, kinds)]
+    return [(line, name, (ast.get_docstring(n) or "").split("\n")[0]) for line, name, n in parts]
+
+
 def render_solution(week: Week, weeks: list[Week]) -> str:
     path = week.solution_path()
     starter = (week.brief.get("starter_code") or "").strip()
@@ -1093,6 +1549,22 @@ def render_solution(week: Week, weeks: list[Week]) -> str:
     language = "sql" if path.suffix == ".sql" else "python"
     lines = len(code.rstrip().splitlines())
     status = "" if week.solved else "<span>Starter code. This week was not submitted.</span>"
+    parts = code_outline(code, language) if week.solved else []
+    outline = ""
+    if len(parts) > 1:
+        items = "".join(
+            f'<li><a href="#L-{line}"><code>{esc(name)}</code></a>{f" <span>{esc(text)}</span>" if text else ""}</li>'
+            for line, name, text in parts
+        )
+        design = next(
+            (slug for _, slug, label in render_markdown(read_text(week.path / "notes.md"), drop_title=True).toc if "Solution Arch" in label),
+            "",
+        )
+        reasons = f' <a href="notes.html#{esc(design)}">Read why it is built this way</a>' if design else ""
+        outline = (
+            f'<div class="outline"><details><summary>Find your way around: {plural(len(parts), "part")}</summary>'
+            f"<ol>{items}</ol></details>{reasons}</div>"
+        )
     listing = f"""
     <section class="listing" aria-label="{esc(path.name)}">
       <div class="listing-bar">
@@ -1103,6 +1575,7 @@ def render_solution(week: Week, weeks: list[Week]) -> str:
           <a href="{REPO_URL}/blob/main/weeks/{week.dirname}/{path.name}">GitHub</a>
         </p>
       </div>
+      {outline}
       <pre class="source" id="source" tabindex="0" style="--digits:{len(str(lines))}"><code>{highlight_code(code, language, line_ids=True)}</code></pre>
     </section>"""
     if starter and starter != code.strip():
@@ -1185,6 +1658,7 @@ def hazard_example(example: Any) -> str:
 
 
 def hazard_table(hazards: list[dict[str, Any]]) -> str:
+    patterns = pattern_index()
     order = {"missed": 0, "handled": 1, "unscored": 2}
     ordered = sorted(by_survival(hazards), key=lambda h: order[hazard_state(h)])
     rows = []
@@ -1201,7 +1675,7 @@ def hazard_table(hazards: list[dict[str, Any]]) -> str:
             f'<td data-l="Records" class="n">{num(hazard.get("records"))}<small>{rate}</small></td>'
             f'<td data-l="Why it happens">{esc(hazard.get("why") or "—")}'
             f"{f'<small>Threatens <code>{esc(threatens)}</code></small>' if threatens else ''}"
-            f"{hazard_example(hazard.get('example'))}</td></tr>"
+            f"{pattern_link(hazard, patterns, '../../')}{hazard_example(hazard.get('example'))}</td></tr>"
         )
     counts = {state: sum(hazard_state(h) == state for h in ordered) for state in HAZARD_LABELS}
     options = [("all", "All", len(ordered)), ("missed", "Got through", counts["missed"]), ("handled", "Handled", counts["handled"])]
@@ -1236,7 +1710,10 @@ def render_results(week: Week, weeks: list[Week]) -> str:
     elif not result:
         sections.append("<p class='lead'>Submitted, but the scored result is not archived yet.</p>")
     else:
-        sections.append(score_breakdown(result))
+        sections.append(
+            score_breakdown(result)
+            + '<p class="actions"><a href="../../start.html#how-scoring-works">How scoring works</a></p>'
+        )
         sections.append(f"<h2>Field accuracy</h2>{field_table(result.get('fields') or [])}")
         if result.get("hazards"):
             sections.append(f"<h2>Hazards</h2><p>{esc(hazard_summary(week))}.</p>{hazard_figure(week)}{hazard_table(result['hazards'])}")
@@ -1279,25 +1756,32 @@ def build(out_dir: Path = DEFAULT_OUT) -> Path:
         shutil.rmtree(out_dir)
     assets = out_dir / "assets"
     assets.mkdir(parents=True)
-    for name in ("style.css", "app.js"):
-        shutil.copy2(STATIC_DIR / name, assets / name)
+    for source in sorted(STATIC_DIR.iterdir()):
+        if source.is_file():
+            shutil.copy2(source, assets / source.name)
     write(assets / "favicon.svg", FAVICON_SVG)
 
     write(out_dir / "index.html", render_home(catalog, weeks))
     write(out_dir / "lessons.html", render_lessons(catalog, weeks))
+    write(out_dir / "start.html", render_start(weeks))
+    write(out_dir / "patterns.html", render_patterns(weeks))
+    patterns = load_patterns()
+    for pattern in patterns:
+        write(out_dir / pattern.href, render_pattern(pattern, patterns, weeks))
     write(out_dir / "404.html", render_404(weeks))
     write(out_dir / ".nojekyll", "")
 
     renderers = {
         "index.html": render_overview,
         "brief.html": render_brief,
+        "try.html": render_try,
         "notes.html": render_notes,
         "solution.html": render_solution,
         "results.html": render_results,
     }
     for week in weeks:
         for name, renderer in renderers.items():
-            write(out_dir / "weeks" / week.dirname / name, renderer(week, weeks))
+            write(out_dir / week.href / name, renderer(week, weeks))
 
     manifest = {
         "season_title": season,

@@ -8,7 +8,9 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
+import duckdb
 import pytest
+from exercise_answers import ANSWERS
 
 BUILD_PATH = Path(__file__).resolve().parents[1] / "site" / "build.py"
 SPEC = importlib.util.spec_from_file_location("review_site_build", BUILD_PATH)
@@ -16,6 +18,9 @@ site = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 sys.modules["review_site_build"] = site
 SPEC.loader.exec_module(site)
+
+sys.path.insert(0, str(BUILD_PATH.parent / "static"))
+import harness  # noqa: E402 - the runner the browser uses
 
 
 class Page(HTMLParser):
@@ -67,7 +72,7 @@ def test_load_weeks_includes_archived_season():
 def test_build_writes_every_page(out: Path):
     _, weeks = site.load_weeks()
     for week in weeks:
-        for name in ("index", "brief", "notes", "solution", "results"):
+        for name in ("index", "brief", "try", "notes", "solution", "results"):
             assert week.title in read(out, f"weeks/{week.dirname}/{name}.html")
     for name in ("assets/style.css", "assets/app.js", "assets/favicon.svg", ".nojekyll", "404.html"):
         assert (out / name).exists()
@@ -243,3 +248,105 @@ def test_listing_has_one_numbered_span_per_source_line(out: Path):
     assert len(re.findall(r'class="line" id="L-\d+"', listing)) == len(source.rstrip().splitlines())
     code = site.html.unescape(re.sub(r"<[^>]+>", "", listing[listing.index("<code>") :]))
     assert code.rstrip() == source.rstrip()
+
+
+# --- Learning pages --------------------------------------------------------
+
+PATTERNS = site.load_patterns()
+
+
+def code_samples(language: str) -> list:
+    return [
+        pytest.param(code, id=f"{pattern.slug}-{n}")
+        for pattern in PATTERNS
+        for n, code in enumerate(re.findall(rf"```{language}\n(.*?)```", pattern.body, re.S), start=1)
+    ]
+
+
+@pytest.mark.parametrize("code", code_samples("python"))
+def test_python_lessons_run(code: str):
+    assert "assert " in code
+    exec(code, {})
+
+
+@pytest.mark.parametrize("code", code_samples("sql"))
+def test_sql_lessons_return_what_they_claim(code: str):
+    claimed = [line.removeprefix("-- => ") for line in code.splitlines() if line.startswith("-- => ")]
+    rows = duckdb.connect().execute(code).fetchall()
+    assert claimed and [" | ".join(str(cell) for cell in row) for row in rows] == claimed
+
+
+def test_each_hazard_is_filed_once():
+    keys = [key for pattern in PATTERNS for key in pattern.hazards]
+    assert [key for key, count in Counter(keys).items() if count > 1] == []
+    _, weeks = site.load_weeks()
+    known = {hazard["key"] for week in weeks for hazard in site.week_hazards(week)}
+    assert set(keys) <= known
+
+
+def test_every_question_has_a_real_record():
+    _, weeks = site.load_weeks()
+    for pattern in PATTERNS:
+        for question in pattern.questions:
+            assert site.pattern_question(question, weeks), (pattern.slug, question.hazard)
+
+
+def test_unmarked_hazards_are_not_shown_as_a_clean_record(out: Path):
+    row = read(out, "patterns.html").split("Rows that should not exist")[1].split("</li>")[0]
+    assert "0 of" not in row and "Not marked one by one" in row
+
+
+def exercises() -> list:
+    _, weeks = site.load_weeks()
+    return [(week, record) for week in weeks if week.shape == "stream" for record in site.exercise(week)["harder"]]
+
+
+@pytest.mark.parametrize(("week", "record"), exercises(), ids=lambda value: getattr(value, "dirname", None) or value["title"])
+def test_harder_record_is_solvable_and_beat_the_archive(week, record):
+    def answer(source: str) -> str | None:
+        rows = harness.run(source, record["raw"].split("\n"))["rows"]
+        return rows[-1].get(record["field"]) if rows else None
+
+    assert answer(ANSWERS[week.dirname]) == record["want"]
+    assert answer(site.read_text(week.solution_path())) != record["want"]
+
+
+def test_harness_reports_errors_by_line_and_keeps_earlier_rows():
+    code = (
+        "class Handler:\n"
+        "    def process(self, raw):\n"
+        "        return [{'n': 10 / int(raw)}]\n"
+        "    def finalize(self):\n"
+        "        return []\n"
+    )
+    result = harness.run(code, ["5", "0", "2"])
+    assert result["rows"] == [{"n": "2.0"}]
+    assert result["error"] == "Line 3: ZeroDivisionError: division by zero (on record 2)"
+    assert harness.run("class Handler", [])["error"].startswith("Line 1: SyntaxError")
+
+
+def test_batch_samples_load_into_duckdb():
+    _, weeks = site.load_weeks()
+    for week in (w for w in weeks if w.shape == "batch"):
+        task = site.exercise(week)
+        db = duckdb.connect()
+        db.execute(task["setup"])
+        for table in week.brief["input_tables"]:
+            count = db.execute(f'SELECT count(*) FROM "{table["name"]}"').fetchone()[0]
+            assert count == len(table["rows"]), (week.dirname, table["name"])
+        assert len(db.execute(task["starter"]).description) == len(task["columns"])
+
+
+def test_week_overview_keeps_answers_folded(out: Path):
+    page = read(out, "weeks/week-13/index.html")
+    before, folded = page.split('<details class="spoiler">')
+    assert "What got through" not in before.split("<main")[1].replace("Show what got through", "")
+    assert "What got through" in folded
+    assert '<ol class="path"' in page
+
+
+def test_task_data_cannot_close_its_script_tag(out: Path):
+    for path in out.glob("weeks/*/try.html"):
+        text = path.read_text(encoding="utf-8")
+        data = text.split('id="task">')[1].split("</script>")[0]
+        assert json.loads(data)["columns"], path
