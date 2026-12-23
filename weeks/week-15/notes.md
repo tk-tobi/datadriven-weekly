@@ -2,7 +2,7 @@
 
 - **Week ID:** `week-15`
 - **Shape:** `stream`
-- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Submission #361 stored 23 Dec 2026, 12:55 UTC.
+- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Latest submission: #362, 23 Dec 2026, 13:02 UTC (replaces #361). Sanity result pending.
 - **Brief source:** `weekly_challenge` and `weekly_challenge_text`, fetched 23 Dec 2026.
 
 ## Contract Summary
@@ -61,7 +61,7 @@ The synthetic stream only holds hazards already guessed at, so its exact match s
 
 ### Fixed after submission #361
 
-`solution.py` is ahead of #361 until it is resubmitted. The code of #361 is in `artifacts/my_status.json`.
+Resubmitted as #362. The code of both submissions is in `artifacts/my_status.json`.
 
 - A start report with a placeholder duration of 0, resent after the end, replaced the real duration.
 - Log lines with a logger name but no known message key became rows.
