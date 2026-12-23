@@ -404,6 +404,8 @@ details > * + * { margin-top: 10px; }
 .line { --no: calc(var(--gutter) + var(--digits) * 1ch); display: block; position: relative; padding: 0 var(--gutter) 0 calc(var(--no) + 26px); counter-increment: line; }
 .line::before { content: counter(line); position: absolute; left: 0; width: var(--no); text-align: right; color: var(--ink-2); cursor: pointer; }
 .line.marked, .line:target { background: var(--bar-2); box-shadow: inset 6px 0 var(--green); }
+/* A fallback font in one word must not make its line taller, or the bands slip. */
+.line span { line-height: 0; }
 .wrapped .source code { width: auto; }
 .wrapped .line { white-space: pre-wrap; overflow-wrap: anywhere; }
 .starter[open] summary { margin-bottom: 14px; }
