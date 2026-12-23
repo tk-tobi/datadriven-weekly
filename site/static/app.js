@@ -1,262 +1,283 @@
-(function () {
-  /* ------------------------------------------------------------------
-     1. Theme Switcher (Light / Dark) + Mermaid Theme Sync
-     ------------------------------------------------------------------ */
+(() => {
+  "use strict";
   const root = document.documentElement;
-  const mermaidSources = Array.from(document.querySelectorAll(".mermaid")).map((el) => ({
-    el,
-    src: el.textContent || "",
-  }));
+  const $ = (selector, scope = document) => scope.querySelector(selector);
+  const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
+  };
 
-  function renderMermaid(theme) {
-    if (!window.mermaid || !mermaidSources.length) return;
-    window.mermaid.initialize({
-      startOnLoad: false,
-      theme: theme === "dark" ? "dark" : "neutral",
-      fontFamily: '"Plus Jakarta Sans", -apple-system, sans-serif',
-    });
-    mermaidSources.forEach(({ el, src }) => {
-      el.removeAttribute("data-processed");
-      el.textContent = src;
-    });
-    try {
-      window.mermaid.run({ querySelector: ".mermaid" });
-    } catch (err) {
-      // Fallback for older mermaid runtimes
-      window.mermaid.init(undefined, ".mermaid");
+  /* Theme: follows the system until the reader picks one. ----------------- */
+  const systemDark = matchMedia("(prefers-color-scheme: dark)");
+  const theme = () => root.dataset.theme || (systemDark.matches ? "dark" : "light");
+  const toggle = $("#theme-toggle");
+  function labelToggle() {
+    toggle.setAttribute("aria-label", `Switch to ${theme() === "dark" ? "light" : "dark"} theme`);
+  }
+  toggle.addEventListener("click", () => {
+    root.dataset.theme = theme() === "dark" ? "light" : "dark";
+    store.set("ddw-theme", root.dataset.theme);
+    labelToggle();
+    drawDiagrams();
+  });
+  systemDark.addEventListener("change", () => {
+    if (root.dataset.theme) return;
+    labelToggle();
+    drawDiagrams();
+  });
+  labelToggle();
+
+  /* Keep the current week in view in the top bar on small screens. -------- */
+  const rail = $(".rail");
+  const here = $("[aria-current]", rail);
+  if (here) rail.scrollLeft = here.offsetLeft - rail.offsetLeft - rail.clientWidth / 2 + here.offsetWidth / 2;
+
+  /* Filters. State lives in the URL, so Back and shared links restore it. - */
+  const filters = $$("[data-filter-for]").map((bar) => {
+    const id = bar.dataset.filterFor;
+    const list = document.getElementById(id);
+    const box = list.tagName === "TABLE" ? list.tBodies[0] : list;
+    const items = $$("[data-q]", box);
+    const search = $("input", bar);
+    const buttons = $$("[data-show]", bar);
+    const sort = $("[data-sort]", bar);
+    const empty = document.getElementById(`${id}-empty`);
+    const count = $(".count", bar);
+    let show = "all";
+
+    function apply(save = true) {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const item of items) {
+        const match =
+          (show === "all" || item.dataset.tags.split(" ").includes(show)) &&
+          words.every((word) => item.dataset.q.includes(word));
+        item.hidden = !match;
+        visible += match;
+      }
+      for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.show === show);
+      list.hidden = visible === 0;
+      empty.hidden = visible !== 0;
+      count.textContent = visible === items.length ? "" : `${visible} of ${items.length} ${bar.dataset.noun}`;
+      if (!save) return;
+      const url = new URL(location.href);
+      const state = { show: show === "all" ? "" : show, q: search.value.trim(), sort: sort && sort.selectedIndex ? sort.value : "" };
+      for (const [key, value] of Object.entries(state)) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      history.replaceState(history.state, "", url);
+    }
+    function order() {
+      const key = sort.value;
+      const by = (name, sign = 1) => (a, b) => sign * (a.dataset[name] - b.dataset[name]);
+      const compare = by(key, key === "records" ? -1 : 1);
+      box.append(...items.sort((a, b) => compare(a, b) || by("survived")(a, b)));
+    }
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      const wanted = params.get("show");
+      show = buttons.some((button) => button.dataset.show === wanted) ? wanted : "all";
+      search.value = params.get("q") || "";
+      if (sort) {
+        const option = [...sort.options].findIndex((o) => o.value === params.get("sort"));
+        sort.selectedIndex = Math.max(0, option);
+        order();
+      }
+      apply(false);
+    }
+    function clear() {
+      show = "all";
+      search.value = "";
+      apply();
+    }
+    for (const button of buttons) button.addEventListener("click", () => { show = button.dataset.show; apply(); });
+    search.addEventListener("input", () => apply());
+    if (sort) sort.addEventListener("change", () => { order(); apply(); });
+    $("[data-clear]", empty).addEventListener("click", () => { clear(); search.focus(); });
+    restore();
+    // Browsers refill form fields after load when going Back; the URL wins.
+    addEventListener("pageshow", restore);
+    return { items, search, clear };
+  });
+
+  // A link to a filtered-out row brings it back first.
+  function revealTarget() {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!target) return;
+    for (const filter of filters) {
+      if (target.hidden && filter.items.includes(target)) {
+        filter.clear();
+        target.scrollIntoView();
+      }
     }
   }
+  addEventListener("hashchange", revealTarget);
+  revealTarget();
 
-  function applyTheme(theme) {
-    root.dataset.theme = theme;
-    try {
-      localStorage.setItem("ddw-theme", theme);
-    } catch (e) {}
-    renderMermaid(theme);
-  }
-
-  document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = root.dataset.theme === "dark" ? "light" : "dark";
-      applyTheme(next);
-    });
+  addEventListener("keydown", (event) => {
+    if (!filters.length || event.altKey) return;
+    const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+    const slash = event.key === "/" && !typing && !event.metaKey && !event.ctrlKey;
+    const palette = event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey);
+    if (!slash && !palette) return;
+    event.preventDefault();
+    filters[0].search.focus();
+    filters[0].search.select();
   });
 
-  renderMermaid(root.dataset.theme || "light");
-
-  /* ------------------------------------------------------------------
-     2. Mobile Sidebar Drawer
-     ------------------------------------------------------------------ */
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebar-backdrop");
-  const menuToggle = document.getElementById("menu-toggle");
-
-  function closeMenu() {
-    if (!sidebar || !backdrop || !menuToggle) return;
-    sidebar.classList.remove("is-open");
-    backdrop.classList.remove("is-open");
-    menuToggle.setAttribute("aria-expanded", "false");
+  /* Tooltips for the hazard bars and the week numbers. -------------------- */
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  tip.hidden = true;
+  document.body.append(tip);
+  function showTip(target) {
+    tip.hidden = !target;
+    if (!target) return;
+    tip.textContent = target.dataset.tip;
+    const mark = target.getBoundingClientRect();
+    const size = tip.getBoundingClientRect();
+    const left = mark.left + mark.width / 2 - size.width / 2;
+    const above = mark.top - size.height - 8;
+    tip.style.left = `${Math.max(8, Math.min(left, innerWidth - size.width - 8))}px`;
+    tip.style.top = `${above < 8 ? mark.bottom + 14 : above}px`;
   }
+  document.addEventListener("pointerover", (event) => showTip(event.target.closest?.("[data-tip]")));
+  document.addEventListener("focusin", (event) => showTip(event.target.matches(":focus-visible") ? event.target.closest("[data-tip]") : null));
+  document.addEventListener("focusout", () => showTip(null));
+  addEventListener("scroll", () => showTip(null), { passive: true });
 
-  if (menuToggle && sidebar && backdrop) {
-    menuToggle.addEventListener("click", () => {
-      const open = !sidebar.classList.contains("is-open");
-      sidebar.classList.toggle("is-open", open);
-      backdrop.classList.toggle("is-open", open);
-      menuToggle.setAttribute("aria-expanded", String(open));
-    });
-    backdrop.addEventListener("click", closeMenu);
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeMenu();
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     3. Season Overview Card Search & Filter
-     ------------------------------------------------------------------ */
-  const search = document.getElementById("week-search");
-  const grid = document.getElementById("week-grid");
-  const empty = document.getElementById("empty-filter");
-  const filters = Array.from(document.querySelectorAll(".filter"));
-
-  function applyCardFilters() {
-    if (!grid) return;
-    const query = (search && search.value ? search.value : "").trim().toLowerCase();
-    const active = (filters.find((btn) => btn.classList.contains("is-active")) || {}).dataset;
-    const mode = (active && active.filter) || "all";
-    let visible = 0;
-    grid.querySelectorAll(".week-card").forEach((card) => {
-      const shape = card.dataset.shape;
-      const solved = card.dataset.solved === "true";
-      const haystack = card.dataset.search || "";
-      const matchesQuery = !query || haystack.includes(query);
-      const matchesMode =
-        mode === "all" ||
-        mode === shape ||
-        (mode === "solved" && solved) ||
-        (mode === "practice" && !solved);
-      const show = matchesQuery && matchesMode;
-      card.hidden = !show;
-      if (show) visible += 1;
-    });
-    if (empty) empty.classList.toggle("hidden", visible !== 0);
-  }
-
-  filters.forEach((button) => {
-    button.addEventListener("click", () => {
-      filters.forEach((btn) => btn.classList.remove("is-active"));
-      button.classList.add("is-active");
-      applyCardFilters();
-    });
-  });
-  if (search) search.addEventListener("input", applyCardFilters);
-
-  /* ------------------------------------------------------------------
-     4. Lessons & Results Hazard Table Live Filtering
-     ------------------------------------------------------------------ */
-  const lessonsTable = document.getElementById("lessons-table");
-  const tableSearch = document.getElementById("table-search");
-  const tableFilters = Array.from(document.querySelectorAll(".table-filter"));
-
-  function applyLessonsFilter() {
-    if (!lessonsTable) return;
-    const q = (tableSearch && tableSearch.value ? tableSearch.value : "").trim().toLowerCase();
-    const active = (tableFilters.find((b) => b.classList.contains("is-active")) || {}).dataset;
-    const mode = (active && active.tfilter) || "all";
-    lessonsTable.querySelectorAll("tbody tr").forEach((tr) => {
-      const matchesShape = mode === "all" || tr.dataset.shape === mode;
-      const matchesQuery = !q || (tr.dataset.search || "").includes(q);
-      tr.hidden = !(matchesShape && matchesQuery);
-    });
-  }
-
-  tableFilters.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      tableFilters.forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      applyLessonsFilter();
-    });
-  });
-  if (tableSearch) tableSearch.addEventListener("input", applyLessonsFilter);
-
-  const hazardTable = document.getElementById("hazard-table");
-  const hazardSearch = document.getElementById("hazard-search");
-  const hazardFilters = Array.from(document.querySelectorAll(".hazard-filter"));
-
-  function applyHazardFilter() {
-    if (!hazardTable) return;
-    const q = (hazardSearch && hazardSearch.value ? hazardSearch.value : "").trim().toLowerCase();
-    const active = (hazardFilters.find((b) => b.classList.contains("is-active")) || {}).dataset;
-    const mode = (active && active.hfilter) || "all";
-    hazardTable.querySelectorAll("tbody tr").forEach((tr) => {
-      const matchesState = mode === "all" || tr.dataset.hstate === mode;
-      const matchesQuery = !q || (tr.dataset.search || "").includes(q);
-      tr.hidden = !(matchesState && matchesQuery);
-    });
-  }
-
-  hazardFilters.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      hazardFilters.forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      applyHazardFilter();
-    });
-  });
-  if (hazardSearch) hazardSearch.addEventListener("input", applyHazardFilter);
-
-  /* ------------------------------------------------------------------
-     5. Keyboard Shortcut ("/" or Cmd/Ctrl+K focuses search)
-     ------------------------------------------------------------------ */
-  const primarySearch = search || tableSearch || hazardSearch;
-  if (primarySearch) {
-    document.addEventListener("keydown", (e) => {
-      const tag = (e.target && e.target.tagName) || "";
-      const typing = tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable;
-      if ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
-        e.preventDefault();
-        primarySearch.focus();
-        primarySearch.select();
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     6. Copy Code Buttons (Solution Window + Prose Code Blocks) & Wrap
-     ------------------------------------------------------------------ */
-  async function copyText(text, btn, defaultLabel) {
+  /* Code: copy, wrap, and links to line ranges. --------------------------- */
+  async function copy(text, button) {
+    const label = button.dataset.label || (button.dataset.label = button.textContent);
     try {
       await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied ✓";
-      setTimeout(() => {
-        btn.textContent = defaultLabel;
-      }, 1400);
-    } catch (err) {
-      btn.textContent = "Copy failed";
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Could not copy";
     }
+    clearTimeout(button.timer);
+    button.timer = setTimeout(() => { button.textContent = label; }, 1600);
+  }
+  for (const block of $$(".codeblock")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy";
+    button.textContent = "Copy";
+    button.addEventListener("click", () => copy($("code", block).textContent, button));
+    block.append(button);
+  }
+  const source = $("#source");
+  if (source) {
+    $("#copy-source").addEventListener("click", (event) => copy($("code", source).textContent, event.currentTarget));
+    const wrap = $("#wrap-toggle");
+    const setWrap = (on) => {
+      source.parentElement.classList.toggle("wrapped", on);
+      wrap.setAttribute("aria-pressed", on);
+    };
+    setWrap(store.get("ddw-wrap") === "1");
+    wrap.addEventListener("click", () => {
+      const on = wrap.getAttribute("aria-pressed") !== "true";
+      setWrap(on);
+      store.set("ddw-wrap", on ? "1" : "0");
+    });
+
+    const lines = $$(".line", source);
+    const lineOf = (id) => Number((/^#?L-(\d+)$/.exec(id) || [])[1] || 0);
+    function markLines() {
+      const first = lineOf(location.hash);
+      const last = Math.max(first, Number(new URLSearchParams(location.search).get("to")) || first);
+      lines.forEach((line, index) => line.classList.toggle("marked", first > 0 && index + 1 >= first && index + 1 <= last));
+      if (first && lines[first - 1]) lines[first - 1].scrollIntoView({ block: "center", inline: "start" });
+    }
+    addEventListener("hashchange", markLines);
+    markLines();
+    const numberAt = (event) => {
+      const line = event.target.closest(".line");
+      const edge = line && line.getBoundingClientRect().left + parseFloat(getComputedStyle(line).paddingLeft) - 8;
+      return line && event.clientX <= edge ? line : null;
+    };
+    // Click a number to link to it; shift-click a second one to link to the range.
+    source.addEventListener("mousedown", (event) => {
+      if (event.shiftKey && numberAt(event)) event.preventDefault(); // no text selection
+    });
+    source.addEventListener("click", (event) => {
+      const line = numberAt(event);
+      if (!line || (!event.shiftKey && !getSelection().isCollapsed)) return;
+      const picked = lineOf(line.id);
+      const start = event.shiftKey ? lineOf(location.hash) || picked : picked;
+      const [first, last] = [Math.min(start, picked), Math.max(start, picked)];
+      const url = new URL(location.href);
+      if (last > first) url.searchParams.set("to", last);
+      else url.searchParams.delete("to");
+      url.hash = `L-${first}`;
+      history.replaceState(null, "", url);
+      lines.forEach((each, index) => each.classList.toggle("marked", index + 1 >= first && index + 1 <= last));
+    });
   }
 
-  document.querySelectorAll("[data-copy]").forEach((button) => {
-    const label = button.textContent || "Copy code";
-    button.addEventListener("click", () => {
-      const target = document.getElementById(button.getAttribute("data-copy"));
-      if (target) copyText(target.value, button, label);
+  /* Contents list follows the reader. ------------------------------------- */
+  const toc = $(".toc");
+  if (toc) {
+    const sections = $$("a", toc)
+      .map((link) => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+      .filter((section) => section.heading);
+    let current;
+    const follow = () => {
+      const next = sections.findLast((section) => section.heading.getBoundingClientRect().top < 140) || sections[0];
+      if (!next || next === current) return;
+      current?.link.classList.remove("here");
+      current?.link.removeAttribute("aria-current");
+      current = next;
+      current.link.classList.add("here");
+      current.link.setAttribute("aria-current", "location");
+      const top = current.link.offsetTop - toc.offsetTop;
+      if (top < toc.scrollTop || top > toc.scrollTop + toc.clientHeight - 60) toc.scrollTop = top - toc.clientHeight / 2;
+    };
+    addEventListener("scroll", follow, { passive: true });
+    follow();
+  }
+
+  /* Diagrams, drawn in the page's own colours. ---------------------------- */
+  const diagrams = $$(".mermaid").map((element) => ({ element, text: element.textContent }));
+  function color(name) {
+    const probe = document.createElement("i");
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }
+  let drawing = Promise.resolve();
+  function drawDiagrams() {
+    if (diagrams.length && window.mermaid) drawing = drawing.then(draw);
+  }
+  async function draw() {
+    const [paper, bar, ink, line] = ["--paper", "--bar", "--ink", "--ink-2"].map(color);
+    window.mermaid.initialize({
+      startOnLoad: false,
+      theme: "base",
+      themeVariables: {
+        fontFamily: getComputedStyle(document.body).fontFamily, fontSize: "15px",
+        background: paper, primaryColor: paper, primaryTextColor: ink, primaryBorderColor: ink,
+        secondaryColor: bar, tertiaryColor: bar, lineColor: line, textColor: ink,
+        clusterBkg: bar, clusterBorder: line, edgeLabelBackground: bar,
+      },
     });
-  });
-
-  document.querySelectorAll("[data-wrap-toggle]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const win = document.getElementById(button.getAttribute("data-wrap-toggle"));
-      if (!win) return;
-      const wrapped = win.classList.toggle("is-wrapped");
-      button.classList.toggle("is-active", wrapped);
-      button.textContent = wrapped ? "Unwrap" : "Wrap";
-    });
-  });
-
-  // Add subtle hover copy buttons to Markdown fenced code blocks in notes/briefs
-  document.querySelectorAll(".prose .codehilite").forEach((block) => {
-    const pre = block.querySelector("pre");
-    if (!pre) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "code-copy-inline";
-    btn.textContent = "Copy";
-    btn.addEventListener("click", () => copyText(pre.innerText, btn, "Copy"));
-    block.appendChild(btn);
-  });
-
-  /* ------------------------------------------------------------------
-     7. Reading Progress Bar & TOC Scroll-Spy
-     ------------------------------------------------------------------ */
-  const progress = document.getElementById("reading-progress");
-  const tocLinks = Array.from(document.querySelectorAll(".toc-card .toc a"));
-  const headings = tocLinks
-    .map((a) => {
-      const id = (a.getAttribute("href") || "").replace(/^#/, "");
-      return id ? { link: a, el: document.getElementById(id) } : null;
-    })
-    .filter((item) => item && item.el);
-
-  function onScroll() {
-    if (progress) {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-      progress.style.width = pct.toFixed(1) + "%";
-    }
-    if (headings.length) {
-      let current = headings[0];
-      const offset = 110;
-      for (const item of headings) {
-        if (item.el.getBoundingClientRect().top <= offset) {
-          current = item;
-        }
+    for (const [index, { element, text }] of diagrams.entries()) {
+      try {
+        const { svg } = await window.mermaid.render(`diagram-${index}`, text);
+        element.innerHTML = svg;
+      } catch {
+        element.textContent = text; // the source is still readable
       }
-      headings.forEach((item) => item.link.classList.toggle("is-active", item === current));
+      element.classList.remove("loading");
     }
   }
-
-  if (progress || headings.length) {
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+  if (diagrams.length && window.mermaid) {
+    for (const { element } of diagrams) element.classList.add("loading");
+    // Labels are measured while drawing, so wait for the web font or they clip.
+    drawing = document.fonts.ready.then(draw);
   }
 })();
