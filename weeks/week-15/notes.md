@@ -2,7 +2,7 @@
 
 - **Week ID:** `week-15`
 - **Shape:** `stream`
-- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Latest submission: #362, 23 Dec 2026, 13:02 UTC (replaces #361). Both sanity checks still `running` at 13:23 UTC.
+- **Status:** Open. Freezes Sun 27 Dec 2026, 16:00 UTC. Latest submission: #362, 23 Dec 2026, 13:02 UTC (replaces #361). Sanity check: #362 `timeout`, #361 `ok` (see below).
 - **Brief source:** `weekly_challenge` and `weekly_challenge_text`, fetched 23 Dec 2026.
 
 ## Contract Summary
@@ -53,7 +53,7 @@ The brief does not settle these. Each is a guess that can cost points.
 | :--- | :--- |
 | 1. Contract and static gate | `weekly_check`: accepted, 0 problems, `looks_resilient`, 0 findings. `weekly_run_sample`: 70 of 70 cells, score 1.0 |
 | 2. Hazard suite | `test_solution.py` passes |
-| 3. Scale | 1,000,126 synthetic dirty lines on Python 3.12: 21.7 s, 252 MB peak, all 834,059 rows exact |
+| 3. Scale | #362 version, Python 3.12: 1,000,126 synthetic dirty lines, 21.7 s, 252 MB peak, all 834,059 rows exact. Current version, Python 3.13: 1,000,123 lines, 23.3 s, 252 MB peak, all 833,853 rows exact |
 | 4. Audit | Before #361: self-review only. After #361: brief clues probed against the code, 6 defects fixed with regression tests (below). Same author, so not independent |
 | 5. Regression lock | 247 tests, `weekly_check` and `weekly_run_sample` and the 1M-line run pass on the current `solution.py` |
 
@@ -77,6 +77,17 @@ Not resubmitted yet.
 - A `kind` such as `1E+999999` stalled the run while Python expanded it to an integer.
 
 Left alone: `/orders/health` is kept as traffic, since `/products/health` could be a store page.
+
+### Platform sanity check (read 25 Dec 2026, 06:25 UTC)
+
+| Submission | Status | Records in | Runtime | Other |
+| :--- | :--- | ---: | ---: | :--- |
+| #361 | `ok` | 300 | 0.186 s | 300 rows, projected 4.4 s and 504 MB (cap 512 MB) for the full stream |
+| #362 | `timeout` | 0 | 86.2 s | "runtime cap reached" |
+
+Cause of the #362 timeout: not found. No change between #361 and #362 adds a loop, and the `kind` hang is in both. Locally, 40 synthetic runs of 300 records take at most 0.014 s on either version. The platform's own 10-line sample run finishes in about 1 s with the #362 code. A stalled sandbox fits, but is not proven.
+
+The 504 MB is the platform's projection from 300 records. The local 1M-line run peaks at 252 MB because ended spans leave through the window.
 
 ## Post-Reveal Retrospective
 
