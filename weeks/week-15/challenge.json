@@ -1,6 +1,6 @@
 {
   "week_id": "week-15",
-  "status": "open",
+  "status": "revealed",
   "brief": {
     "notes": [
       "1 row per span id, whichever library wrote the span.",
