@@ -1,7 +1,7 @@
 title: Nothing, spelled many ways
 stage: Read one record
 summary: The value is missing, but the field says "N/A", 0, "undefined" or thirty-two zeros.
-hazards: null_spellings null_tokens plan_unknown quality_unknown zero_connect no_caller no_device_id placeholder_user no_sent_time service_codes other_events
+hazards: null_spellings null_tokens plan_unknown quality_unknown zero_connect no_caller no_device_id placeholder_user no_sent_time service_codes other_events no_kind no_response unnamed
 ask: ? 07/null_tokens | The route is `\N` on both rows. What is that?
 ask: = 14/no_sent_time | The user id looks fine at first. Compare it with the device id. What should `user_id` be?
 ---

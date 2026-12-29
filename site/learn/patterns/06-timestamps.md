@@ -1,7 +1,7 @@
 title: One moment, many formats
 stage: Read one record
 summary: Seconds, milliseconds, a 12 hour clock, a year of 2569. All the same instant.
-hazards: epoch_ts date_formats local_time interval_start date_forms epoch_forms time_forms static_dates local_offset switch_stamp clock_1904 twelve_hour time_units time_text other_calendar local_digits queue_time no_connect_time
+hazards: epoch_ts date_formats local_time interval_start date_forms epoch_forms time_forms static_dates local_offset switch_stamp clock_1904 twelve_hour time_units time_text other_calendar local_digits queue_time no_connect_time micros nanos_number float_seconds text_times length_only
 ask: = 01/plan_alias | What should `signup_at` be, in UTC?
 ask: = 11/national_numbers | There is no connect time, only the talk time in milliseconds. What should `connected_at` be?
 ask: = 14/turkish_casing | The event waited in a queue before it was sent. What should `event_time` be, to the second?

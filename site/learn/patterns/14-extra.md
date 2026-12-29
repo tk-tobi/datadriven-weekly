@@ -1,7 +1,7 @@
 title: Rows that should not exist
 stage: Keep up with time
 summary: Test runs, log lines and other people's records, all in the same feed.
-hazards: junk_lines header_rows partner_serve adtest_serve other_records trial_job never_ran salaried unknown_badge dev_builds other_lines
+hazards: junk_lines header_rows partner_serve adtest_serve other_records trial_job never_ran salaried unknown_badge dev_builds other_lines probes
 ---
 A feed is shared. It carries heartbeats, header lines, test traffic and records of a kind nobody asked for. They are often perfectly valid, which is why no error stops them. Each one you emit costs two points, twice what a wrong cell costs.
 

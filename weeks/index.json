@@ -323,6 +323,29 @@
         "solution": "weeks/week-14/solution.py",
         "status": "weeks/week-14/artifacts/my_status.json"
       }
+    },
+    {
+      "week_id": "week-15",
+      "dir": "weeks/week-15",
+      "ordinal": 15,
+      "title": "The Span",
+      "tagline": "An online store runs on dozens of small services, and each one times its own work. After an outage, the reliability team needs all of it as 1 table.",
+      "shape": "stream",
+      "platform_status": "revealed",
+      "solved_on_platform": true,
+      "rank": 1,
+      "participants": 16,
+      "score": 0.9617,
+      "accuracy": 0.9617,
+      "work": "2.6x median",
+      "runtime_s": 73.851,
+      "hazard_classes": 40,
+      "files": {
+        "notes": "weeks/week-15/notes.md",
+        "challenge": "weeks/week-15/challenge.md",
+        "solution": "weeks/week-15/solution.py",
+        "status": "weeks/week-15/artifacts/my_status.json"
+      }
     }
   ]
 }

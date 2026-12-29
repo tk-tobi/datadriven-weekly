@@ -1,7 +1,7 @@
 title: One row from many records
 stage: Put records together
 summary: A call, a trip or a shift arrives in parts, and no part is the whole answer.
-hazards: partial_records two_nights changeover sparse_vehicle clicked sitelink_click click_cap filtered_live added_trip across_files keyed_late meal_break open_punch signs_in_later after_sign_out cut_off
+hazards: partial_records two_nights changeover sparse_vehicle clicked sitelink_click click_cap filtered_live added_trip across_files keyed_late meal_break open_punch signs_in_later after_sign_out cut_off shared_ids in_progress
 ask: ? 07/changeover | One trip, two starts, two vehicles. When did the trip start?
 ask: ? 07/sparse_vehicle | The end row has no vehicle. Which one finished the trip?
 ---

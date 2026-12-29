@@ -1,7 +1,7 @@
 title: Records that change shape
 stage: Read one record
 summary: A line is cut short, wrapped in another line, or keeps its fields somewhere new.
-hazards: broken_json truncated double_encoded cdc_envelope pixel_hits key_order extra_fields nesting foreign_keys camel_keys
+hazards: broken_json truncated double_encoded cdc_envelope pixel_hits key_order extra_fields nesting foreign_keys camel_keys kind_tag error_tags agent_flags old_names nested_http
 ask: = 01/plan_unknown | What should `seats` be?
 ask: = 01/nesting | The email is not where the brief says. What should `email` be?
 ask: ? 03/cdc_envelope | This line holds the same reading twice. Which half is true now?
