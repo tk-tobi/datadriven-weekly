@@ -1,7 +1,7 @@
 title: Numbers in disguise
 stage: Read one record
 summary: The number is there, wearing a currency sign, a comma or the wrong unit.
-hazards: numeric_strings energy_units price_units scrap_weighed scrap_other_units scrap_shots cavity_blocked early_departure
+hazards: numeric_strings energy_units price_units scrap_weighed scrap_other_units scrap_shots cavity_blocked early_departure text_codes
 ask: = 01/numeric_strings | What should `seats` be?
 ask: = 03/energy_units | Usage is in kWh with 3 decimals. What should `usage_kwh` be?
 ---

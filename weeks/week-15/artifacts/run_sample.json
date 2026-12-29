@@ -1,0 +1,237 @@
+{
+  "week_id": "week-15",
+  "shape": "stream",
+  "tasks": [],
+  "runs": [],
+  "failed_task": null,
+  "steps": [],
+  "resilience": {
+    "verdict": "looks_resilient",
+    "findings": [],
+    "note": ""
+  },
+  "lines": [
+    {
+      "i": 0,
+      "rows": [
+        {
+          "span_id": "7d2812a71c27d51c",
+          "trace_id": "8b65bfd697117c4229a3be94a11e7089",
+          "service": "storefront",
+          "kind": "CLIENT",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "11.600",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 1,
+      "rows": [
+        {
+          "span_id": "462c22fcac76af39",
+          "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+          "service": "catalog",
+          "kind": "CLIENT",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "0.687",
+          "error": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 2,
+      "rows": [
+        {
+          "span_id": "57ce7fd39a07495b",
+          "trace_id": "c261af8106c2a225b997061a1abccd46",
+          "service": "api-gateway",
+          "kind": "SERVER",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "33.636",
+          "error": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 3,
+      "rows": [
+        {
+          "span_id": "3b461b6b8eaf0aab",
+          "trace_id": "cd47b712248a46b3609fae3f10cf966c",
+          "service": "accounts",
+          "kind": "SERVER",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "26.236",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 4,
+      "rows": [
+        {
+          "span_id": "90df48a3b0b7c6bb",
+          "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+          "service": "orders",
+          "kind": "SERVER",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "20.503",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 5,
+      "rows": [
+        {
+          "span_id": "702d31f05760d911",
+          "trace_id": "5a5a9dc9910f17c3d1f5b836d8165cfc",
+          "service": "storefront",
+          "kind": "SERVER",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "70.805",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 6,
+      "rows": [
+        {
+          "span_id": "7a47b1d90f0e496f",
+          "trace_id": "ce91088f656f6a0096d016411a66881f",
+          "service": "catalog",
+          "kind": "CLIENT",
+          "started_at": "2026-12-15T14:00:01Z",
+          "duration_ms": "11.558",
+          "error": true
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 7,
+      "rows": [
+        {
+          "span_id": "ca6ddb48a2333338",
+          "trace_id": "b566ceca41fba61afe0ba05029ffde51",
+          "service": "orders",
+          "kind": "INTERNAL",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "5.391",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 8,
+      "rows": [
+        {
+          "span_id": "525b7c0b0b237714",
+          "trace_id": "cd47b712248a46b3609fae3f10cf966c",
+          "service": "api-gateway",
+          "kind": "CLIENT",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "15.413",
+          "error": false
+        }
+      ],
+      "error": null
+    },
+    {
+      "i": 9,
+      "rows": [
+        {
+          "span_id": "cd4e3c16af4cbee5",
+          "trace_id": "a06647506c86912edb926e4ab4f8de3d",
+          "service": "orders",
+          "kind": "PRODUCER",
+          "started_at": "2026-12-15T14:00:00Z",
+          "duration_ms": "6.247",
+          "error": false
+        }
+      ],
+      "error": null
+    }
+  ],
+  "stopped_at": null,
+  "error": null,
+  "problems": [],
+  "finalize_rows": [],
+  "stderr": "",
+  "verdicts": [
+    {
+      "line": 0,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 1,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 2,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 3,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 4,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 5,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 6,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 7,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 8,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    },
+    {
+      "line": 9,
+      "verdict": "ok",
+      "cells": [],
+      "extra_rows": 0
+    }
+  ],
+  "cells_right": 70,
+  "cells_wrong": 0,
+  "cells_silent": 0,
+  "rows_spurious": 0,
+  "score": 1.0
+}

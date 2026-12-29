@@ -11,6 +11,19 @@ description: >-
 
 Follow this procedure for every DataDriven Weekly challenge. All week files MUST live inside `weeks/week-XX/` (zero-padded, e.g. `weeks/week-14/`). Keep an open week off `main`, off `weeks/index.json`, and off the review site until it is revealed.
 
+## Commit at Every Milestone
+
+Commit to the `week-<XX>` branch as soon as each milestone below is reached, even when the work is not final. Do not wait for a push: local commits are enough, and an open week stays unpushed because the repository is public.
+
+- Week scaffolded and brief saved (Phase 1)
+- Hazard matrix and design notes written (Phase 2)
+- First solution that passes the sample and local tests (Phase 3)
+- Verification gate passed, and each round of audit fixes (Phase 4)
+- Each submission, with its `artifacts/` and updated notes (Phase 5)
+- Retrospective written (Phase 6) and week archived (Phase 7)
+
+Before each commit, run `git status` and check that no secrets, tokens, or generated data are staged. Name the milestone in the commit message.
+
 ## Phase 1: Initialize the Week Branch & Directory
 
 1. Check the active week and current status:

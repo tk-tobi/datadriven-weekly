@@ -1,7 +1,7 @@
 title: Many words for one value
 stage: Read one record
 summary: One system says "start", the next "DEPARTED". They mean the same thing.
-hazards: plan_alias quality_codes event_words slot_words type_names cause_forms unit_words labor_law_words meal_buttons rest_break os_names browser_platform title_names name_styles spec_names turkish_casing flag_text
+hazards: plan_alias quality_codes event_words slot_words type_names cause_forms unit_words labor_law_words meal_buttons rest_break os_names browser_platform title_names name_styles spec_names turkish_casing flag_text kind_names native_kind word_status flagged_4xx mark_disagrees pod_names agent_service mesh_names
 ask: = 14/held_offline | The brief allows 8 event names, such as `app_open` and `screen_view`. What should `event_name` be?
 ask: = 08/slot_words | Slots are named like `top-1` and `bottom-2`. What should `slot` be?
 ---

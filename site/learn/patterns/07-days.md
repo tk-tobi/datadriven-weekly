@@ -1,7 +1,7 @@
 title: Which clock, which day
 stage: Put records together
 summary: The instant is known. The day it belongs to, and whether to believe the clock, are not.
-hazards: date_omitted past_midnight local_day clock_change zone_moved night_shift week_end_shift credited_later clock_reset skewed_clock clock_changed
+hazards: date_omitted past_midnight local_day clock_change zone_moved night_shift week_end_shift credited_later clock_reset skewed_clock clock_changed clock_back
 ask: ? 13/night_shift | Someone clocks in one evening and out the next morning. Which day gets the hours?
 ask: ? 07/clock_reset | This event time is 1487. Is the report worthless?
 ---
